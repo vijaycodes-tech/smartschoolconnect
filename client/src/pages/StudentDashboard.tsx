@@ -214,27 +214,6 @@ export default function StudentDashboard() {
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-            {/* Grades Trend Chart */}
-            <Card className="col-span-4">
-              <CardHeader>
-                <CardTitle>Academic Performance Trend</CardTitle>
-                <CardDescription>
-                  Your grade average over the past 6 months
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pl-2">
-                <ResponsiveContainer width="100%" height={350}>
-                  <LineChart data={gradesTrend}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis domain={[0, 100]} />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="average" stroke="#8884d8" strokeWidth={2} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
             {/* Upcoming Assignments */}
             <Card className="col-span-3">
               <CardHeader>
@@ -281,28 +260,31 @@ export default function StudentDashboard() {
                 </div>
               </CardContent>
             </Card>
-          </div>
 
-          {/* Subject Performance & Quick Actions */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
+            {/* Grades Trend Chart */}
+            <Card className="col-span-4">
               <CardHeader>
-                <CardTitle>Subject Performance</CardTitle>
-                <CardDescription>Your current grades by subject</CardDescription>
+                <CardTitle>Academic Performance Trend</CardTitle>
+                <CardDescription>
+                  Your grade average over the past 6 months
+                </CardDescription>
               </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={subjectPerformance}>
+              <CardContent className="pl-2">
+                <ResponsiveContainer width="100%" height={350}>
+                  <LineChart data={gradesTrend}>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="subject" />
+                    <XAxis dataKey="month" />
                     <YAxis domain={[0, 100]} />
                     <Tooltip />
-                    <Bar dataKey="grade" fill="#82ca9d" />
-                  </BarChart>
+                    <Line type="monotone" dataKey="average" stroke="#8884d8" strokeWidth={2} />
+                  </LineChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
+          </div>
 
+          {/* Quick Actions & Subject Performance */}
+          <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle>Quick Actions</CardTitle>
@@ -347,6 +329,24 @@ export default function StudentDashboard() {
                     Grade Report
                   </Button>
                 </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Subject Performance</CardTitle>
+                <CardDescription>Your current grades by subject</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={subjectPerformance}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="subject" />
+                    <YAxis domain={[0, 100]} />
+                    <Tooltip />
+                    <Bar dataKey="grade" fill="#82ca9d" />
+                  </BarChart>
+                </ResponsiveContainer>
               </CardContent>
             </Card>
           </div>
