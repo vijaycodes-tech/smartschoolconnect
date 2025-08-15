@@ -205,23 +205,37 @@ export default function TeacherDashboard() {
         </Card>
       </div>
 
-      {/* Quick Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Classes</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{teacherClasses?.length || 0}</div>
-            <p className="text-xs text-muted-foreground">
-              {teacherClasses && teacherClasses.length > 0 
-                ? teacherClasses.map(cls => cls.name).join(", ")
-                : "No classes assigned"}
-            </p>
-          </CardContent>
-        </Card>
+      {/* Individual Class Cards - One per class */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {teacherClasses && teacherClasses.length > 0 ? (
+          teacherClasses.map((cls: any) => (
+            <Card key={cls.id}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">{cls.name}</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{cls.studentsCount || 0}</div>
+                <p className="text-xs text-muted-foreground">
+                  {cls.subject} • {cls.studentsCount} students
+                </p>
+              </CardContent>
+            </Card>
+          ))
+        ) : (
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">No Classes</CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">0</div>
+              <p className="text-xs text-muted-foreground">No classes assigned</p>
+            </CardContent>
+          </Card>
+        )}
 
+        {/* Summary Cards */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Students</CardTitle>
@@ -608,24 +622,51 @@ export default function TeacherDashboard() {
                 </p>
               </div>
 
-              {/* Class and Time Period Selection */}
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="space-y-2">
-                  <Label>Select Class</Label>
-                  <Select value={selectedClass} onValueChange={setSelectedClass}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose class" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {teacherClasses?.map((cls: any) => (
-                        <SelectItem key={cls.id} value={cls.id.toString()}>
-                          {cls.name} - {cls.subject} ({cls.studentsCount} students)
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+              {attendanceMode === 'daily' ? (
+                /* Daily Attendance - Class Selection and Date Only */
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Select Class</Label>
+                    <Select value={selectedClass} onValueChange={setSelectedClass}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Choose class" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {teacherClasses?.map((cls: any) => (
+                          <SelectItem key={cls.id} value={cls.id.toString()}>
+                            {cls.name} ({cls.studentsCount} students)
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Date</Label>
+                    <Input 
+                      type="date" 
+                      value={selectedDate}
+                      onChange={(e) => setSelectedDate(e.target.value)}
+                    />
+                  </div>
                 </div>
-                {attendanceMode === 'per-class' && (
+              ) : (
+                /* Per-Class Attendance - Class, Period, and Date Selection */
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div className="space-y-2">
+                    <Label>Select Class</Label>
+                    <Select value={selectedClass} onValueChange={setSelectedClass}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Choose class" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {teacherClasses?.map((cls: any) => (
+                          <SelectItem key={cls.id} value={cls.id.toString()}>
+                            {cls.name} - {cls.subject} ({cls.studentsCount} students)
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                   <div className="space-y-2">
                     <Label>Time Period</Label>
                     <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
@@ -642,64 +683,87 @@ export default function TeacherDashboard() {
                       </SelectContent>
                     </Select>
                   </div>
-                )}
-                <div className="space-y-2">
-                  <Label>Date</Label>
-                  <Input 
-                    type="date" 
-                    value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                  />
+                  <div className="space-y-2">
+                    <Label>Date</Label>
+                    <Input 
+                      type="date" 
+                      value={selectedDate}
+                      onChange={(e) => setSelectedDate(e.target.value)}
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {/* Multi-Class Teacher Status Dashboard */}
-              <div className="grid gap-4 md:grid-cols-3">
-                <Card className="p-3">
-                  <div className="text-center">
-                    <h5 className="font-medium text-sm">Class 8A - Math</h5>
-                    <p className="text-xs text-muted-foreground mb-2">Period 1 Today</p>
-                    <div className="flex justify-center items-center gap-2">
-                      <Badge variant="default">25/28 Present</Badge>
-                      <Badge variant="outline">Completed</Badge>
+              {/* Class Status Dashboard */}
+              {attendanceMode === 'daily' ? (
+                /* Daily Mode - Show class attendance status without periods */
+                <div className="grid gap-4 md:grid-cols-3">
+                  {teacherClasses?.map((cls: any) => (
+                    <Card key={cls.id} className="p-3 border-blue-200 bg-blue-50">
+                      <div className="text-center">
+                        <h5 className="font-medium text-sm">{cls.name}</h5>
+                        <p className="text-xs text-muted-foreground mb-2">Daily Attendance</p>
+                        <div className="flex justify-center items-center gap-2">
+                          <Badge variant="secondary">Pending</Badge>
+                          <Button 
+                            size="sm"
+                            onClick={() => setSelectedClass(cls.id.toString())}
+                          >
+                            Mark Now
+                          </Button>
+                        </div>
+                      </div>
+                    </Card>
+                  )) || []}
+                </div>
+              ) : (
+                /* Per-Class Mode - Show period-based tracking */
+                <div className="grid gap-4 md:grid-cols-3">
+                  <Card className="p-3">
+                    <div className="text-center">
+                      <h5 className="font-medium text-sm">Class 8A - Math</h5>
+                      <p className="text-xs text-muted-foreground mb-2">Period 1 Today</p>
+                      <div className="flex justify-center items-center gap-2">
+                        <Badge variant="default">25/28 Present</Badge>
+                        <Badge variant="outline">Completed</Badge>
+                      </div>
                     </div>
-                  </div>
-                </Card>
-                <Card className="p-3 border-blue-200 bg-blue-50">
-                  <div className="text-center">
-                    <h5 className="font-medium text-sm">Class 7B - Math</h5>
-                    <p className="text-xs text-muted-foreground mb-2">Period 4 Current</p>
-                    <div className="flex justify-center items-center gap-2">
-                      <Badge variant="secondary">Pending</Badge>
-                      <Button size="sm">Mark Now</Button>
+                  </Card>
+                  <Card className="p-3 border-blue-200 bg-blue-50">
+                    <div className="text-center">
+                      <h5 className="font-medium text-sm">Class 7B - Math</h5>
+                      <p className="text-xs text-muted-foreground mb-2">Period 4 Current</p>
+                      <div className="flex justify-center items-center gap-2">
+                        <Badge variant="secondary">Pending</Badge>
+                        <Button size="sm">Mark Now</Button>
+                      </div>
                     </div>
-                  </div>
-                </Card>
-                <Card className="p-3">
-                  <div className="text-center">
-                    <h5 className="font-medium text-sm">Class 8A - Science</h5>
-                    <p className="text-xs text-muted-foreground mb-2">Period 6 Later</p>
-                    <div className="flex justify-center items-center gap-2">
-                      <Badge variant="outline">Not Started</Badge>
+                  </Card>
+                  <Card className="p-3">
+                    <div className="text-center">
+                      <h5 className="font-medium text-sm">Class 8A - Science</h5>
+                      <p className="text-xs text-muted-foreground mb-2">Period 6 Later</p>
+                      <div className="flex justify-center items-center gap-2">
+                        <Badge variant="outline">Not Started</Badge>
+                      </div>
                     </div>
-                  </div>
-                </Card>
-              </div>
+                  </Card>
+                </div>
+              )}
 
               <div className="flex justify-between items-center">
                 <div>
                   <h4 className="font-medium">
                     {selectedClass ? 
-                      `${teacherClasses?.find(c => c.id.toString() === selectedClass)?.name} - ${teacherClasses?.find(c => c.id.toString() === selectedClass)?.subject}` : 
-                      'Select a class'} 
-                    {attendanceMode === 'per-class' && selectedPeriod ? 
-                      ` - ${selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1).replace('-', ' ')} Attendance` : 
-                      attendanceMode === 'daily' ? ' - Daily Attendance' : ''}
+                      (attendanceMode === 'daily' ? 
+                        `${teacherClasses?.find((c: any) => c.id.toString() === selectedClass)?.name} - Daily Attendance` :
+                        `${teacherClasses?.find((c: any) => c.id.toString() === selectedClass)?.name} - ${teacherClasses?.find((c: any) => c.id.toString() === selectedClass)?.subject}${selectedPeriod ? ` - ${selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1).replace('-', ' ')} Attendance` : ''}`) : 
+                      'Select a class'}
                   </h4>
                   <p className="text-sm text-muted-foreground">
                     {format(new Date(selectedDate), 'MMM dd, yyyy')} • 
                     {attendanceMode === 'daily' ? 
-                      ' One attendance record for entire day across all subjects' :
+                      ' One attendance record for entire day - no subject specificity needed' :
                       ' All students pre-marked present - uncheck absentees for this specific period'}
                   </p>
                 </div>
