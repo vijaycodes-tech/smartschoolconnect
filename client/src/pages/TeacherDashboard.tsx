@@ -50,6 +50,7 @@ export default function TeacherDashboard() {
   const [selectedClass, setSelectedClass] = useState<string>('')
   const [selectedPeriod, setSelectedPeriod] = useState<string>('')
   const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'))
+  const [selectedClassDashboard, setSelectedClassDashboard] = useState<string>('')
   
   // Mock teacher status (in production, this would be fetched from API)
   const isPresentToday = true // Teacher can manually toggle or auto-detect
@@ -205,70 +206,352 @@ export default function TeacherDashboard() {
         </Card>
       </div>
 
-      {/* Total Classes Summary Card */}
-      <Card className="mb-6">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-lg font-medium">Total Classes</CardTitle>
-          <GraduationCap className="h-5 w-5 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-3xl font-bold">{teacherClasses?.length || 0}</div>
-          <p className="text-sm text-muted-foreground mt-1">
-            Active classes this semester
-          </p>
-        </CardContent>
-      </Card>
+      {/* Class Selection Interface */}
+      {!selectedClassDashboard ? (
+        <>
+          {/* Total Classes Summary Card */}
+          <Card className="mb-6">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-lg font-medium">Total Classes (As Class Teacher)</CardTitle>
+              <GraduationCap className="h-5 w-5 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{teacherClasses?.length || 0}</div>
+              <p className="text-sm text-muted-foreground mt-1">
+                Classes you are the class teacher for
+              </p>
+            </CardContent>
+          </Card>
 
-      {/* Individual Class Details Cards */}
-      <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-2">
-        {teacherClasses && teacherClasses.length > 0 ? (
-          teacherClasses.map((cls: any, index: number) => (
-            <Card key={cls.id} className="p-4">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-lg">{cls.name}</h3>
-                  <Badge variant="outline" className="text-xs">
-                    {cls.subject}
-                  </Badge>
-                </div>
-                
-                <div className="grid grid-cols-3 gap-4 text-center">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Total Students</p>
-                    <p className="text-2xl font-bold">{cls.studentsCount || 28}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Assignments</p>
-                    <p className="text-2xl font-bold">{index === 0 ? 5 : 3}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Attendance</p>
-                    <div className="flex items-center justify-center gap-1">
-                      <span className="text-xl font-bold text-green-600">
-                        {index === 0 ? 25 : 40}
-                      </span>
-                      <span className="text-lg text-muted-foreground">/</span>
-                      <span className="text-xl font-bold text-red-600">
-                        {index === 0 ? 3 : 0}
-                      </span>
+          {/* Individual Class Selection Cards */}
+          <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-2">
+            {teacherClasses && teacherClasses.length > 0 ? (
+              teacherClasses.map((cls: any, index: number) => (
+                <Card key={cls.id} className="p-4 cursor-pointer hover:shadow-md transition-shadow" onClick={() => setSelectedClassDashboard(cls.id.toString())}>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-semibold text-lg">{cls.name}</h3>
+                      <Badge variant="outline" className="text-xs">
+                        Class Teacher
+                      </Badge>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Present/Absent
+                    
+                    <div className="grid grid-cols-3 gap-4 text-center">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Total Students</p>
+                        <p className="text-2xl font-bold">{cls.studentsCount || 28}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Assignments</p>
+                        <p className="text-2xl font-bold">{index === 0 ? 5 : 3}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Attendance</p>
+                        <div className="flex items-center justify-center gap-1">
+                          <span className="text-xl font-bold text-green-600">
+                            {index === 0 ? 25 : 40}
+                          </span>
+                          <span className="text-lg text-muted-foreground">/</span>
+                          <span className="text-xl font-bold text-red-600">
+                            {index === 0 ? 3 : 0}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Present/Absent
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="text-center pt-2">
+                      <Button variant="outline" size="sm">
+                        Open {cls.name} Dashboard
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))
+            ) : (
+              <Card className="p-4">
+                <div className="text-center">
+                  <Users className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
+                  <p className="text-muted-foreground">No classes assigned as class teacher</p>
+                </div>
+              </Card>
+            )}
+          </div>
+        </>
+      ) : (
+        /* Individual Class Dashboard */
+        <div className="space-y-6">
+          {/* Class Dashboard Header */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => setSelectedClassDashboard('')}
+              >
+                ← Back to All Classes
+              </Button>
+              <div>
+                <h2 className="text-2xl font-bold">
+                  {teacherClasses?.find((c: any) => c.id.toString() === selectedClassDashboard)?.name} Dashboard
+                </h2>
+                <p className="text-muted-foreground">
+                  Class Teacher Dashboard • {teacherClasses?.find((c: any) => c.id.toString() === selectedClassDashboard)?.studentsCount} Students
+                </p>
+              </div>
+            </div>
+            <Badge variant="secondary" className="text-sm">Class Teacher</Badge>
+          </div>
+
+          {/* Class-Specific Stats Cards */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {teacherClasses?.find((c: any) => c.id.toString() === selectedClassDashboard)?.studentsCount || 28}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  In this class
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Today's Attendance</CardTitle>
+                <CheckCircle className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-2">
+                  <span className="text-xl font-bold text-green-600">25</span>
+                  <span className="text-muted-foreground">/</span>
+                  <span className="text-xl font-bold text-red-600">3</span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Present/Absent
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Class Assignments</CardTitle>
+                <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">5</div>
+                <p className="text-xs text-muted-foreground">
+                  2 due this week
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Class Average</CardTitle>
+                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">89%</div>
+                <p className="text-xs text-muted-foreground">
+                  +3% from last month
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Class-Specific Tabs */}
+          <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
+            <TabsList className="grid w-full grid-cols-5">
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="assignments">Assignments</TabsTrigger>
+              <TabsTrigger value="attendance">Attendance</TabsTrigger>
+              <TabsTrigger value="students">Students</TabsTrigger>
+              <TabsTrigger value="reports">Reports</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="overview">
+              <div className="grid gap-4 md:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Class Performance</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span>Average Grade:</span>
+                        <Badge variant="default">89%</Badge>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Attendance Rate:</span>
+                        <Badge variant="default">92%</Badge>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Assignment Completion:</span>
+                        <Badge variant="default">85%</Badge>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Recent Activities</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2 text-sm">
+                      <p>• Math Quiz submitted by 25 students</p>
+                      <p>• Attendance marked for today</p>
+                      <p>• Parent meeting scheduled for tomorrow</p>
+                      <p>• 3 assignments graded this week</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="assignments">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Class Assignments</CardTitle>
+                  <CardDescription>Manage assignments for this specific class</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <Button onClick={() => setCreateAssignmentDialog(true)}>
+                      Create New Assignment
+                    </Button>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Assignment</TableHead>
+                          <TableHead>Due Date</TableHead>
+                          <TableHead>Submissions</TableHead>
+                          <TableHead>Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        <TableRow>
+                          <TableCell>Math Quiz 1</TableCell>
+                          <TableCell>Jan 20, 2025</TableCell>
+                          <TableCell>25/28</TableCell>
+                          <TableCell><Badge variant="default">Active</Badge></TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell>Homework Chapter 5</TableCell>
+                          <TableCell>Jan 22, 2025</TableCell>
+                          <TableCell>28/28</TableCell>
+                          <TableCell><Badge variant="outline">Completed</Badge></TableCell>
+                        </TableRow>
+                      </TableBody>
+                    </Table>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="attendance">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Class Attendance Management</CardTitle>
+                  <CardDescription>Track attendance for this specific class</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* Attendance Mode Selection */}
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <h4 className="font-medium mb-2">Attendance Mode Selection</h4>
+                    <div className="grid gap-2 md:grid-cols-2">
+                      <Button 
+                        variant={attendanceMode === 'daily' ? "default" : "outline"} 
+                        className="text-left justify-start"
+                        onClick={() => setAttendanceMode('daily')}
+                      >
+                        <Calendar className="h-4 w-4 mr-2" />
+                        Daily Attendance (Once per day)
+                      </Button>
+                      <Button 
+                        variant={attendanceMode === 'per-class' ? "default" : "outline"}
+                        className="text-left justify-start"
+                        onClick={() => setAttendanceMode('per-class')}
+                      >
+                        <Clock className="h-4 w-4 mr-2" />
+                        Per-Class Attendance (Every period)
+                      </Button>
+                    </div>
+                    <p className="text-xs text-blue-600 mt-2">
+                      Selected: {attendanceMode === 'daily' ? 'Daily Attendance - One record per day' : 'Per-Class Attendance - Individual period tracking'}
                     </p>
                   </div>
-                </div>
-              </div>
-            </Card>
-          ))
-        ) : (
-          <Card className="p-4">
-            <div className="text-center">
-              <Users className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
-              <p className="text-muted-foreground">No classes assigned</p>
-            </div>
-          </Card>
-        )}
-      </div>
+
+                  <Button onClick={() => setMarkAttendanceDialog(true)}>
+                    Mark Attendance for This Class
+                  </Button>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="students">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Class Students</CardTitle>
+                  <CardDescription>Manage students in this class</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Student Name</TableHead>
+                        <TableHead>Roll No.</TableHead>
+                        <TableHead>Attendance %</TableHead>
+                        <TableHead>Average Grade</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      <TableRow>
+                        <TableCell>Arjun Sharma</TableCell>
+                        <TableCell>01</TableCell>
+                        <TableCell>95%</TableCell>
+                        <TableCell>92%</TableCell>
+                        <TableCell><Button variant="outline" size="sm">View</Button></TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell>Priya Patel</TableCell>
+                        <TableCell>02</TableCell>
+                        <TableCell>88%</TableCell>
+                        <TableCell>85%</TableCell>
+                        <TableCell><Button variant="outline" size="sm">View</Button></TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="reports">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Class Reports</CardTitle>
+                  <CardDescription>Generate and view reports for this class</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <Button variant="outline">Attendance Report</Button>
+                    <Button variant="outline">Grade Report</Button>
+                    <Button variant="outline">Performance Report</Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+      )}
 
       {/* Main Dashboard Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
