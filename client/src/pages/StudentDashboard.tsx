@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
-import { BookOpen, ClipboardCheck, Calendar, TrendingUp, Clock, CheckCircle, Award, MessageSquare, LogOut, User, XCircle, CreditCard } from "lucide-react"
+import { BookOpen, ClipboardCheck, Calendar, TrendingUp, Clock, CheckCircle, Award, MessageSquare, LogOut, User, XCircle, CreditCard, GraduationCap } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { studentAPI, assignmentAPI, attendanceAPI } from "@/lib/api"
 import { useState } from "react"
@@ -208,6 +208,7 @@ export default function StudentDashboard() {
           <TabsTrigger value="grades">Grades</TabsTrigger>
           <TabsTrigger value="attendance">Attendance</TabsTrigger>
           <TabsTrigger value="schedule">Schedule</TabsTrigger>
+          <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -501,6 +502,23 @@ export default function StudentDashboard() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="dashboard-access" className="space-y-4">
+          <div className="grid gap-3 md:grid-cols-1 lg:grid-cols-1">
+            <Button
+              variant="default"
+              className="h-auto p-4 flex flex-col items-center gap-2"
+            >
+              <GraduationCap className="h-8 w-8" />
+              <div className="text-center">
+                <div className="font-medium">Student</div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Primary Role
+                </div>
+              </div>
+            </Button>
+          </div>
         </TabsContent>
       </Tabs>
     </div>

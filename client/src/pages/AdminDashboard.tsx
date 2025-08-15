@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, LineChart, Line, ResponsiveContainer } from 'recharts'
-import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut, User, XCircle, Search, Filter } from "lucide-react"
+import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut, User, XCircle, Search, Filter, Shield, ShieldCheck } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { dashboardAPI, userAPI, adminAPI, studentAPI, teacherAPI, attendanceAPI, assignmentAPI, notificationAPI } from "@/lib/api"
 import { useState, useEffect } from "react"
@@ -272,6 +272,7 @@ export default function AdminDashboard() {
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
           <TabsTrigger value="system">System</TabsTrigger>
+          <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -545,6 +546,51 @@ export default function AdminDashboard() {
                 </div>
               </CardContent>
             </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="dashboard-access" className="space-y-4">
+          <div className="grid gap-3 md:grid-cols-1 lg:grid-cols-3">
+            <Button
+              variant="outline"
+              className="h-auto p-4 flex flex-col items-center gap-2"
+              onClick={() => window.location.href = '/student-dashboard'}
+            >
+              <GraduationCap className="h-8 w-8" />
+              <div className="text-center">
+                <div className="font-medium">Student</div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Read & Edit Access
+                </div>
+              </div>
+            </Button>
+
+            <Button
+              variant="outline"
+              className="h-auto p-4 flex flex-col items-center gap-2"
+              onClick={() => window.location.href = '/teacher-dashboard'}
+            >
+              <Users className="h-8 w-8" />
+              <div className="text-center">
+                <div className="font-medium">Teacher</div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Read & Edit Access
+                </div>
+              </div>
+            </Button>
+
+            <Button
+              variant="default"
+              className="h-auto p-4 flex flex-col items-center gap-2"
+            >
+              <ShieldCheck className="h-8 w-8" />
+              <div className="text-center">
+                <div className="font-medium">Admin</div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Primary Role
+                </div>
+              </div>
+            </Button>
           </div>
         </TabsContent>
       </Tabs>

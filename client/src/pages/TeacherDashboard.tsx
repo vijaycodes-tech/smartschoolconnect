@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
-import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle, LogOut, User, XCircle, Search, Filter, Upload, Send } from "lucide-react"
+import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle, LogOut, User, XCircle, Search, Filter, Upload, Send, GraduationCap, ShieldCheck } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { teacherAPI, assignmentAPI, attendanceAPI, studentAPI } from "@/lib/api"
 import { useState } from "react"
@@ -264,6 +264,7 @@ export default function TeacherDashboard() {
           <TabsTrigger value="assignments">Assignments</TabsTrigger>
           <TabsTrigger value="attendance">Attendance</TabsTrigger>
           <TabsTrigger value="grades">Grades</TabsTrigger>
+          <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -545,6 +546,37 @@ export default function TeacherDashboard() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="dashboard-access" className="space-y-4">
+          <div className="grid gap-3 md:grid-cols-1 lg:grid-cols-2">
+            <Button
+              variant="outline"
+              className="h-auto p-4 flex flex-col items-center gap-2"
+              onClick={() => window.location.href = '/student-dashboard'}
+            >
+              <GraduationCap className="h-8 w-8" />
+              <div className="text-center">
+                <div className="font-medium">Student</div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Read & Edit Access
+                </div>
+              </div>
+            </Button>
+
+            <Button
+              variant="default"
+              className="h-auto p-4 flex flex-col items-center gap-2"
+            >
+              <Users className="h-8 w-8" />
+              <div className="text-center">
+                <div className="font-medium">Teacher</div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Primary Role
+                </div>
+              </div>
+            </Button>
+          </div>
         </TabsContent>
       </Tabs>
     </div>
