@@ -268,11 +268,14 @@ export default function AdminDashboard() {
 
       {/* Main Dashboard Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-9">
+          <TabsTrigger value="overview">Dashboard</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
+          <TabsTrigger value="classes">Classes</TabsTrigger>
+          <TabsTrigger value="assignments">Assignments</TabsTrigger>
+          <TabsTrigger value="attendance">Attendance</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="notifications">Notifications</TabsTrigger>
+          <TabsTrigger value="messages">Messages</TabsTrigger>
           <TabsTrigger value="system">System</TabsTrigger>
           <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
         </TabsList>
@@ -464,6 +467,185 @@ export default function AdminDashboard() {
                     <Settings className="h-4 w-4 mr-2" />
                     User Settings
                   </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Classes & Timetables Tab */}
+        <TabsContent value="classes" className="space-y-4">
+          <div className="grid gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Class Management</CardTitle>
+                <CardDescription>Manage teacher-class allocation and timetables</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">{allTeachers?.length || 15}</div>
+                    <p className="text-sm text-muted-foreground">Total Teachers</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">24</div>
+                    <p className="text-sm text-muted-foreground">Active Classes</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">180</div>
+                    <p className="text-sm text-muted-foreground">Weekly Hours</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button>Assign Teacher to Class</Button>
+                  <Button variant="outline">Modify Timetable</Button>
+                  <Button variant="outline">View Schedule</Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Assignments Tab */}
+        <TabsContent value="assignments" className="space-y-4">
+          <div className="grid gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Assignment Oversight</CardTitle>
+                <CardDescription>Monitor all assignments and student submissions</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-4">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">{assignmentStats?.totalAssignments || 25}</div>
+                    <p className="text-sm text-muted-foreground">Total Assignments</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">{assignmentStats?.pendingAssignments || 8}</div>
+                    <p className="text-sm text-muted-foreground">Pending</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">78%</div>
+                    <p className="text-sm text-muted-foreground">Submission Rate</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">5</div>
+                    <p className="text-sm text-muted-foreground">Late Submissions</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Recent Assignment Activity</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                      <span className="text-sm">Math Quiz - Class 8A</span>
+                      <Badge>15/20 submitted</Badge>
+                    </div>
+                    <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                      <span className="text-sm">Science Project - Class 7B</span>
+                      <Badge variant="destructive">5 overdue</Badge>
+                    </div>
+                  </div>
+                </div>
+                <Button>View All Assignments</Button>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Attendance Tab */}
+        <TabsContent value="attendance" className="space-y-4">
+          <div className="grid gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Attendance Monitoring</CardTitle>
+                <CardDescription>Real-time and historical attendance tracking</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-4">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">89%</div>
+                    <p className="text-sm text-muted-foreground">Today's Attendance</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">12</div>
+                    <p className="text-sm text-muted-foreground">Students Absent</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">3</div>
+                    <p className="text-sm text-muted-foreground">Late Arrivals</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-red-600">5</div>
+                    <p className="text-sm text-muted-foreground">Low Attendance (&lt;75%)</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Attendance Alerts</h4>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 p-2 bg-red-50 rounded">
+                      <AlertTriangle className="h-4 w-4 text-red-600" />
+                      <span className="text-sm">Class 8B: 10 students absent today</span>
+                    </div>
+                    <div className="flex items-center gap-2 p-2 bg-yellow-50 rounded">
+                      <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                      <span className="text-sm">John Doe: Attendance below 75% this month</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button>Export Reports</Button>
+                  <Button variant="outline">View Trends</Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Messages Tab */}
+        <TabsContent value="messages" className="space-y-4">
+          <div className="grid gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Communication Center</CardTitle>
+                <CardDescription>Messages from students, teachers, and parents</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">24</div>
+                    <p className="text-sm text-muted-foreground">Unread Messages</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">156</div>
+                    <p className="text-sm text-muted-foreground">WhatsApp Sent</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">89</div>
+                    <p className="text-sm text-muted-foreground">Push Notifications</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Recent Messages</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                      <div>
+                        <span className="text-sm font-medium">Parent - Ravi Kumar</span>
+                        <p className="text-xs text-muted-foreground">Requesting meeting about child's performance</p>
+                      </div>
+                      <Badge>New</Badge>
+                    </div>
+                    <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                      <div>
+                        <span className="text-sm font-medium">Teacher - Alice Johnson</span>
+                        <p className="text-xs text-muted-foreground">Class 8A needs additional resources</p>
+                      </div>
+                      <Badge variant="outline">Read</Badge>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button>Send Announcement</Button>
+                  <Button variant="outline">Emergency Alert</Button>
                 </div>
               </CardContent>
             </Card>

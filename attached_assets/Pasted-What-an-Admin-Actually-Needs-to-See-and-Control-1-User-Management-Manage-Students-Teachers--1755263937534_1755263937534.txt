@@ -1,0 +1,113 @@
+What an Admin Actually Needs to See and Control
+✅ 1. User Management
+
+👥 Manage Students, Teachers, and Parents
+
+Add/Edit/Delete users
+
+Assign roles, reset passwords
+
+Track login activity (last login date/time)
+
+✅ 2. Attendance Monitoring
+
+View real-time and historical attendance
+
+Get alerts for:
+
+Low attendance (<75%)
+
+Absentee spikes in specific classes/days
+
+Export attendance reports for each class/teacher
+
+✅ 3. Assignment Oversight
+
+View all assignments posted by teachers
+
+See student submission stats (who submitted, who didn’t)
+
+Audit assignment activity logs for accountability
+
+✅ 4. Messaging & Communication
+
+View and respond to messages from:
+
+Students
+
+Teachers
+
+Parents
+
+Monitor WhatsApp-integrated messages
+
+Push notifications (announcements, emergency alerts)
+
+✅ 5. Analytics & Insights
+
+Attendance trends by class/grade
+
+Performance dashboards by subject or teacher
+
+Dropout risk predictions (AI-enabled)
+
+Top performing teachers / underperforming subjects
+
+✅ 6. System Health & Logs
+
+Server uptime, performance logs
+
+Application error logs
+
+Storage/DB usage insights
+
+✅ 7. Staff & Class Scheduling
+
+Manage teacher-class allocation
+
+Modify time tables (teachers & students)
+
+Track how many hours each teacher is teaching
+
+✅ 8. Financial Overview (if applicable)
+
+Fee collection tracking
+
+Outstanding dues by student/class
+
+IVR & WhatsApp payment reminders sent count
+
+✅ 9. Security & Access Control
+
+Manage who gets dashboard access
+
+Set permissions per role (RBAC)
+
+Monitor suspicious login attempts
+
+📊 Suggested Dashboard Layout Improvements
+Section	Widget Idea
+Quick Overview	Today’s attendance, # absent, # late submissions
+System Activity	Recent logins, failed logins, system errors
+Top Alerts	E.g., "10 students absent from Class 8B today"
+User Stats	# active users, new users this week
+Admin Shortcuts	[Add Teacher], [Push Announcement], [View Logs]
+📁 Tab Ideas (Top Navigation)
+
+Dashboard
+
+Users → Students / Teachers / Parents
+
+Classes & Timetables
+
+Assignments
+
+Attendance
+
+Performance Analytics
+
+Messages
+
+Fee Reports
+
+System Settings
