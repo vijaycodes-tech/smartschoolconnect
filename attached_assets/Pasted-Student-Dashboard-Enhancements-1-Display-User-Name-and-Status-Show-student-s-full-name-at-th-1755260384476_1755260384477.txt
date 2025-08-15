@@ -1,0 +1,130 @@
+Student Dashboard Enhancements
+🔹 1. Display User Name and Status
+
+Show student's full name at the top (next to "Student Dashboard")
+
+Show a status badge:
+
+🟢 Active if the student is marked present today
+
+🔴 Inactive if the student is absent
+
+🔹 2. Schedule Adjustment Based on Attendance
+
+If student is absent, all items in Today’s Schedule are marked as:
+
+"Not Applicable" or "Unavailable"
+
+Status can be: greyed out or disabled
+
+If present, show schedule as normal (subjects, times, status)
+
+👨‍🏫 Teacher Dashboard Enhancements
+🔹 1. Display Teacher Name and Status
+
+Show logged-in teacher’s name at the top
+
+Status of the day:
+
+🟢 Active if present
+
+🔴 Inactive if absent (schedule greyed out)
+
+🔹 2. Teacher Self Assignments
+
+Add a new section: "My Assignments / Professional Development"
+
+Shows teacher’s training sessions or assigned professional tasks
+
+These could include lesson planning, internal assignments, etc.
+
+🔹 3. Filter/Search Feature
+
+Add a search bar with filter:
+
+Input: Student ID or Student Name
+
+Output: Student profile (attendance, assignments, grades, messages)
+
+🔹 4. Detailed Quick Actions
+✅ a) Mark Attendance (User-friendly Flow)
+
+Show all students of the class with checkboxes or toggles:
+
+All are marked Present by default
+
+Teacher clicks to mark Absent
+
+Option to Save All once marking is done
+
+Should be fast, intuitive, and require minimal effort
+
+📝 b) Create Assignment
+
+Form to create assignment with:
+
+Title, description
+
+Assignment type:
+
+Text-based
+
+Image (upload a photo of handwritten work or board)
+
+Once saved:
+
+Sends the assignment to each student individually via:
+
+WhatsApp (through API)
+
+In-app notification
+
+📩 c) Parent Communication
+
+All messages shown with:
+
+Student ID + Name
+
+Message content (from WhatsApp or in-app)
+
+Timestamp
+
+Filter: by student name/id
+
+Messages come from:
+
+WhatsApp integration
+
+App dashboard message from parent/student
+
+📊 d) Absent Students Count
+
+New tab showing:
+
+Number of absentees for today
+
+List with student names and IDs
+
+Export/print option (optional)
+
+🧑‍💼 Admin Dashboard Enhancements
+🔹 1. Admin Name and Status
+
+Display logged-in admin’s name
+
+Status: 🟢 Active or 🔴 Inactive based on login or manual toggle
+
+If Inactive, today's schedule/info disabled (read-only mode)
+
+🔹 2. Filter by Teacher or Student
+Add a universal search panel with filters:
+
+Input options:
+
+Student ID / Name
+
+Teacher ID / Name
+
+On search:
+
+Fetch profile info, attendance, assignments, performance

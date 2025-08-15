@@ -1,9 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, LineChart, Line, ResponsiveContainer } from 'recharts'
-import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut } from "lucide-react"
+import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut, User, XCircle, Search, Filter } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { dashboardAPI, userAPI, adminAPI, studentAPI, teacherAPI, attendanceAPI, assignmentAPI, notificationAPI } from "@/lib/api"
 import { useState, useEffect } from "react"
@@ -44,6 +45,13 @@ export default function AdminDashboard() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const [selectedTab, setSelectedTab] = useState("overview")
+  const [searchQuery, setSearchQuery] = useState("")
+  
+  // Mock admin status (in production, this would be fetched from API)
+  const isPresentToday = true // Admin can manually toggle or auto-detect
+  const statusColor = isPresentToday ? 'text-green-600' : 'text-red-600'
+  const statusIcon = isPresentToday ? CheckCircle : XCircle
+  const StatusIcon = statusIcon
 
   // Fetch dashboard data
   const { data: dashboardStats, isLoading: statsLoading } = useQuery<DashboardStats>({
@@ -127,14 +135,26 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
-          <p className="text-muted-foreground">
-            Welcome back! Here's what's happening at SmartSchool Connect today.
-          </p>
-        </div>
+      {/* Header with Status and Search */}
+      <div className="space-y-4">
+        <div className="flex justify-between items-center">
+          <div className="flex items-center gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <User className="h-6 w-6 text-muted-foreground" />
+                <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
+              </div>
+              <div className="flex items-center gap-2 mt-1">
+                <StatusIcon className={`h-4 w-4 ${statusColor}`} />
+                <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs">
+                  {isPresentToday ? "🟢 Admin Active" : "🔴 Admin Inactive"}
+                </Badge>
+                <p className="text-muted-foreground text-sm ml-2">
+                  {isPresentToday ? "Full administrative control active" : "Read-only mode - limited functionality"}
+                </p>
+              </div>
+            </div>
+          </div>
         <div className="flex items-center space-x-2">
           <Badge variant={systemHealth?.status === 'healthy' ? 'default' : 'destructive'}>
             {systemHealth?.status === 'healthy' ? '🟢 System Healthy' : '🔴 System Issues'}
@@ -151,7 +171,45 @@ export default function AdminDashboard() {
             <LogOut className="h-4 w-4 mr-2" />
             Logout
           </Button>
+          </div>
         </div>
+        
+        {/* Administrative Search Panel */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Search className="h-5 w-5" />
+              System-wide Search & Administration
+            </CardTitle>
+            <CardDescription>Search users, students, teachers, assignments, attendance records, or system logs</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex gap-2">
+              <Input
+                placeholder="Search by User ID, Name, Email, Assignment, Attendance Record, or System Log..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="flex-1"
+              />
+              <Button 
+                onClick={() => {
+                  // Mock administrative search functionality
+                  toast({
+                    title: "Administrative Search",
+                    description: `Searching system records for: ${searchQuery}`
+                  })
+                }}
+              >
+                <Search className="h-4 w-4 mr-2" />
+                Search All
+              </Button>
+              <Button variant="outline">
+                <Filter className="h-4 w-4 mr-2" />
+                Advanced Filter
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Quick Stats Cards */}

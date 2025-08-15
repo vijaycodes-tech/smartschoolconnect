@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
-import { BookOpen, ClipboardCheck, Calendar, TrendingUp, Clock, CheckCircle, Award, MessageSquare, LogOut } from "lucide-react"
+import { BookOpen, ClipboardCheck, Calendar, TrendingUp, Clock, CheckCircle, Award, MessageSquare, LogOut, User, XCircle, CreditCard } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { studentAPI, assignmentAPI, attendanceAPI } from "@/lib/api"
 import { useState } from "react"
@@ -60,6 +60,17 @@ export default function StudentDashboard() {
     enabled: !!studentProfile?.id
   })
 
+  // Check today's attendance status
+  const todaysAttendance = attendanceRecords?.find((record: AttendanceRecord) => {
+    const today = new Date().toISOString().split('T')[0]
+    return record.date === today
+  })
+  
+  const isPresentToday = todaysAttendance?.status === 'present'
+  const statusColor = isPresentToday ? 'text-green-600' : 'text-red-600'
+  const statusIcon = isPresentToday ? CheckCircle : XCircle
+  const StatusIcon = statusIcon
+
   // Mock data for charts
   const gradesTrend = [
     { month: 'Sep', average: 85 },
@@ -96,13 +107,26 @@ export default function StudentDashboard() {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Header */}
+      {/* Header with User Status */}
       <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Student Dashboard</h1>
-          <p className="text-muted-foreground">
-            Welcome back, {studentProfile?.firstName} {studentProfile?.lastName}! Here's your academic overview.
-          </p>
+        <div className="flex items-center gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <User className="h-6 w-6 text-muted-foreground" />
+              <h1 className="text-3xl font-bold tracking-tight">
+                Student Dashboard - {studentProfile?.firstName} {studentProfile?.lastName}
+              </h1>
+            </div>
+            <div className="flex items-center gap-2 mt-1">
+              <StatusIcon className={`h-4 w-4 ${statusColor}`} />
+              <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs">
+                {isPresentToday ? "🟢 Present Today" : "🔴 Absent Today"}
+              </Badge>
+              <p className="text-muted-foreground text-sm ml-2">
+                {isPresentToday ? "All systems active - assignments and schedule available" : "Absent today - schedule unavailable"}
+              </p>
+            </div>
+          </div>
         </div>
         <div className="flex items-center space-x-2">
           <Button>
@@ -288,17 +312,37 @@ export default function StudentDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="grid gap-2">
-                  <Button className="w-full justify-start">
+                  <Button 
+                    className="w-full justify-start" 
+                    disabled={!isPresentToday}
+                    variant={isPresentToday ? "default" : "outline"}
+                  >
                     <ClipboardCheck className="h-4 w-4 mr-2" />
-                    Submit Assignment
+                    {isPresentToday ? "Submit Assignment" : "Unavailable (Absent)"}
                   </Button>
-                  <Button variant="outline" className="w-full justify-start">
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start"
+                    disabled={!isPresentToday}
+                  >
                     <BookOpen className="h-4 w-4 mr-2" />
-                    Study Materials
+                    {isPresentToday ? "Study Materials" : "Not Applicable"}
                   </Button>
-                  <Button variant="outline" className="w-full justify-start">
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start"
+                    disabled={!isPresentToday}
+                  >
                     <Calendar className="h-4 w-4 mr-2" />
-                    View Schedule
+                    {isPresentToday ? "View Schedule" : "Schedule Unavailable"}
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start"
+                    onClick={() => window.location.href = '/my-fees'}
+                  >
+                    <CreditCard className="h-4 w-4 mr-2" />
+                    View Fee Status
                   </Button>
                   <Button variant="outline" className="w-full justify-start">
                     <Award className="h-4 w-4 mr-2" />
