@@ -381,145 +381,217 @@ export default function TeacherDashboard() {
         </Card>
       )}
 
-      {/* Quick Actions Section - Moved to top */}
+      {/* Quick Actions Section - Enhanced */}
       <Card>
         <CardHeader>
           <CardTitle>Quick Actions</CardTitle>
-          <CardDescription>Frequently used teaching tools and dashboard navigation</CardDescription>
+          <CardDescription>Essential teaching tools and classroom management features</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-6">
+        <CardContent>
+          <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
             <Button 
-              className="justify-start" 
-              disabled={!isPresentToday}
-              onClick={() => setSelectedTab("assignments")}
-            >
-              <ClipboardCheck className="h-4 w-4 mr-2" />
-              Assignments
-            </Button>
-            <Button 
-              variant="outline" 
-              className="justify-start"
-              disabled={!isPresentToday}
-              onClick={() => setSelectedTab("attendance")}
-            >
-              <Calendar className="h-4 w-4 mr-2" />
-              Attendance
-            </Button>
-            <Button 
-              variant="outline" 
-              className="justify-start"
-              disabled={!isPresentToday}
-              onClick={() => setSelectedTab("homework")}
-            >
-              <BookOpen className="h-4 w-4 mr-2" />
-              Homework
-            </Button>
-            <Button 
-              variant="outline" 
-              className="justify-start"
-              disabled={!isPresentToday}
-              onClick={() => setSelectedTab("analytics")}
-            >
-              <TrendingUp className="h-4 w-4 mr-2" />
-              Analytics
-            </Button>
-            <Button 
-              variant="outline" 
-              className="justify-start"
-              disabled={!isPresentToday}
-              onClick={() => setSelectedTab("lesson-plans")}
-            >
-              <BookOpen className="h-4 w-4 mr-2" />
-              Lesson Plans
-            </Button>
-            <Button 
-              variant="outline" 
-              className="justify-start"
-              disabled={!isPresentToday}
-              onClick={() => setSelectedTab("parent-messages")}
-            >
-              <MessageSquare className="h-4 w-4 mr-2" />
-              Parent Messages
-            </Button>
-            <Button 
-              variant="outline" 
-              className="justify-start"
-              disabled={!isPresentToday}
-              onClick={() => setCreateAssignmentDialog(true)}
+              className="w-full" 
+              data-testid="button-create-assignment"
+              onClick={() => showConfirmation(
+                "Create New Assignment",
+                "Create and distribute a new assignment to your students.",
+                () => {
+                  setCreateAssignmentDialog(true)
+                  toast({ title: "Assignment Creator", description: "Opening assignment creation form..." })
+                }
+              )}
             >
               <Plus className="h-4 w-4 mr-2" />
               Create Assignment
             </Button>
+            
             <Button 
               variant="outline" 
-              className="justify-start"
-              disabled={!isPresentToday}
-              onClick={() => setMarkAttendanceDialog(true)}
+              className="w-full" 
+              data-testid="button-mark-attendance"
+              onClick={() => showConfirmation(
+                "Mark Attendance",
+                "Record student attendance for today's classes.",
+                () => {
+                  setMarkAttendanceDialog(true)
+                  toast({ title: "Attendance", description: "Opening attendance marking system..." })
+                }
+              )}
             >
               <CheckCircle className="h-4 w-4 mr-2" />
               Mark Attendance
             </Button>
+            
             <Button 
               variant="outline" 
-              className="justify-start"
-              disabled={!isPresentToday}
-              onClick={() => {
-                toast({
-                  title: "Grade Submissions",
-                  description: "Opening grade submissions interface..."
-                });
-                setSelectedTab("assignments");
-              }}
+              className="w-full" 
+              data-testid="button-grade-assignments"
+              onClick={() => showConfirmation(
+                "Grade Assignments",
+                "Review and grade submitted student assignments.",
+                () => {
+                  setSelectedTab("assignments")
+                  toast({ title: "Grading", description: "Loading assignments for grading..." })
+                }
+              )}
             >
-              <FileText className="h-4 w-4 mr-2" />
-              Grade Submissions
+              <ClipboardCheck className="h-4 w-4 mr-2" />
+              Grade Assignments
             </Button>
+            
             <Button 
               variant="outline" 
-              className="justify-start"
-              disabled={!isPresentToday}
-              onClick={() => {
-                toast({
-                  title: "Send Announcement",
-                  description: "Opening announcement interface..."
-                });
-                setCommunicationDialog(true);
-              }}
+              className="w-full" 
+              data-testid="button-lesson-plan"
+              onClick={() => showConfirmation(
+                "Create Lesson Plan",
+                "Develop and organize lesson plans for your classes.",
+                () => {
+                  setSelectedTab("lesson-plans")
+                  toast({ title: "Lesson Planning", description: "Opening lesson plan creator..." })
+                }
+              )}
             >
-              <Bell className="h-4 w-4 mr-2" />
-              Send Announcement
+              <BookOpen className="h-4 w-4 mr-2" />
+              Lesson Plans
             </Button>
+            
             <Button 
               variant="outline" 
-              className="justify-start"
-              disabled={!isPresentToday}
-              onClick={() => {
-                toast({
-                  title: "Upload Materials",
-                  description: "Opening materials upload interface..."
-                });
-                setSelectedTab("lesson-plans");
-              }}
+              className="w-full" 
+              data-testid="button-parent-communication"
+              onClick={() => showConfirmation(
+                "Parent Communication",
+                "Send messages and updates to parents.",
+                () => {
+                  setCommunicationDialog(true)
+                  toast({ title: "Parent Communication", description: "Opening messaging system..." })
+                }
+              )}
+            >
+              <MessageSquare className="h-4 w-4 mr-2" />
+              Parent Messages
+            </Button>
+            
+            <Button 
+              variant="outline" 
+              className="w-full" 
+              data-testid="button-class-analytics"
+              onClick={() => showConfirmation(
+                "Class Analytics",
+                "View detailed performance analytics for your classes.",
+                () => {
+                  setSelectedTab("analytics")
+                  toast({ title: "Analytics", description: "Loading class performance data..." })
+                }
+              )}
+            >
+              <TrendingUp className="h-4 w-4 mr-2" />
+              Class Analytics
+            </Button>
+            
+            <Button 
+              variant="outline" 
+              className="w-full" 
+              data-testid="button-schedule-exam"
+              onClick={() => showConfirmation(
+                "Schedule Exam",
+                "Create and schedule exams for your students.",
+                () => {
+                  toast({ title: "Exam Scheduler", description: "Opening exam scheduling system..." })
+                  showUndoToast("Exam scheduling")
+                }
+              )}
+            >
+              <Calendar className="h-4 w-4 mr-2" />
+              Schedule Exam
+            </Button>
+            
+            <Button 
+              variant="outline" 
+              className="w-full" 
+              data-testid="button-student-progress"
+              onClick={() => showConfirmation(
+                "Student Progress Reports",
+                "Generate individual student progress reports.",
+                () => {
+                  toast({ title: "Progress Reports", description: "Generating student progress reports..." })
+                  showUndoToast("Progress report generation")
+                }
+              )}
+            >
+              <User className="h-4 w-4 mr-2" />
+              Student Progress
+            </Button>
+            
+            <Button 
+              variant="outline" 
+              className="w-full" 
+              data-testid="button-homework-assign"
+              onClick={() => showConfirmation(
+                "Assign Homework",
+                "Create and assign homework tasks to students.",
+                () => {
+                  setSelectedTab("homework")
+                  toast({ title: "Homework", description: "Opening homework assignment system..." })
+                }
+              )}
+            >
+              <BookOpen className="h-4 w-4 mr-2" />
+              Assign Homework
+            </Button>
+            
+            <Button 
+              variant="outline" 
+              className="w-full" 
+              data-testid="button-parent-meetings"
+              onClick={() => showConfirmation(
+                "Schedule Parent Meetings",
+                "Organize parent-teacher conference meetings.",
+                () => {
+                  setSelectedTab("parent-meetings")
+                  toast({ title: "Parent Meetings", description: "Opening meeting scheduler..." })
+                }
+              )}
+            >
+              <Users className="h-4 w-4 mr-2" />
+              Parent Meetings
+            </Button>
+            
+            <Button 
+              variant="outline" 
+              className="w-full" 
+              data-testid="button-resource-library"
+              onClick={() => showConfirmation(
+                "Teaching Resources",
+                "Access teaching materials and resource library.",
+                () => {
+                  toast({ title: "Resource Library", description: "Opening teaching resources..." })
+                  showUndoToast("Resource access")
+                }
+              )}
             >
               <Upload className="h-4 w-4 mr-2" />
-              Upload Materials
+              Resources
             </Button>
+            
             <Button 
               variant="outline" 
-              className="justify-start"
-              disabled={!isPresentToday}
-              onClick={() => setSelectedTab("homework")}
+              className="w-full" 
+              data-testid="button-classroom-management"
+              onClick={() => showConfirmation(
+                "Classroom Management",
+                "Access classroom management tools and seating arrangements.",
+                () => {
+                  toast({ title: "Classroom Management", description: "Loading classroom tools..." })
+                  showUndoToast("Classroom management access")
+                }
+              )}
             >
-              <Send className="h-4 w-4 mr-2" />
-              Post Homework
+              <ShieldCheck className="h-4 w-4 mr-2" />
+              Classroom Tools
             </Button>
           </div>
-          {!isPresentToday && (
-            <p className="text-sm text-red-600">
-              🚫 Actions disabled - Teacher must be active to perform tasks
-            </p>
-          )}
         </CardContent>
       </Card>
 
