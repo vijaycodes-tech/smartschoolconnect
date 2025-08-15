@@ -162,6 +162,91 @@ export const adminAPI = {
   },
 };
 
+// Fee Management API
+export const feeAPI = {
+  // Parent/Student view
+  getStudentFees: async (studentId: number) => {
+    const response = await apiRequest(`/api/fees/student/${studentId}`);
+    return parseResponse(response);
+  },
+  
+  getFeeStructure: async (studentId: number) => {
+    const response = await apiRequest(`/api/fees/structure/${studentId}`);
+    return parseResponse(response);
+  },
+  
+  getPaymentHistory: async (studentId: number) => {
+    const response = await apiRequest(`/api/fees/payments/${studentId}`);
+    return parseResponse(response);
+  },
+  
+  // Admin/Super Admin fee management
+  getAllFees: async () => {
+    const response = await apiRequest('/api/admin/fees');
+    return parseResponse(response);
+  },
+  
+  getOverdueFees: async () => {
+    const response = await apiRequest('/api/admin/fees/overdue');
+    return parseResponse(response);
+  },
+  
+  createFeeStructure: async (feeData: any) => {
+    const response = await apiRequest('/api/admin/fees/structure', { method: 'POST', body: JSON.stringify(feeData) });
+    return parseResponse(response);
+  },
+  
+  updateFeeStructure: async (id: number, feeData: any) => {
+    const response = await apiRequest(`/api/admin/fees/structure/${id}`, { method: 'PUT', body: JSON.stringify(feeData) });
+    return parseResponse(response);
+  },
+  
+  processPayment: async (paymentData: any) => {
+    const response = await apiRequest('/api/admin/fees/process-payment', { method: 'POST', body: JSON.stringify(paymentData) });
+    return parseResponse(response);
+  },
+  
+  // Automated reminders
+  sendFeeReminder: async (studentId: number, reminderData: any) => {
+    const response = await apiRequest(`/api/admin/fees/send-reminder/${studentId}`, { method: 'POST', body: JSON.stringify(reminderData) });
+    return parseResponse(response);
+  },
+  
+  sendBulkReminders: async (filters: any) => {
+    const response = await apiRequest('/api/admin/fees/bulk-reminders', { method: 'POST', body: JSON.stringify(filters) });
+    return parseResponse(response);
+  },
+  
+  getReminderHistory: async (studentId?: number) => {
+    const url = studentId ? `/api/admin/fees/reminders/${studentId}` : '/api/admin/fees/reminders';
+    const response = await apiRequest(url);
+    return parseResponse(response);
+  },
+  
+  // IVR call management
+  scheduleIvrCall: async (studentId: number, callData: any) => {
+    const response = await apiRequest(`/api/admin/fees/ivr-call/${studentId}`, { method: 'POST', body: JSON.stringify(callData) });
+    return parseResponse(response);
+  },
+  
+  getIvrCallLogs: async (studentId?: number) => {
+    const url = studentId ? `/api/admin/fees/ivr-logs/${studentId}` : '/api/admin/fees/ivr-logs';
+    const response = await apiRequest(url);
+    return parseResponse(response);
+  },
+  
+  // Fee analytics
+  getFeeAnalytics: async () => {
+    const response = await apiRequest('/api/admin/fees/analytics');
+    return parseResponse(response);
+  },
+  
+  getCollectionReport: async (dateRange: any) => {
+    const response = await apiRequest('/api/admin/fees/collection-report', { method: 'POST', body: JSON.stringify(dateRange) });
+    return parseResponse(response);
+  },
+};
+
 // Teacher API
 export const teacherAPI = {
   getAllTeachers: async () => {

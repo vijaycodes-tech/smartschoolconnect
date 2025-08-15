@@ -846,8 +846,269 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Fee Management Routes for Admin/Super Admin
+  app.get('/api/admin/fees', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      // Mock fee data - in production, this would fetch from database
+      const fees = [
+        {
+          id: 1,
+          studentId: 1,
+          studentName: "John Doe",
+          class: "Grade 10-A",
+          totalAmount: 15000,
+          paidAmount: 10000,
+          remainingAmount: 5000,
+          dueDate: "2025-02-15",
+          status: "partial",
+          parentPhone: "+91-9876543210"
+        },
+        {
+          id: 2,
+          studentId: 2,
+          studentName: "Jane Smith",
+          class: "Grade 9-B", 
+          totalAmount: 12000,
+          paidAmount: 0,
+          remainingAmount: 12000,
+          dueDate: "2025-01-15",
+          status: "overdue",
+          parentPhone: "+91-9876543211"
+        }
+      ];
+      
+      res.json(fees);
+    } catch (error) {
+      console.error("Error fetching fees:", error);
+      res.status(500).json({ message: "Failed to fetch fees" });
+    }
+  });
+
+  app.get('/api/admin/fees/overdue', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const overdueFees = [
+        {
+          id: 2,
+          studentId: 2,
+          studentName: "Jane Smith",
+          class: "Grade 9-B",
+          remainingAmount: 12000,
+          daysPastDue: 15,
+          parentPhone: "+91-9876543211",
+          parentEmail: "jane.parent@email.com",
+          lastReminderSent: "2025-01-10"
+        }
+      ];
+      
+      res.json(overdueFees);
+    } catch (error) {
+      console.error("Error fetching overdue fees:", error);
+      res.status(500).json({ message: "Failed to fetch overdue fees" });
+    }
+  });
+
+  app.post('/api/admin/fees/send-reminder/:studentId', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { studentId } = req.params;
+      const { channels, message, reminderType } = req.body; // channels: ['whatsapp', 'sms', 'email']
+      
+      // Mock reminder sending logic
+      const reminderResult = {
+        studentId,
+        reminderType,
+        channels,
+        status: 'sent',
+        sentAt: new Date().toISOString(),
+        deliveryStatus: {
+          whatsapp: 'delivered',
+          sms: 'sent',
+          email: 'delivered'
+        }
+      };
+      
+      res.json({ message: "Reminder sent successfully", result: reminderResult });
+    } catch (error) {
+      console.error("Error sending reminder:", error);
+      res.status(500).json({ message: "Failed to send reminder" });
+    }
+  });
+
+  app.post('/api/admin/fees/bulk-reminders', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { filters, channels, message } = req.body;
+      
+      // Mock bulk reminder sending
+      const bulkResult = {
+        totalStudents: 25,
+        remindersSent: 25,
+        failed: 0,
+        channels,
+        sentAt: new Date().toISOString()
+      };
+      
+      res.json({ message: "Bulk reminders sent successfully", result: bulkResult });
+    } catch (error) {
+      console.error("Error sending bulk reminders:", error);
+      res.status(500).json({ message: "Failed to send bulk reminders" });
+    }
+  });
+
+  app.post('/api/admin/fees/ivr-call/:studentId', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { studentId } = req.params;
+      const { phoneNumber, amount, dueDate } = req.body;
+      
+      // Generate call script
+      const callScript = generateIvrScript(studentId, amount, dueDate);
+      
+      // Mock IVR call initiation
+      const ivrCall = {
+        id: Math.floor(Math.random() * 1000),
+        studentId,
+        phoneNumber,
+        callScript,
+        status: 'initiated',
+        platform: 'exotel',
+        scheduledAt: new Date().toISOString(),
+        estimatedCost: 0.25 // INR
+      };
+      
+      res.json({ message: "IVR call scheduled successfully", call: ivrCall });
+    } catch (error) {
+      console.error("Error scheduling IVR call:", error);
+      res.status(500).json({ message: "Failed to schedule IVR call" });
+    }
+  });
+
+  app.get('/api/admin/fees/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const analytics = {
+        totalFeesCollected: 2500000,
+        pendingAmount: 450000,
+        overdueAmount: 125000,
+        collectionRate: 0.85,
+        averageCollectionTime: 12, // days
+        reminderStats: {
+          whatsappSent: 150,
+          smsSent: 200,
+          emailsSent: 180,
+          ivrCallsMade: 25,
+          responseRate: 0.75
+        },
+        monthlyTrend: [
+          { month: 'Jan', collected: 200000, pending: 50000 },
+          { month: 'Feb', collected: 250000, pending: 45000 },
+          { month: 'Mar', collected: 300000, pending: 40000 }
+        ]
+      };
+      
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching fee analytics:", error);
+      res.status(500).json({ message: "Failed to fetch fee analytics" });
+    }
+  });
+
+  // Parent/Student fee view routes
+  app.get('/api/fees/student/:studentId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { studentId } = req.params;
+      
+      // Mock student fee data
+      const studentFees = {
+        student: {
+          id: studentId,
+          name: "John Doe",
+          class: "Grade 10-A",
+          rollNumber: "2024001"
+        },
+        feeStructure: {
+          tuitionFee: 10000,
+          labFee: 2000,
+          libraryFee: 500,
+          examFee: 1500,
+          totalAnnualFee: 14000
+        },
+        currentStatus: {
+          totalAmount: 14000,
+          paidAmount: 8000,
+          remainingAmount: 6000,
+          dueDate: "2025-03-15",
+          status: "partial"
+        },
+        paymentHistory: [
+          {
+            id: 1,
+            amount: 5000,
+            paymentMethod: "online",
+            transactionId: "TXN123456789",
+            paidDate: "2024-12-15",
+            receiptNumber: "REC001"
+          },
+          {
+            id: 2,
+            amount: 3000,
+            paymentMethod: "cash",
+            receiptNumber: "REC002",
+            paidDate: "2024-11-10"
+          }
+        ]
+      };
+      
+      res.json(studentFees);
+    } catch (error) {
+      console.error("Error fetching student fees:", error);
+      res.status(500).json({ message: "Failed to fetch student fees" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
+
+  // Helper function to generate IVR call script
+  function generateIvrScript(studentId: string, amount: number, dueDate: string): string {
+    return `
+      Hello, this is an automated call from SmartSchool Connect regarding fee payment.
+      
+      Your ward's fee payment of ₹${amount.toLocaleString()} is due on ${dueDate}.
+      
+      Please make the payment at your earliest convenience to avoid late fees.
+      
+      For payment assistance, please contact the school office or visit our online portal.
+      
+      Thank you.
+    `.trim();
+  }
 
   // Helper function to get jurisdiction name
   function getJurisdictionName(level: string): string {

@@ -218,7 +218,56 @@ export const messages = pgTable("messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Payment transactions
+export const paymentTransactions = pgTable("payment_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  feeStructureId: varchar("fee_structure_id").references(() => feeStructure.id),
+  studentId: varchar("student_id").references(() => students.id),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  paymentMethod: varchar("payment_method", { enum: ["online", "cash", "cheque", "bank_transfer"] }).notNull(),
+  transactionId: varchar("transaction_id", { length: 100 }),
+  paymentGateway: varchar("payment_gateway", { length: 50 }),
+  status: varchar("status", { enum: ["pending", "success", "failed", "refunded"] }).default("pending"),
+  receiptNumber: varchar("receipt_number", { length: 50 }),
+  processedBy: varchar("processed_by"),
+  remarks: text("remarks"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
 
+// Fee reminders and notifications
+export const feeReminders = pgTable("fee_reminders", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  feeStructureId: varchar("fee_structure_id").references(() => feeStructure.id),
+  studentId: varchar("student_id").references(() => students.id),
+  reminderType: varchar("reminder_type", { enum: ["due_date", "overdue", "final_notice", "ivr_call"] }).notNull(),
+  channel: varchar("channel", { enum: ["whatsapp", "sms", "email", "in_app", "ivr"] }).notNull(),
+  message: text("message").notNull(),
+  status: varchar("status", { enum: ["pending", "sent", "delivered", "failed"] }).default("pending"),
+  scheduledDate: timestamp("scheduled_date"),
+  sentDate: timestamp("sent_date"),
+  deliveredDate: timestamp("delivered_date"),
+  ivrCallDuration: integer("ivr_call_duration"),
+  ivrCallStatus: varchar("ivr_call_status", { enum: ["connected", "busy", "no_answer", "failed"] }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// IVR Call logs
+export const ivrCallLogs = pgTable("ivr_call_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  feeStructureId: varchar("fee_structure_id").references(() => feeStructure.id),
+  studentId: varchar("student_id").references(() => students.id),
+  phoneNumber: varchar("phone_number", { length: 15 }).notNull(),
+  callScript: text("call_script").notNull(),
+  callStatus: varchar("call_status", { enum: ["initiated", "connected", "busy", "no_answer", "completed", "failed"] }).default("initiated"),
+  callDuration: integer("call_duration"),
+  ivrPlatform: varchar("ivr_platform", { enum: ["aws_connect", "exotel", "twilio"] }).default("exotel"),
+  callSid: varchar("call_sid", { length: 100 }),
+  cost: decimal("cost", { precision: 6, scale: 4 }),
+  scheduledAt: timestamp("scheduled_at"),
+  initiatedAt: timestamp("initiated_at"),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
 
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({
@@ -236,6 +285,25 @@ export const studentsRelations = relations(students, ({ one, many }) => ({
   assignments: many(assignmentSubmissions),
   grades: many(grades),
   feePayments: many(feePayments),
+  feeStructure: many(feeStructure),
+  paymentTransactions: many(paymentTransactions),
+  feeReminders: many(feeReminders),
+  ivrCallLogs: many(ivrCallLogs),
+}));
+
+export const paymentTransactionsRelations = relations(paymentTransactions, ({ one }) => ({
+  feeStructure: one(feeStructure, { fields: [paymentTransactions.feeStructureId], references: [feeStructure.id] }),
+  student: one(students, { fields: [paymentTransactions.studentId], references: [students.id] }),
+}));
+
+export const feeRemindersRelations = relations(feeReminders, ({ one }) => ({
+  feeStructure: one(feeStructure, { fields: [feeReminders.feeStructureId], references: [feeStructure.id] }),
+  student: one(students, { fields: [feeReminders.studentId], references: [students.id] }),
+}));
+
+export const ivrCallLogsRelations = relations(ivrCallLogs, ({ one }) => ({
+  feeStructure: one(feeStructure, { fields: [ivrCallLogs.feeStructureId], references: [feeStructure.id] }),
+  student: one(students, { fields: [ivrCallLogs.studentId], references: [students.id] }),
 }));
 
 export const teachersRelations = relations(teachers, ({ one, many }) => ({
@@ -321,6 +389,9 @@ export type Announcement = typeof announcements.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 export type FeeStructure = typeof feeStructure.$inferSelect;
 export type FeePayment = typeof feePayments.$inferSelect;
+export type PaymentTransaction = typeof paymentTransactions.$inferSelect;
+export type FeeReminder = typeof feeReminders.$inferSelect;
+export type IvrCallLog = typeof ivrCallLogs.$inferSelect;
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertStudent = z.infer<typeof insertStudentSchema>;
@@ -332,6 +403,9 @@ export type InsertAnnouncement = z.infer<typeof insertAnnouncementSchema>;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type InsertFeeStructure = z.infer<typeof insertFeeStructureSchema>;
 export type InsertFeePayment = z.infer<typeof insertFeePaymentSchema>;
+export type InsertPaymentTransaction = z.infer<typeof insertPaymentTransactionSchema>;
+export type InsertFeeReminder = z.infer<typeof insertFeeReminderSchema>;
+export type InsertIvrCallLog = z.infer<typeof insertIvrCallLogSchema>;
 
 export const insertFeeStructureSchema = createInsertSchema(feeStructure).omit({
   id: true,
@@ -339,6 +413,21 @@ export const insertFeeStructureSchema = createInsertSchema(feeStructure).omit({
 });
 
 export const insertFeePaymentSchema = createInsertSchema(feePayments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertPaymentTransactionSchema = createInsertSchema(paymentTransactions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertFeeReminderSchema = createInsertSchema(feeReminders).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertIvrCallLogSchema = createInsertSchema(ivrCallLogs).omit({
   id: true,
   createdAt: true,
 });
