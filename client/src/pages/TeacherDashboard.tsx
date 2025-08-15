@@ -512,28 +512,7 @@ export default function TeacherDashboard() {
                     </div>
                   </div>
 
-                  {/* Period Selection for Per-Class Mode */}
-                  {attendanceMode === 'per-class' && (
-                    <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                      <h4 className="font-medium mb-2">Select Period</h4>
-                      <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Choose period" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="period-1">Period 1 (9:00 AM - 9:45 AM)</SelectItem>
-                          <SelectItem value="period-2">Period 2 (9:45 AM - 10:30 AM)</SelectItem>
-                          <SelectItem value="period-3">Period 3 (10:45 AM - 11:30 AM)</SelectItem>
-                          <SelectItem value="period-4">Period 4 (11:30 AM - 12:15 PM)</SelectItem>
-                          <SelectItem value="period-5">Period 5 (1:00 PM - 1:45 PM)</SelectItem>
-                          <SelectItem value="period-6">Period 6 (1:45 PM - 2:30 PM)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <p className="text-xs text-yellow-600 mt-1">
-                        Select the specific period for attendance marking
-                      </p>
-                    </div>
-                  )}
+
 
                   {/* Date Selection */}
                   <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
