@@ -260,20 +260,98 @@ export default function TeacherDashboard() {
 
       {/* Main Dashboard Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
-        <TabsList>
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="classes">My Classes</TabsTrigger>
           <TabsTrigger value="assignments">Assignments</TabsTrigger>
           <TabsTrigger value="attendance">Attendance</TabsTrigger>
-          <TabsTrigger value="grades">Grades</TabsTrigger>
+          <TabsTrigger value="homework">Homework</TabsTrigger>
+          <TabsTrigger value="parent-messages">Parent Messages</TabsTrigger>
           <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-            {/* Weekly Attendance Chart */}
+            {/* Quick Actions (Moved to left) */}
             <Card className="col-span-4">
+              <CardHeader>
+                <CardTitle>Quick Actions</CardTitle>
+                <CardDescription>Frequently used teaching tools</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
+                  <Button 
+                    className="justify-start" 
+                    disabled={!isPresentToday}
+                    onClick={() => setCreateAssignmentDialog(true)}
+                  >
+                    <ClipboardCheck className="h-4 w-4 mr-2" />
+                    Create Assignment
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="justify-start"
+                    disabled={!isPresentToday}
+                    onClick={() => setMarkAttendanceDialog(true)}
+                  >
+                    <Calendar className="h-4 w-4 mr-2" />
+                    Mark Attendance
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="justify-start"
+                    disabled={!isPresentToday}
+                  >
+                    <BookOpen className="h-4 w-4 mr-2" />
+                    Grade Submissions
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="justify-start"
+                    disabled={!isPresentToday}
+                  >
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    Send Announcement
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="justify-start"
+                    disabled={!isPresentToday}
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Materials
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="justify-start"
+                    disabled={!isPresentToday}
+                  >
+                    <Send className="h-4 w-4 mr-2" />
+                    Post Homework
+                  </Button>
+                </div>
+                {!isPresentToday && (
+                  <p className="text-sm text-red-600">
+                    🚫 Actions disabled - Teacher must be active to perform tasks
+                  </p>
+                )}
+                
+                {/* Class Teacher Status */}
+                {teacherClasses && teacherClasses.length > 1 && (
+                  <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+                    <h4 className="font-medium text-sm mb-2">Class Teacher Status</h4>
+                    <p className="text-xs text-blue-700">
+                      You are the class teacher for {teacherClasses.length} classes. 
+                      Use attendance and homework features to manage all your classes efficiently.
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Weekly Attendance Overview (Moved to right) */}
+            <Card className="col-span-3">
               <CardHeader>
                 <CardTitle>Weekly Attendance Overview</CardTitle>
                 <CardDescription>
@@ -281,7 +359,7 @@ export default function TeacherDashboard() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="pl-2">
-                <ResponsiveContainer width="100%" height={350}>
+                <ResponsiveContainer width="100%" height={300}>
                   <BarChart data={weeklyAttendance}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="day" />
@@ -290,50 +368,6 @@ export default function TeacherDashboard() {
                     <Bar dataKey="attendance" fill="#8884d8" />
                   </BarChart>
                 </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            {/* Upcoming Assignments */}
-            <Card className="col-span-3">
-              <CardHeader>
-                <CardTitle>Upcoming Assignments</CardTitle>
-                <CardDescription>
-                  Assignments due soon
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-8">
-                  {assignmentsLoading ? (
-                    <div className="text-center text-sm text-muted-foreground">
-                      Loading assignments...
-                    </div>
-                  ) : upcomingAssignments && upcomingAssignments.length > 0 ? (
-                    upcomingAssignments.slice(0, 5).map((assignment: Assignment) => (
-                      <div key={assignment.id} className="flex items-center">
-                        <div className="space-y-1">
-                          <p className="text-sm font-medium leading-none">
-                            {assignment.title}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            Due: {format(new Date(assignment.dueDate), 'MMM dd, yyyy')}
-                          </p>
-                        </div>
-                        <div className="ml-auto">
-                          <Badge 
-                            variant={assignment.status === 'pending' ? 'secondary' : 
-                                   assignment.status === 'overdue' ? 'destructive' : 'default'}
-                          >
-                            {assignment.status}
-                          </Badge>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-center text-sm text-muted-foreground">
-                      No upcoming assignments
-                    </div>
-                  )}
-                </div>
               </CardContent>
             </Card>
           </div>
@@ -525,11 +559,131 @@ export default function TeacherDashboard() {
           <Card>
             <CardHeader>
               <CardTitle>Attendance Management</CardTitle>
-              <CardDescription>Track and manage student attendance</CardDescription>
+              <CardDescription>Mark attendance by unchecking absentees - all students are present by default</CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="text-center text-muted-foreground">
-                Attendance management interface will be available here.
+            <CardContent className="space-y-4">
+              {/* Class Selection for Multi-Class Teachers */}
+              {teacherClasses && teacherClasses.length > 1 && (
+                <div className="space-y-2">
+                  <Label>Select Class for Attendance</Label>
+                  <Select>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose class to mark attendance" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {teacherClasses.map((cls: any) => (
+                        <SelectItem key={cls.id} value={cls.id.toString()}>
+                          {cls.name} ({cls.studentsCount} students)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              <div className="flex justify-between items-center">
+                <div>
+                  <h4 className="font-medium">Today's Attendance - {format(new Date(), 'MMM dd, yyyy')}</h4>
+                  <p className="text-sm text-muted-foreground">All students are marked present. Uncheck to mark absent.</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm">Mark All Present</Button>
+                  <Button disabled={!isPresentToday}>Save Attendance</Button>
+                </div>
+              </div>
+
+              {/* Attendance List */}
+              <div className="border rounded-lg">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-12">Present</TableHead>
+                      <TableHead>Student ID</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Roll No.</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Notes</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableRow>
+                      <TableCell>
+                        <input type="checkbox" defaultChecked className="w-4 h-4" />
+                      </TableCell>
+                      <TableCell>STU001</TableCell>
+                      <TableCell>Arjun Sharma</TableCell>
+                      <TableCell>01</TableCell>
+                      <TableCell><Badge variant="default">Present</Badge></TableCell>
+                      <TableCell>
+                        <Input placeholder="Add note..." className="h-8 text-xs" />
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell>
+                        <input type="checkbox" defaultChecked className="w-4 h-4" />
+                      </TableCell>
+                      <TableCell>STU002</TableCell>
+                      <TableCell>Priya Patel</TableCell>
+                      <TableCell>02</TableCell>
+                      <TableCell><Badge variant="default">Present</Badge></TableCell>
+                      <TableCell>
+                        <Input placeholder="Add note..." className="h-8 text-xs" />
+                      </TableCell>
+                    </TableRow>
+                    <TableRow className="bg-red-50">
+                      <TableCell>
+                        <input type="checkbox" className="w-4 h-4" />
+                      </TableCell>
+                      <TableCell>STU003</TableCell>
+                      <TableCell>Rajesh Kumar</TableCell>
+                      <TableCell>03</TableCell>
+                      <TableCell><Badge variant="destructive">Absent</Badge></TableCell>
+                      <TableCell>
+                        <Input placeholder="Reason for absence..." className="h-8 text-xs" />
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell>
+                        <input type="checkbox" defaultChecked className="w-4 h-4" />
+                      </TableCell>
+                      <TableCell>STU004</TableCell>
+                      <TableCell>Anita Singh</TableCell>
+                      <TableCell>04</TableCell>
+                      <TableCell><Badge variant="default">Present</Badge></TableCell>
+                      <TableCell>
+                        <Input placeholder="Add note..." className="h-8 text-xs" />
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell>
+                        <input type="checkbox" defaultChecked className="w-4 h-4" />
+                      </TableCell>
+                      <TableCell>STU005</TableCell>
+                      <TableCell>Vikram Gupta</TableCell>
+                      <TableCell>05</TableCell>
+                      <TableCell><Badge variant="default">Present</Badge></TableCell>
+                      <TableCell>
+                        <Input placeholder="Add note..." className="h-8 text-xs" />
+                      </TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </div>
+
+              <div className="flex justify-between items-center text-sm">
+                <div className="text-muted-foreground">
+                  Summary: 4 Present, 1 Absent out of 5 students (80% attendance)
+                </div>
+                <Button disabled={!isPresentToday}>
+                  <Send className="h-4 w-4 mr-2" />
+                  Submit & Notify Parents
+                </Button>
+              </div>
+
+              <div className="p-3 bg-green-50 rounded text-sm">
+                <p className="text-green-700">
+                  ✅ User-friendly design: All students start as present. Simply uncheck the box for any absent students and add notes if needed. This reduces clicking and makes attendance marking faster.
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -545,6 +699,259 @@ export default function TeacherDashboard() {
             <CardContent>
               <div className="text-center text-muted-foreground">
                 Grade management interface will be available here.
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Homework Tab */}
+        <TabsContent value="homework" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Homework Management</CardTitle>
+              <CardDescription>Post homework messages with images and send to students via app & WhatsApp</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Class Selection for Multi-Class Teachers */}
+              {teacherClasses && teacherClasses.length > 1 && (
+                <div className="space-y-2">
+                  <Label htmlFor="homework-class">Select Class</Label>
+                  <Select>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose class to send homework" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {teacherClasses.map((cls: any) => (
+                        <SelectItem key={cls.id} value={cls.id.toString()}>
+                          {cls.name} ({cls.studentsCount} students)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {/* Homework Content */}
+              <div className="space-y-4 border rounded-lg p-4">
+                <h4 className="font-medium">Post New Homework</h4>
+                <div className="space-y-2">
+                  <Label htmlFor="homework-message">Homework Message</Label>
+                  <Textarea 
+                    id="homework-message"
+                    placeholder="Type your homework instructions here..."
+                    className="min-h-[100px]"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="homework-image">Attach Image (Optional)</Label>
+                  <Input type="file" id="homework-image" accept="image/*" />
+                </div>
+
+                <div className="flex gap-2">
+                  <Button disabled={!isPresentToday}>
+                    <Send className="h-4 w-4 mr-2" />
+                    Send to App & WhatsApp
+                  </Button>
+                  <Button variant="outline" disabled={!isPresentToday}>
+                    <Upload className="h-4 w-4 mr-2" />
+                    Save as Draft
+                  </Button>
+                </div>
+              </div>
+
+              {/* Student Contact Information */}
+              <div className="space-y-4">
+                <h4 className="font-medium">Student Contact Details (Selected Class)</h4>
+                <div className="border rounded-lg max-h-64 overflow-y-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Student ID</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>WhatsApp Number</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      <TableRow>
+                        <TableCell>STU001</TableCell>
+                        <TableCell>Arjun Sharma</TableCell>
+                        <TableCell>+91 9876543210</TableCell>
+                        <TableCell><Badge variant="outline">Active</Badge></TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell>STU002</TableCell>
+                        <TableCell>Priya Patel</TableCell>
+                        <TableCell>+91 9876543211</TableCell>
+                        <TableCell><Badge variant="outline">Active</Badge></TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell>STU003</TableCell>
+                        <TableCell>Rajesh Kumar</TableCell>
+                        <TableCell>+91 9876543212</TableCell>
+                        <TableCell><Badge variant="outline">Active</Badge></TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell>STU004</TableCell>
+                        <TableCell>Anita Singh</TableCell>
+                        <TableCell>+91 9876543213</TableCell>
+                        <TableCell><Badge variant="outline">Active</Badge></TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  💡 Homework messages will be sent to all active students in the selected class via both app notifications and WhatsApp.
+                </p>
+              </div>
+
+              {/* Recent Homework History */}
+              <div className="space-y-2">
+                <h4 className="font-medium">Recent Homework Sent</h4>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                    <div>
+                      <span className="text-sm font-medium">Math Problems - Chapter 5</span>
+                      <p className="text-xs text-muted-foreground">Sent to Class 8A • 2 hours ago</p>
+                    </div>
+                    <Badge>Delivered to 18 students</Badge>
+                  </div>
+                  <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                    <div>
+                      <span className="text-sm font-medium">Science Project Guidelines</span>
+                      <p className="text-xs text-muted-foreground">Sent to Class 7B • Yesterday</p>
+                    </div>
+                    <Badge variant="outline">Delivered to 20 students</Badge>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Parent Messages Tab */}
+        <TabsContent value="parent-messages" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Parent Messages</CardTitle>
+              <CardDescription>Messages from parents received via WhatsApp and app with student details</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="text-center">
+                  <div className="text-2xl font-bold">12</div>
+                  <p className="text-sm text-muted-foreground">Unread Messages</p>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold">45</div>
+                  <p className="text-sm text-muted-foreground">Total This Week</p>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold">8</div>
+                  <p className="text-sm text-muted-foreground">Requiring Response</p>
+                </div>
+              </div>
+
+              {/* Messages List */}
+              <div className="space-y-2">
+                <h4 className="font-medium">Recent Parent Messages</h4>
+                <div className="space-y-2 max-h-96 overflow-y-auto">
+                  <div className="border rounded-lg p-3 bg-yellow-50">
+                    <div className="flex justify-between items-start mb-2">
+                      <div>
+                        <span className="text-sm font-medium">Parent - Mrs. Sharma</span>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge variant="secondary">STU001</Badge>
+                          <span className="text-xs text-muted-foreground">Arjun Sharma - Class 8A</span>
+                        </div>
+                      </div>
+                      <Badge>WhatsApp</Badge>
+                    </div>
+                    <p className="text-sm text-gray-700 mb-2">
+                      "Sir, Arjun was unwell yesterday and couldn't attend school. Could you please share the math homework given in class?"
+                    </p>
+                    <div className="flex justify-between items-center text-xs text-muted-foreground">
+                      <span>2 hours ago</span>
+                      <Button size="sm" variant="outline">
+                        <MessageSquare className="h-3 w-3 mr-1" />
+                        Reply
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="border rounded-lg p-3">
+                    <div className="flex justify-between items-start mb-2">
+                      <div>
+                        <span className="text-sm font-medium">Parent - Mr. Patel</span>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge variant="secondary">STU002</Badge>
+                          <span className="text-xs text-muted-foreground">Priya Patel - Class 8A</span>
+                        </div>
+                      </div>
+                      <Badge variant="outline">App Message</Badge>
+                    </div>
+                    <p className="text-sm text-gray-700 mb-2">
+                      "Thank you for the detailed feedback on Priya's science project. We will work on the suggestions you provided."
+                    </p>
+                    <div className="flex justify-between items-center text-xs text-muted-foreground">
+                      <span>5 hours ago</span>
+                      <span className="text-green-600">✓ Read</span>
+                    </div>
+                  </div>
+
+                  <div className="border rounded-lg p-3 bg-red-50">
+                    <div className="flex justify-between items-start mb-2">
+                      <div>
+                        <span className="text-sm font-medium">Parent - Mrs. Kumar</span>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge variant="secondary">STU003</Badge>
+                          <span className="text-xs text-muted-foreground">Rajesh Kumar - Class 7B</span>
+                        </div>
+                      </div>
+                      <Badge>WhatsApp</Badge>
+                    </div>
+                    <p className="text-sm text-gray-700 mb-2">
+                      "Madam, Rajesh is having difficulty with the new math concepts. Can we schedule a meeting to discuss his progress?"
+                    </p>
+                    <div className="flex justify-between items-center text-xs text-muted-foreground">
+                      <span>1 day ago</span>
+                      <Button size="sm" className="bg-red-600 hover:bg-red-700 text-white">
+                        <MessageSquare className="h-3 w-3 mr-1" />
+                        Urgent Reply
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="border rounded-lg p-3">
+                    <div className="flex justify-between items-start mb-2">
+                      <div>
+                        <span className="text-sm font-medium">Parent - Mrs. Singh</span>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge variant="secondary">STU004</Badge>
+                          <span className="text-xs text-muted-foreground">Anita Singh - Class 8A</span>
+                        </div>
+                      </div>
+                      <Badge variant="outline">App Message</Badge>
+                    </div>
+                    <p className="text-sm text-gray-700 mb-2">
+                      "Anita mentioned there's a science project due next week. Could you please confirm the submission date and requirements?"
+                    </p>
+                    <div className="flex justify-between items-center text-xs text-muted-foreground">
+                      <span>Yesterday</span>
+                      <Button size="sm" variant="outline">
+                        <MessageSquare className="h-3 w-3 mr-1" />
+                        Reply
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3 bg-blue-50 rounded text-sm">
+                <p className="text-blue-700">
+                  📱 Messages from parents are automatically linked to student IDs for easy tracking. WhatsApp messages are synchronized with the app for unified communication management.
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -581,6 +988,168 @@ export default function TeacherDashboard() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Create Assignment Dialog */}
+      <Dialog open={createAssignmentDialog} onOpenChange={setCreateAssignmentDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Create New Assignment</DialogTitle>
+            <DialogDescription>
+              Create and distribute assignments to your students
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {/* Class Selection for Multi-Class Teachers */}
+            {teacherClasses && teacherClasses.length > 1 && (
+              <div className="space-y-2">
+                <Label>Select Class</Label>
+                <Select>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose class for assignment" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {teacherClasses.map((cls: any) => (
+                      <SelectItem key={cls.id} value={cls.id.toString()}>
+                        {cls.name} ({cls.studentsCount} students)
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="assignment-title">Assignment Title</Label>
+                <Input 
+                  id="assignment-title"
+                  placeholder="e.g., Math Quiz Chapter 5"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="assignment-subject">Subject</Label>
+                <Select>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select subject" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="mathematics">Mathematics</SelectItem>
+                    <SelectItem value="science">Science</SelectItem>
+                    <SelectItem value="english">English</SelectItem>
+                    <SelectItem value="social-studies">Social Studies</SelectItem>
+                    <SelectItem value="hindi">Hindi</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="due-date">Due Date</Label>
+                <Input 
+                  id="due-date"
+                  type="datetime-local"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="total-marks">Total Marks</Label>
+                <Input 
+                  id="total-marks"
+                  type="number"
+                  placeholder="100"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="assignment-description">Assignment Description</Label>
+              <Textarea 
+                id="assignment-description"
+                placeholder="Describe the assignment requirements, instructions, and any specific guidelines..."
+                className="min-h-[100px]"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="assignment-files">Attach Files (Optional)</Label>
+              <Input 
+                id="assignment-files"
+                type="file"
+                multiple
+                accept=".pdf,.doc,.docx,.jpg,.png,.jpeg"
+              />
+              <p className="text-xs text-muted-foreground">
+                Supported formats: PDF, DOC, DOCX, JPG, PNG (Max 10MB each)
+              </p>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <input type="checkbox" id="notify-students" defaultChecked />
+              <Label htmlFor="notify-students">
+                Send notification to students via app and WhatsApp
+              </Label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCreateAssignmentDialog(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => {
+                toast({
+                  title: "Assignment Created",
+                  description: "Assignment has been created and notifications sent to students.",
+                })
+                setCreateAssignmentDialog(false)
+              }}
+            >
+              <ClipboardCheck className="h-4 w-4 mr-2" />
+              Create Assignment
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Mark Attendance Dialog */}
+      <Dialog open={markAttendanceDialog} onOpenChange={setMarkAttendanceDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Quick Attendance</DialogTitle>
+            <DialogDescription>
+              Mark attendance for your class (detailed attendance available in Attendance tab)
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {teacherClasses && teacherClasses.length > 1 && (
+              <div className="space-y-2">
+                <Label>Select Class</Label>
+                <Select>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose class" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {teacherClasses.map((cls: any) => (
+                      <SelectItem key={cls.id} value={cls.id.toString()}>
+                        {cls.name} ({cls.studentsCount} students)
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="text-center">
+              <p className="text-sm text-muted-foreground mb-2">
+                Use the Attendance tab for detailed marking. This is for quick updates.
+              </p>
+              <div className="grid gap-2 md:grid-cols-3">
+                <Button variant="outline">Mark All Present</Button>
+                <Button variant="outline">Previous Day Pattern</Button>
+                <Button>Go to Attendance Tab</Button>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
