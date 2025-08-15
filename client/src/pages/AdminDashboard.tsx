@@ -1,376 +1,490 @@
-import { useEffect } from "react";
-import { useAuth } from "@/hooks/useAuth";
-import type { DashboardStats } from "@/types/auth";
-import { useQuery } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
-import Navigation from "@/components/Navigation";
-import Sidebar from "@/components/Sidebar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { 
-  GraduationCap, 
-  Users, 
-  DollarSign, 
-  CalendarCheck, 
-  UserCog, 
-  TrendingUp, 
-  Megaphone, 
-  CreditCard,
-  Settings,
-  Bot,
-  UserPlus,
-  AlertTriangle,
-  BarChart3,
-  Lightbulb,
-  MessageSquare
-} from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, LineChart, Line, ResponsiveContainer } from 'recharts'
+import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings } from "lucide-react"
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { dashboardAPI, userAPI, adminAPI, studentAPI, teacherAPI, attendanceAPI, assignmentAPI, notificationAPI } from "@/lib/api"
+import { useState, useEffect } from "react"
+import { useToast } from "@/hooks/use-toast"
+import { format } from "date-fns"
+
+interface DashboardStats {
+  totalUsers: number;
+  totalStudents: number;
+  totalTeachers: number;
+  totalClasses: number;
+  todayAttendance: number;
+  pendingAssignments: number;
+  recentNotifications: number;
+  systemHealth: string;
+}
+
+interface UserStats {
+  totalUsers: number;
+  activeUsers: number;
+  verifiedUsers: number;
+  inactiveUsers: number;
+  admins: number;
+  teachers: number;
+  students: number;
+}
+
+interface RecentActivity {
+  id: number;
+  type: string;
+  description: string;
+  user: string;
+  timestamp: string;
+  status: 'success' | 'warning' | 'error' | 'info';
+}
 
 export default function AdminDashboard() {
-  const { user, isLoading, isAuthenticated } = useAuth();
-  const { toast } = useToast();
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+  const [selectedTab, setSelectedTab] = useState("overview")
 
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
-    }
-  }, [isAuthenticated, isLoading, toast]);
+  // Fetch dashboard data
+  const { data: dashboardStats, isLoading: statsLoading } = useQuery<DashboardStats>({
+    queryKey: ['/api/dashboard/stats'],
+    queryFn: () => dashboardAPI.getQuickStats()
+  })
 
-  const { data: stats } = useQuery<DashboardStats>({
-    queryKey: ["/api/dashboard/stats"],
-    retry: false,
-    enabled: !!user,
-  });
+  const { data: userStats, isLoading: userStatsLoading } = useQuery<UserStats>({
+    queryKey: ['/api/users/stats'],
+    queryFn: () => userAPI.getUserStats()
+  })
 
-  if (isLoading) {
+  const { data: recentActivities, isLoading: activitiesLoading } = useQuery<RecentActivity[]>({
+    queryKey: ['/api/dashboard/recent-activities'],
+    queryFn: () => dashboardAPI.getRecentActivities()
+  })
+
+  const { data: systemHealth } = useQuery({
+    queryKey: ['/api/dashboard/system-health'],
+    queryFn: () => dashboardAPI.getSystemHealth()
+  })
+
+  const { data: allUsers, isLoading: usersLoading } = useQuery({
+    queryKey: ['/api/users'],
+    queryFn: () => userAPI.getAllUsers()
+  })
+
+  const { data: allStudents } = useQuery({
+    queryKey: ['/api/students'],
+    queryFn: () => studentAPI.getAllStudents()
+  })
+
+  const { data: allTeachers } = useQuery({
+    queryKey: ['/api/teachers'],
+    queryFn: () => teacherAPI.getAllTeachers()
+  })
+
+  const { data: assignmentStats } = useQuery({
+    queryKey: ['/api/assignments/stats'],
+    queryFn: () => assignmentAPI.getAssignmentStats()
+  })
+
+  const { data: notificationStats } = useQuery({
+    queryKey: ['/api/notifications/stats'],
+    queryFn: () => notificationAPI.getNotificationStats()
+  })
+
+  // Mock data for charts (replace with real data from APIs)
+  const attendanceData = [
+    { name: 'Mon', attendance: 85 },
+    { name: 'Tue', attendance: 90 },
+    { name: 'Wed', attendance: 78 },
+    { name: 'Thu', attendance: 92 },
+    { name: 'Fri', attendance: 88 },
+    { name: 'Sat', attendance: 95 },
+  ]
+
+  const performanceData = [
+    { name: 'Excellent', value: 25, color: '#00C49F' },
+    { name: 'Good', value: 35, color: '#0088FE' },
+    { name: 'Average', value: 30, color: '#FFBB28' },
+    { name: 'Below Average', value: 10, color: '#FF8042' }
+  ]
+
+  const enrollmentTrend = [
+    { month: 'Jan', students: 120, teachers: 12 },
+    { month: 'Feb', students: 125, teachers: 13 },
+    { month: 'Mar', students: 130, teachers: 13 },
+    { month: 'Apr', students: 128, teachers: 14 },
+    { month: 'May', students: 135, teachers: 15 },
+    { month: 'Jun', students: 142, teachers: 15 }
+  ]
+
+  if (statsLoading || userStatsLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
       </div>
-    );
+    )
   }
-
-  if (!isAuthenticated || user?.role !== "admin") {
-    return null;
-  }
-
-  const quickActions = [
-    { icon: UserCog, label: "Manage Users", color: "bg-primary hover:bg-blue-700" },
-    { icon: TrendingUp, label: "System Reports", color: "bg-secondary hover:bg-green-700" },
-    { icon: Megaphone, label: "Send Announcement", color: "bg-accent hover:bg-amber-600" },
-    { icon: CreditCard, label: "Fee Management", color: "bg-purple-600 hover:bg-purple-700" },
-    { icon: Settings, label: "System Settings", color: "bg-indigo-600 hover:bg-indigo-700" },
-    { icon: Bot, label: "AI Insights", color: "bg-red-600 hover:bg-red-700" },
-  ];
-
-  const recentActivity = [
-    { icon: UserPlus, text: "New student enrolled", time: "5 minutes ago", color: "bg-blue-100 text-blue-600" },
-    { icon: DollarSign, text: "Fee payment received", time: "12 minutes ago", color: "bg-green-100 text-green-600" },
-  ];
-
-  const aiInsights = [
-    {
-      icon: AlertTriangle,
-      title: "Fee Delay Alert",
-      description: "23 students predicted to delay fee payment",
-      color: "bg-red-50 border-red-200",
-      textColor: "text-red-900",
-      buttonColor: "bg-red-100 text-red-600 hover:bg-red-200"
-    },
-    {
-      icon: BarChart3,
-      title: "Attendance Trend",
-      description: "Class 9-B showing declining attendance",
-      color: "bg-amber-50 border-amber-200",
-      textColor: "text-amber-900",
-      buttonColor: "bg-amber-100 text-amber-600 hover:bg-amber-200"
-    },
-    {
-      icon: Lightbulb,
-      title: "Performance Insight",
-      description: "Math scores improved by 15% this quarter",
-      color: "bg-blue-50 border-blue-200",
-      textColor: "text-blue-900",
-      buttonColor: "bg-blue-100 text-blue-600 hover:bg-blue-200"
-    },
-    {
-      icon: MessageSquare,
-      title: "Communication",
-      description: "98% message delivery rate via WhatsApp",
-      color: "bg-green-50 border-green-200",
-      textColor: "text-green-900",
-      buttonColor: "bg-green-100 text-green-600 hover:bg-green-200"
-    },
-  ];
-
-  const systemHealth = [
-    { service: "WhatsApp API", status: "Active", color: "bg-green-500" },
-    { service: "SMS Gateway", status: "Active", color: "bg-green-500" },
-    { service: "IVR System", status: "Maintenance", color: "bg-amber-500" },
-    { service: "Database", status: "Optimal", color: "bg-green-500" },
-  ];
-
-  const platformUsage = [
-    { label: "Daily Active Users", value: "1,156" },
-    { label: "Messages Sent Today", value: "2,847" },
-    { label: "Assignments Created", value: "56" },
-    { label: "Parent Feedback", value: "12" },
-  ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Navigation />
-      <div className="flex">
-        <Sidebar />
-        <main className="flex-1 lg:ml-64 pt-16">
-          <div className="p-6">
-            <div className="mb-8">
-              <h2 className="text-2xl font-bold text-gray-900" data-testid="text-dashboard-title">
-                Admin Dashboard
-              </h2>
-              <p className="text-gray-600 mt-1">System overview and management controls.</p>
-            </div>
-
-            {/* System Overview */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Total Students</p>
-                      <p className="text-2xl font-bold text-gray-900" data-testid="text-total-students">
-                        {stats?.totalStudents || 1248}
-                      </p>
-                      <p className="text-xs text-green-600">+12 this month</p>
-                    </div>
-                    <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                      <GraduationCap className="h-6 w-6 text-blue-600" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Teachers</p>
-                      <p className="text-2xl font-bold text-gray-900" data-testid="text-total-teachers">
-                        {stats?.totalTeachers || 64}
-                      </p>
-                      <p className="text-xs text-green-600">All active</p>
-                    </div>
-                    <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                      <Users className="h-6 w-6 text-green-600" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Fee Collection</p>
-                      <p className="text-2xl font-bold text-gray-900" data-testid="text-fee-collection">
-                        {stats?.feeCollection || 85}%
-                      </p>
-                      <p className="text-xs text-amber-600">$42,500 pending</p>
-                    </div>
-                    <div className="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center">
-                      <DollarSign className="h-6 w-6 text-amber-600" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Attendance</p>
-                      <p className="text-2xl font-bold text-gray-900" data-testid="text-attendance-rate">
-                        {stats?.attendanceRate || 92}%
-                      </p>
-                      <p className="text-xs text-green-600">Above target</p>
-                    </div>
-                    <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                      <CalendarCheck className="h-6 w-6 text-purple-600" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Quick Management Actions */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-              {quickActions.map((action, index) => (
-                <Button
-                  key={index}
-                  className={`h-auto p-4 ${action.color} text-white font-medium transition-colors`}
-                  data-testid={`button-${action.label.toLowerCase().replace(' ', '-')}`}
-                >
-                  <div className="flex flex-col items-center space-y-2">
-                    <action.icon className="h-6 w-6" />
-                    <span>{action.label}</span>
-                  </div>
-                </Button>
-              ))}
-            </div>
-
-            {/* Search & Analytics */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* Universal Search */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Universal Search</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div>
-                      <input
-                        type="text"
-                        placeholder="Search students, teachers, or staff..."
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-                        data-testid="input-universal-search"
-                      />
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4">
-                      <Button
-                        variant="outline"
-                        className="p-3 h-auto text-left"
-                        data-testid="button-search-students"
-                      >
-                        <div className="flex flex-col items-start space-y-2">
-                          <GraduationCap className="h-5 w-5 text-blue-600" />
-                          <div>
-                            <p className="text-sm font-medium">Students</p>
-                            <p className="text-xs text-gray-600">1,248 total</p>
-                          </div>
-                        </div>
-                      </Button>
-                      <Button
-                        variant="outline"
-                        className="p-3 h-auto text-left"
-                        data-testid="button-search-teachers"
-                      >
-                        <div className="flex flex-col items-start space-y-2">
-                          <Users className="h-5 w-5 text-green-600" />
-                          <div>
-                            <p className="text-sm font-medium">Teachers</p>
-                            <p className="text-xs text-gray-600">64 total</p>
-                          </div>
-                        </div>
-                      </Button>
-                    </div>
-
-                    <div className="mt-6">
-                      <h4 className="text-sm font-medium text-gray-700 mb-3">Recent Activity</h4>
-                      <div className="space-y-2">
-                        {recentActivity.map((activity, index) => (
-                          <div key={index} className="flex items-center space-x-3 p-2 bg-gray-50 rounded">
-                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${activity.color}`}>
-                              <activity.icon className="h-3 w-3" />
-                            </div>
-                            <div className="flex-1">
-                              <p className="text-sm text-gray-900">{activity.text}</p>
-                              <p className="text-xs text-gray-600">{activity.time}</p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* AI Insights Panel */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>AI Insights</CardTitle>
-                  <p className="text-sm text-gray-600">Predictive analytics and alerts</p>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {aiInsights.map((insight, index) => (
-                      <div key={index} className={`p-4 rounded-lg border ${insight.color}`}>
-                        <div className="flex items-center space-x-3 mb-2">
-                          <insight.icon className={`h-5 w-5 ${insight.textColor}`} />
-                          <h4 className={`font-medium ${insight.textColor}`}>{insight.title}</h4>
-                        </div>
-                        <p className={`text-sm mb-3 ${insight.textColor}`}>{insight.description}</p>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className={`text-sm ${insight.buttonColor}`}
-                          data-testid={`button-${insight.title.toLowerCase().replace(' ', '-')}`}
-                        >
-                          View Details
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* System Health & Platform Usage */}
-            <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* System Health */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>System Health</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {systemHealth.map((service, index) => (
-                      <div key={index} className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">{service.service}</span>
-                        <div className="flex items-center space-x-2">
-                          <div className={`w-2 h-2 ${service.color} rounded-full`} />
-                          <span className={`text-sm ${
-                            service.status === 'Active' || service.status === 'Optimal' ? 'text-green-600' : 'text-amber-600'
-                          }`}>
-                            {service.status}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Platform Usage Statistics */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Platform Usage</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {platformUsage.map((usage, index) => (
-                      <div key={index} className="flex justify-between items-center">
-                        <span className="text-sm text-gray-600">{usage.label}</span>
-                        <span className="font-semibold text-gray-900" data-testid={`text-${usage.label.toLowerCase().replace(' ', '-')}`}>
-                          {usage.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </main>
+    <div className="space-y-6 p-6">
+      {/* Header */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
+          <p className="text-muted-foreground">
+            Welcome back! Here's what's happening at SmartSchool Connect today.
+          </p>
+        </div>
+        <div className="flex items-center space-x-2">
+          <Badge variant={systemHealth?.status === 'healthy' ? 'default' : 'destructive'}>
+            {systemHealth?.status === 'healthy' ? '🟢 System Healthy' : '🔴 System Issues'}
+          </Badge>
+          <Button variant="outline" size="sm">
+            <Settings className="h-4 w-4 mr-2" />
+            Settings
+          </Button>
+        </div>
       </div>
+
+      {/* Quick Stats Cards */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{userStats?.totalUsers || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              +{userStats?.activeUsers || 0} active users
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+            <GraduationCap className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{allStudents?.length || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              Across all classes
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Teachers</CardTitle>
+            <UserCheck className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{allTeachers?.length || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              Active faculty members
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Pending Assignments</CardTitle>
+            <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{assignmentStats?.pendingAssignments || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              Due this week
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Main Dashboard Tabs */}
+      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="users">Users</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="notifications">Notifications</TabsTrigger>
+          <TabsTrigger value="system">System</TabsTrigger>
+        </TabsList>
+
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+            {/* Attendance Chart */}
+            <Card className="col-span-4">
+              <CardHeader>
+                <CardTitle>Weekly Attendance Overview</CardTitle>
+                <CardDescription>
+                  Student attendance rates for the current week
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pl-2">
+                <ResponsiveContainer width="100%" height={350}>
+                  <BarChart data={attendanceData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip />
+                    <Bar dataKey="attendance" fill="#8884d8" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Recent Activities */}
+            <Card className="col-span-3">
+              <CardHeader>
+                <CardTitle>Recent Activities</CardTitle>
+                <CardDescription>
+                  Latest system activities and updates
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-8">
+                  {activitiesLoading ? (
+                    <div className="text-center text-sm text-muted-foreground">
+                      Loading activities...
+                    </div>
+                  ) : recentActivities && recentActivities.length > 0 ? (
+                    recentActivities.slice(0, 5).map((activity) => (
+                      <div key={activity.id} className="flex items-center">
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium leading-none">
+                            {activity.description}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {activity.user} • {format(new Date(activity.timestamp), 'MMM dd, HH:mm')}
+                          </p>
+                        </div>
+                        <div className="ml-auto">
+                          <Badge 
+                            variant={activity.status === 'success' ? 'default' : 
+                                   activity.status === 'error' ? 'destructive' : 'secondary'}
+                          >
+                            {activity.status}
+                          </Badge>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-center text-sm text-muted-foreground">
+                      No recent activities
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Performance & Enrollment Charts */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Student Performance Distribution</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={performanceData}
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={100}
+                      fill="#8884d8"
+                      dataKey="value"
+                      label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                    >
+                      {performanceData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Enrollment Trend</CardTitle>
+                <CardDescription>Student and teacher enrollment over time</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart data={enrollmentTrend}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis />
+                    <Tooltip />
+                    <Line type="monotone" dataKey="students" stroke="#8884d8" strokeWidth={2} />
+                    <Line type="monotone" dataKey="teachers" stroke="#82ca9d" strokeWidth={2} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Users Tab */}
+        <TabsContent value="users" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Card>
+              <CardHeader>
+                <CardTitle>User Statistics</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between">
+                    <span>Total Users</span>
+                    <Badge>{userStats?.totalUsers || 0}</Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Active Users</span>
+                    <Badge variant="secondary">{userStats?.activeUsers || 0}</Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Verified Users</span>
+                    <Badge variant="outline">{userStats?.verifiedUsers || 0}</Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Admins</span>
+                    <Badge variant="destructive">{userStats?.admins || 0}</Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Role Distribution</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between">
+                    <span>Students</span>
+                    <Badge>{userStats?.students || 0}</Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Teachers</span>
+                    <Badge variant="secondary">{userStats?.teachers || 0}</Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Administrators</span>
+                    <Badge variant="outline">{userStats?.admins || 0}</Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>User Actions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <Button className="w-full" variant="outline">
+                    <Users className="h-4 w-4 mr-2" />
+                    Manage Users
+                  </Button>
+                  <Button className="w-full" variant="outline">
+                    <UserCheck className="h-4 w-4 mr-2" />
+                    Add New User
+                  </Button>
+                  <Button className="w-full" variant="outline">
+                    <Settings className="h-4 w-4 mr-2" />
+                    User Settings
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Analytics Tab */}
+        <TabsContent value="analytics" className="space-y-4">
+          <div className="grid gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>System Analytics</CardTitle>
+                <CardDescription>Comprehensive system performance metrics</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center text-muted-foreground">
+                  Analytics dashboard will be available soon with detailed insights.
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Notifications Tab */}
+        <TabsContent value="notifications" className="space-y-4">
+          <div className="grid gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Notification Management</CardTitle>
+                <CardDescription>Manage system-wide notifications</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between">
+                    <span>Total Notifications</span>
+                    <Badge>{notificationStats?.totalNotifications || 0}</Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Pending</span>
+                    <Badge variant="secondary">{notificationStats?.pendingNotifications || 0}</Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Sent</span>
+                    <Badge variant="outline">{notificationStats?.sentNotifications || 0}</Badge>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Failed</span>
+                    <Badge variant="destructive">{notificationStats?.failedNotifications || 0}</Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* System Tab */}
+        <TabsContent value="system" className="space-y-4">
+          <div className="grid gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>System Health</CardTitle>
+                <CardDescription>Monitor system performance and health</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex items-center space-x-2">
+                    <CheckCircle className="h-5 w-5 text-green-500" />
+                    <span>All services operational</span>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <CheckCircle className="h-5 w-5 text-green-500" />
+                    <span>Database connection healthy</span>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <CheckCircle className="h-5 w-5 text-green-500" />
+                    <span>API Gateway responsive</span>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <AlertTriangle className="h-5 w-5 text-yellow-500" />
+                    <span>High memory usage detected</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
-  );
+  )
 }

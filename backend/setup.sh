@@ -1,59 +1,105 @@
 #!/bin/bash
 
-# SmartSchool Connect - Java Microservices Setup Script
-echo "🚀 Setting up SmartSchool Connect Java Microservices Architecture"
+echo "🚀 SmartSchool Connect - Complete Setup Script"
+echo "============================================="
 
-# Create PostgreSQL databases
-echo "📦 Setting up PostgreSQL databases..."
-docker run --name postgres-smartschool -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres:15 || echo "Database container may already be running"
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
 
-# Wait for PostgreSQL to be ready
-echo "⏳ Waiting for PostgreSQL to be ready..."
-sleep 10
+# Check if Docker is installed
+if ! command -v docker &> /dev/null; then
+    echo -e "${RED}❌ Docker is not installed. Please install Docker first.${NC}"
+    exit 1
+fi
 
-# Create databases
-docker exec -i postgres-smartschool psql -U postgres <<EOF
-CREATE DATABASE IF NOT EXISTS ssc_user_db;
-CREATE DATABASE IF NOT EXISTS ssc_student_db;
-CREATE DATABASE IF NOT EXISTS ssc_teacher_db;
-CREATE DATABASE IF NOT EXISTS ssc_attendance_db;
-CREATE DATABASE IF NOT EXISTS ssc_assignment_db;
-CREATE DATABASE IF NOT EXISTS ssc_notification_db;
-CREATE DATABASE IF NOT EXISTS ssc_admin_db;
-GRANT ALL PRIVILEGES ON DATABASE ssc_user_db TO postgres;
-GRANT ALL PRIVILEGES ON DATABASE ssc_student_db TO postgres;
-GRANT ALL PRIVILEGES ON DATABASE ssc_teacher_db TO postgres;
-GRANT ALL PRIVILEGES ON DATABASE ssc_attendance_db TO postgres;
-GRANT ALL PRIVILEGES ON DATABASE ssc_assignment_db TO postgres;
-GRANT ALL PRIVILEGES ON DATABASE ssc_notification_db TO postgres;
-GRANT ALL PRIVILEGES ON DATABASE ssc_admin_db TO postgres;
-EOF
+# Check if Docker Compose is installed
+if ! command -v docker-compose &> /dev/null; then
+    echo -e "${RED}❌ Docker Compose is not installed. Please install Docker Compose first.${NC}"
+    exit 1
+fi
 
-echo "✅ PostgreSQL databases created successfully!"
+# Check if Maven is installed
+if ! command -v mvn &> /dev/null; then
+    echo -e "${RED}❌ Maven is not installed. Please install Maven first.${NC}"
+    exit 1
+fi
 
-# Build all microservices
-echo "🔨 Building microservices..."
+echo -e "${BLUE}🔧 Building all microservices...${NC}"
 
-services=("eureka-server" "api-gateway" "microservices/user-service" "microservices/teacher-service" "microservices/student-service" "microservices/attendance-service" "microservices/assignment-service" "microservices/notification-service" "microservices/admin-service")
+# Build each microservice
+services=("eureka-server" "api-gateway" "user-service" "teacher-service" "student-service" "attendance-service" "assignment-service" "notification-service" "admin-service")
 
 for service in "${services[@]}"; do
-    echo "Building $service..."
-    cd "$service" && mvn clean package -DskipTests && cd - || echo "Failed to build $service"
+    if [ "$service" = "eureka-server" ] || [ "$service" = "api-gateway" ]; then
+        service_path="./$service"
+    else
+        service_path="./microservices/$service"
+    fi
+    
+    echo -e "${YELLOW}📦 Building $service...${NC}"
+    cd "$service_path"
+    
+    if mvn clean package -DskipTests; then
+        echo -e "${GREEN}✅ $service built successfully${NC}"
+    else
+        echo -e "${RED}❌ Failed to build $service${NC}"
+        exit 1
+    fi
+    
+    cd - > /dev/null
 done
 
-echo "✅ All microservices built successfully!"
-echo ""
-echo "🎯 Next Steps:"
-echo "1. Run 'docker-compose up' to start all services"
-echo "2. Access Eureka Dashboard: http://localhost:8761"
-echo "3. Access API Gateway: http://localhost:8080"
-echo "4. Access individual services:"
-echo "   - User Service: http://localhost:8081"
-echo "   - Teacher Service: http://localhost:8082"  
-echo "   - Student Service: http://localhost:8086"
-echo "   - Attendance Service: http://localhost:8083"
-echo "   - Assignment Service: http://localhost:8084"
-echo "   - Notification Service: http://localhost:8085"
-echo "   - Admin Service: http://localhost:8087"
-echo ""
-echo "🚀 SmartSchool Connect is ready to run!"
+echo -e "${BLUE}🐳 Starting Docker containers...${NC}"
+
+# Stop any existing containers
+docker-compose down
+
+# Build and start all services
+if docker-compose up --build -d; then
+    echo -e "${GREEN}✅ All services started successfully${NC}"
+else
+    echo -e "${RED}❌ Failed to start services${NC}"
+    exit 1
+fi
+
+echo -e "${BLUE}⏳ Waiting for services to be ready...${NC}"
+
+# Wait for Eureka Server
+echo -e "${YELLOW}🔍 Waiting for Eureka Server...${NC}"
+while ! curl -f http://localhost:8761/actuator/health > /dev/null 2>&1; do
+    sleep 5
+    echo -e "${YELLOW}⏳ Still waiting for Eureka Server...${NC}"
+done
+echo -e "${GREEN}✅ Eureka Server is ready${NC}"
+
+# Wait for API Gateway
+echo -e "${YELLOW}🔍 Waiting for API Gateway...${NC}"
+while ! curl -f http://localhost:8080/actuator/health > /dev/null 2>&1; do
+    sleep 5
+    echo -e "${YELLOW}⏳ Still waiting for API Gateway...${NC}"
+done
+echo -e "${GREEN}✅ API Gateway is ready${NC}"
+
+echo -e "${GREEN}🎉 SmartSchool Connect is ready!${NC}"
+echo -e "${BLUE}📊 Service URLs:${NC}"
+echo -e "🌐 Eureka Dashboard: ${YELLOW}http://localhost:8761${NC}"
+echo -e "🚪 API Gateway: ${YELLOW}http://localhost:8080${NC}"
+echo -e "👤 User Service: ${YELLOW}http://localhost:8081${NC}"
+echo -e "👨‍🏫 Teacher Service: ${YELLOW}http://localhost:8082${NC}"
+echo -e "👨‍🎓 Student Service: ${YELLOW}http://localhost:8086${NC}"
+echo -e "📊 Attendance Service: ${YELLOW}http://localhost:8083${NC}"
+echo -e "📝 Assignment Service: ${YELLOW}http://localhost:8084${NC}"
+echo -e "📢 Notification Service: ${YELLOW}http://localhost:8085${NC}"
+echo -e "⚙️ Admin Service: ${YELLOW}http://localhost:8087${NC}"
+
+echo -e "${BLUE}📋 Useful Commands:${NC}"
+echo -e "• View logs: ${YELLOW}docker-compose logs -f [service-name]${NC}"
+echo -e "• Stop services: ${YELLOW}docker-compose down${NC}"
+echo -e "• Restart service: ${YELLOW}docker-compose restart [service-name]${NC}"
+echo -e "• View service status: ${YELLOW}docker-compose ps${NC}"
+
+echo -e "${GREEN}🚀 Setup completed successfully!${NC}"

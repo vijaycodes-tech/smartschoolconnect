@@ -1,12 +1,10 @@
 version: '3.8'
-
 services:
-  # PostgreSQL Database
+  # Database Services
   postgres:
-    image: postgres:15
-    container_name: smartschool-postgres
+    image: postgres:15-alpine
     environment:
-      POSTGRES_DB: ssc_db
+      POSTGRES_DB: smartschool
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
@@ -17,71 +15,90 @@ services:
     networks:
       - smartschool-network
 
-  # Eureka Server
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - smartschool-network
+
+  # Service Discovery
   eureka-server:
     build:
       context: ./eureka-server
       dockerfile: Dockerfile
-    container_name: eureka-server
     ports:
       - "8761:8761"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
     networks:
       - smartschool-network
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
       interval: 30s
       timeout: 10s
-      retries: 3
+      retries: 5
 
   # API Gateway
   api-gateway:
     build:
       context: ./api-gateway
       dockerfile: Dockerfile
-    container_name: smartschool-gateway
     ports:
       - "8080:8080"
-    depends_on:
-      - eureka-server
     environment:
-      - EUREKA_URL=http://eureka-server:8761/eureka/
       - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://eureka-server:8761/eureka/
+    depends_on:
+      eureka-server:
+        condition: service_healthy
     networks:
       - smartschool-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
   # User Service
   user-service:
     build:
       context: ./microservices/user-service
       dockerfile: Dockerfile
-    container_name: user-service
-    ports:
-      - "8081:8081"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_user_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
     depends_on:
       - postgres
+      - redis
       - eureka-server
-    environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_user_db
-      - EUREKA_URL=http://eureka-server:8761/eureka/
-      - SPRING_PROFILES_ACTIVE=docker
     networks:
       - smartschool-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
   # Teacher Service
   teacher-service:
     build:
       context: ./microservices/teacher-service
       dockerfile: Dockerfile
-    container_name: teacher-service
-    ports:
-      - "8082:8082"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_teacher_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://eureka-server:8761/eureka/
     depends_on:
       - postgres
       - eureka-server
-    environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_teacher_db
-      - EUREKA_URL=http://eureka-server:8761/eureka/
-      - SPRING_PROFILES_ACTIVE=docker
     networks:
       - smartschool-network
 
@@ -90,17 +107,15 @@ services:
     build:
       context: ./microservices/student-service
       dockerfile: Dockerfile
-    container_name: student-service
-    ports:
-      - "8086:8086"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_student_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://eureka-server:8761/eureka/
     depends_on:
       - postgres
       - eureka-server
-    environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_student_db
-      - SERVER_PORT=8086
-      - EUREKA_URL=http://eureka-server:8761/eureka/
-      - SPRING_PROFILES_ACTIVE=docker
     networks:
       - smartschool-network
 
@@ -109,16 +124,15 @@ services:
     build:
       context: ./microservices/attendance-service
       dockerfile: Dockerfile
-    container_name: attendance-service
-    ports:
-      - "8083:8083"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_attendance_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://eureka-server:8761/eureka/
     depends_on:
       - postgres
       - eureka-server
-    environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_attendance_db
-      - EUREKA_URL=http://eureka-server:8761/eureka/
-      - SPRING_PROFILES_ACTIVE=docker
     networks:
       - smartschool-network
 
@@ -127,16 +141,15 @@ services:
     build:
       context: ./microservices/assignment-service
       dockerfile: Dockerfile
-    container_name: assignment-service
-    ports:
-      - "8084:8084"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_assignment_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://eureka-server:8761/eureka/
     depends_on:
       - postgres
       - eureka-server
-    environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_assignment_db
-      - EUREKA_URL=http://eureka-server:8761/eureka/
-      - SPRING_PROFILES_ACTIVE=docker
     networks:
       - smartschool-network
 
@@ -145,16 +158,18 @@ services:
     build:
       context: ./microservices/notification-service
       dockerfile: Dockerfile
-    container_name: notification-service
-    ports:
-      - "8085:8085"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_notification_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
     depends_on:
       - postgres
+      - redis
       - eureka-server
-    environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_notification_db
-      - EUREKA_URL=http://eureka-server:8761/eureka/
-      - SPRING_PROFILES_ACTIVE=docker
     networks:
       - smartschool-network
 
@@ -163,25 +178,15 @@ services:
     build:
       context: ./microservices/admin-service
       dockerfile: Dockerfile
-    container_name: admin-service
-    ports:
-      - "8087:8087"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_admin_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://eureka-server:8761/eureka/
     depends_on:
       - postgres
       - eureka-server
-    environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_admin_db
-      - EUREKA_URL=http://eureka-server:8761/eureka/
-      - SPRING_PROFILES_ACTIVE=docker
-    networks:
-      - smartschool-network
-
-  # Redis for caching
-  redis:
-    image: redis:7-alpine
-    container_name: smartschool-redis
-    ports:
-      - "6379:6379"
     networks:
       - smartschool-network
 

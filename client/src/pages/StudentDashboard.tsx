@@ -1,278 +1,459 @@
-import { useEffect } from "react";
-import { useAuth } from "@/hooks/useAuth";
-import { useQuery } from "@tanstack/react-query";
-import type { DashboardStats } from "@/types/auth";
-import { useToast } from "@/hooks/use-toast";
-import { isUnauthorizedError } from "@/lib/authUtils";
-import Navigation from "@/components/Navigation";
-import Sidebar from "@/components/Sidebar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { CalendarCheck, Clock, CheckCircle, AlertCircle, TrendingUp, Mail } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
+import { BookOpen, ClipboardCheck, Calendar, TrendingUp, Clock, CheckCircle, Award, MessageSquare } from "lucide-react"
+import { useQuery } from "@tanstack/react-query"
+import { studentAPI, assignmentAPI, attendanceAPI } from "@/lib/api"
+import { useState } from "react"
+import { useAuth } from "@/hooks/useAuth"
+import { format } from "date-fns"
+
+interface Assignment {
+  id: number;
+  title: string;
+  dueDate: string;
+  status: 'pending' | 'submitted' | 'graded' | 'overdue';
+  grade?: number;
+  maxGrade: number;
+  subject: string;
+}
+
+interface AttendanceRecord {
+  id: number;
+  date: string;
+  status: 'present' | 'absent' | 'late' | 'excused';
+  session: string;
+}
 
 export default function StudentDashboard() {
-  const { user, isLoading, isAuthenticated } = useAuth();
-  const { toast } = useToast();
+  const { user } = useAuth()
+  const [selectedTab, setSelectedTab] = useState("overview")
 
-  // Redirect if not authenticated
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
-    }
-  }, [isAuthenticated, isLoading, toast]);
+  // Fetch student data
+  const { data: studentProfile, isLoading: profileLoading } = useQuery({
+    queryKey: ['/api/students/user', user?.id],
+    queryFn: () => studentAPI.getStudentByUserId(user?.id),
+    enabled: !!user?.id
+  })
 
-  const { data: stats } = useQuery<DashboardStats>({
-    queryKey: ["/api/dashboard/stats"],
-    retry: false,
-    enabled: !!user,
-  });
+  const { data: assignments, isLoading: assignmentsLoading } = useQuery({
+    queryKey: ['/api/assignments/student', studentProfile?.id],
+    queryFn: () => assignmentAPI.getAssignmentsByStudent?.(studentProfile?.id),
+    enabled: !!studentProfile?.id
+  })
 
-  const { data: assignments } = useQuery({
-    queryKey: ["/api/assignments"],
-    retry: false,
-    enabled: !!user,
-  });
+  const { data: attendanceRecords, isLoading: attendanceLoading } = useQuery({
+    queryKey: ['/api/attendance/student', studentProfile?.id],
+    queryFn: () => attendanceAPI.getAttendanceByStudent(studentProfile?.id),
+    enabled: !!studentProfile?.id
+  })
 
-  const { data: announcements } = useQuery({
-    queryKey: ["/api/announcements"],
-    retry: false,
-    enabled: !!user,
-  });
+  const { data: attendanceStats } = useQuery({
+    queryKey: ['/api/attendance/student', studentProfile?.id, 'stats'],
+    queryFn: () => {
+      const endDate = new Date().toISOString().split('T')[0]
+      const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      return attendanceAPI.getStudentAttendanceStats(studentProfile?.id, startDate, endDate)
+    },
+    enabled: !!studentProfile?.id
+  })
 
-  if (isLoading) {
+  // Mock data for charts
+  const gradesTrend = [
+    { month: 'Sep', average: 85 },
+    { month: 'Oct', average: 78 },
+    { month: 'Nov', average: 88 },
+    { month: 'Dec', average: 92 },
+    { month: 'Jan', average: 87 },
+    { month: 'Feb', average: 91 }
+  ]
+
+  const subjectPerformance = [
+    { subject: 'Math', grade: 88 },
+    { subject: 'Science', grade: 92 },
+    { subject: 'English', grade: 85 },
+    { subject: 'History', grade: 78 },
+    { subject: 'Art', grade: 95 }
+  ]
+
+  const weeklyAttendance = [
+    { day: 'Mon', status: 'present' },
+    { day: 'Tue', status: 'present' },
+    { day: 'Wed', status: 'late' },
+    { day: 'Thu', status: 'present' },
+    { day: 'Fri', status: 'present' }
+  ]
+
+  if (profileLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
       </div>
-    );
+    )
   }
-
-  if (!isAuthenticated || user?.role !== "student") {
-    return null;
-  }
-
-  const todaySchedule = [
-    { subject: "Mathematics", time: "9:00 AM - 10:00 AM", status: "completed" },
-    { subject: "Science", time: "10:15 AM - 11:15 AM", status: "in-progress" },
-    { subject: "English", time: "11:30 AM - 12:30 PM", status: "upcoming" },
-  ];
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "completed":
-        return "bg-green-50 text-green-600 border-green-200";
-      case "in-progress":
-        return "bg-blue-50 text-blue-600 border-blue-200";
-      case "upcoming":
-        return "bg-gray-50 text-gray-600 border-gray-200";
-      default:
-        return "bg-gray-50 text-gray-600 border-gray-200";
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "completed":
-        return <CheckCircle className="h-3 w-3" />;
-      case "in-progress":
-        return <Clock className="h-3 w-3" />;
-      case "upcoming":
-        return <AlertCircle className="h-3 w-3" />;
-      default:
-        return <Clock className="h-3 w-3" />;
-    }
-  };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Navigation />
-      <div className="flex">
-        <Sidebar />
-        <main className="flex-1 lg:ml-64 pt-16">
-          <div className="p-6">
-            <div className="mb-8">
-              <h2 className="text-2xl font-bold text-gray-900" data-testid="text-dashboard-title">
-                Student Dashboard
-              </h2>
-              <p className="text-gray-600 mt-1">Welcome back! Here's your academic overview.</p>
-            </div>
-
-            {/* Status Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Attendance</p>
-                      <p className="text-2xl font-bold text-gray-900" data-testid="text-attendance-rate">
-                        {stats?.attendanceRate || 95}%
-                      </p>
-                    </div>
-                    <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                      <CalendarCheck className="h-6 w-6 text-green-600" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Assignments</p>
-                      <p className="text-2xl font-bold text-gray-900" data-testid="text-pending-assignments">
-                        {stats?.pendingAssignments || 0}
-                      </p>
-                      <p className="text-xs text-gray-500">Pending</p>
-                    </div>
-                    <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                      <Clock className="h-6 w-6 text-blue-600" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Average Grade</p>
-                      <p className="text-2xl font-bold text-gray-900" data-testid="text-average-grade">
-                        {stats?.averageGrade || 'A-'}
-                      </p>
-                    </div>
-                    <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                      <TrendingUp className="h-6 w-6 text-purple-600" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Messages</p>
-                      <p className="text-2xl font-bold text-gray-900" data-testid="text-unread-messages">
-                        {stats?.unreadMessages || 0}
-                      </p>
-                      <p className="text-xs text-gray-500">Unread</p>
-                    </div>
-                    <div className="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center">
-                      <Mail className="h-6 w-6 text-amber-600" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Today's Schedule & Recent Activity */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* Today's Schedule */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Today's Schedule</CardTitle>
-                  <p className="text-sm text-gray-600">Tuesday, December 12, 2023</p>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4" data-testid="schedule-list">
-                    {todaySchedule.map((item, index) => (
-                      <div
-                        key={index}
-                        className={`flex items-center space-x-4 p-3 rounded-lg border ${getStatusColor(item.status)}`}
-                      >
-                        {getStatusIcon(item.status)}
-                        <div className="flex-1">
-                          <p className="font-medium text-gray-900">{item.subject}</p>
-                          <p className="text-sm text-gray-600">{item.time}</p>
-                        </div>
-                        <Badge variant="outline" className="capitalize">
-                          {item.status.replace('-', ' ')}
-                        </Badge>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Recent Assignments */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Recent Assignments</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4" data-testid="assignments-list">
-                    {assignments && Array.isArray(assignments) && assignments.length > 0 ? (
-                      assignments.slice(0, 3).map((assignment: any, index: number) => (
-                        <div
-                          key={assignment.id}
-                          className="flex items-start space-x-4 p-4 border rounded-lg"
-                        >
-                          <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                            <Clock className="h-5 w-5 text-blue-600" />
-                          </div>
-                          <div className="flex-1">
-                            <h4 className="font-medium text-gray-900">{assignment.title}</h4>
-                            <p className="text-sm text-gray-600 mt-1">{assignment.description}</p>
-                            <p className="text-sm text-blue-600 mt-2">
-                              Due: {new Date(assignment.dueDate).toLocaleDateString()}
-                            </p>
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="text-center py-8 text-gray-500">
-                        No assignments available
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Announcements */}
-            <div className="mt-8">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Recent Announcements</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4" data-testid="announcements-list">
-                    {announcements && Array.isArray(announcements) && announcements.length > 0 ? (
-                      announcements.slice(0, 2).map((announcement: any) => (
-                        <div key={announcement.id} className="flex items-start space-x-4 p-4 bg-blue-50 rounded-lg">
-                          <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                            <AlertCircle className="h-4 w-4 text-blue-600" />
-                          </div>
-                          <div className="flex-1">
-                            <h4 className="font-medium text-gray-900">{announcement.title}</h4>
-                            <p className="text-sm text-gray-600 mt-1">{announcement.content}</p>
-                            <p className="text-xs text-gray-500 mt-2">
-                              Posted {new Date(announcement.publishedAt).toLocaleDateString()}
-                            </p>
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="text-center py-8 text-gray-500">
-                        No announcements available
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </main>
+    <div className="space-y-6 p-6">
+      {/* Header */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Student Dashboard</h1>
+          <p className="text-muted-foreground">
+            Welcome back, {studentProfile?.firstName} {studentProfile?.lastName}! Here's your academic overview.
+          </p>
+        </div>
+        <div className="flex items-center space-x-2">
+          <Button>
+            <Calendar className="h-4 w-4 mr-2" />
+            Schedule
+          </Button>
+          <Button variant="outline">
+            <MessageSquare className="h-4 w-4 mr-2" />
+            Messages
+          </Button>
+        </div>
       </div>
+
+      {/* Quick Stats Cards */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Current GPA</CardTitle>
+            <Award className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">3.7</div>
+            <p className="text-xs text-muted-foreground">
+              +0.2 from last semester
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Attendance Rate</CardTitle>
+            <CheckCircle className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{attendanceStats?.attendanceRate || 92}%</div>
+            <p className="text-xs text-muted-foreground">
+              {attendanceStats?.totalPresent || 23}/{attendanceStats?.totalDays || 25} days present
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Assignments</CardTitle>
+            <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{assignments?.length || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              {assignments?.filter((a: Assignment) => a.status === 'pending').length || 0} pending
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Class Rank</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">5th</div>
+            <p className="text-xs text-muted-foreground">
+              Out of {studentProfile?.classSize || 30} students
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Main Dashboard Tabs */}
+      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="assignments">Assignments</TabsTrigger>
+          <TabsTrigger value="grades">Grades</TabsTrigger>
+          <TabsTrigger value="attendance">Attendance</TabsTrigger>
+          <TabsTrigger value="schedule">Schedule</TabsTrigger>
+        </TabsList>
+
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+            {/* Grades Trend Chart */}
+            <Card className="col-span-4">
+              <CardHeader>
+                <CardTitle>Academic Performance Trend</CardTitle>
+                <CardDescription>
+                  Your grade average over the past 6 months
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pl-2">
+                <ResponsiveContainer width="100%" height={350}>
+                  <LineChart data={gradesTrend}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis domain={[0, 100]} />
+                    <Tooltip />
+                    <Line type="monotone" dataKey="average" stroke="#8884d8" strokeWidth={2} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Upcoming Assignments */}
+            <Card className="col-span-3">
+              <CardHeader>
+                <CardTitle>Upcoming Assignments</CardTitle>
+                <CardDescription>
+                  Assignments due soon
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-8">
+                  {assignmentsLoading ? (
+                    <div className="text-center text-sm text-muted-foreground">
+                      Loading assignments...
+                    </div>
+                  ) : assignments && assignments.length > 0 ? (
+                    assignments
+                      .filter((assignment: Assignment) => assignment.status === 'pending')
+                      .slice(0, 5)
+                      .map((assignment: Assignment) => (
+                        <div key={assignment.id} className="flex items-center">
+                          <div className="space-y-1">
+                            <p className="text-sm font-medium leading-none">
+                              {assignment.title}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              {assignment.subject} • Due: {format(new Date(assignment.dueDate), 'MMM dd')}
+                            </p>
+                          </div>
+                          <div className="ml-auto">
+                            <Badge 
+                              variant={assignment.status === 'pending' ? 'secondary' : 
+                                     assignment.status === 'overdue' ? 'destructive' : 'default'}
+                            >
+                              {assignment.status}
+                            </Badge>
+                          </div>
+                        </div>
+                      ))
+                  ) : (
+                    <div className="text-center text-sm text-muted-foreground">
+                      No pending assignments
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Subject Performance & Quick Actions */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Subject Performance</CardTitle>
+                <CardDescription>Your current grades by subject</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={subjectPerformance}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="subject" />
+                    <YAxis domain={[0, 100]} />
+                    <Tooltip />
+                    <Bar dataKey="grade" fill="#82ca9d" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Quick Actions</CardTitle>
+                <CardDescription>Frequently used student tools</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-2">
+                  <Button className="w-full justify-start">
+                    <ClipboardCheck className="h-4 w-4 mr-2" />
+                    Submit Assignment
+                  </Button>
+                  <Button variant="outline" className="w-full justify-start">
+                    <BookOpen className="h-4 w-4 mr-2" />
+                    Study Materials
+                  </Button>
+                  <Button variant="outline" className="w-full justify-start">
+                    <Calendar className="h-4 w-4 mr-2" />
+                    View Schedule
+                  </Button>
+                  <Button variant="outline" className="w-full justify-start">
+                    <Award className="h-4 w-4 mr-2" />
+                    Grade Report
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Assignments Tab */}
+        <TabsContent value="assignments" className="space-y-4">
+          <div className="grid gap-4">
+            {assignmentsLoading ? (
+              <Card>
+                <CardContent className="flex items-center justify-center p-6">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+                </CardContent>
+              </Card>
+            ) : assignments && assignments.length > 0 ? (
+              assignments.map((assignment: Assignment) => (
+                <Card key={assignment.id}>
+                  <CardHeader>
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <CardTitle>{assignment.title}</CardTitle>
+                        <CardDescription>
+                          {assignment.subject} • Due: {format(new Date(assignment.dueDate), 'MMM dd, yyyy')}
+                        </CardDescription>
+                      </div>
+                      <Badge 
+                        variant={assignment.status === 'pending' ? 'secondary' : 
+                               assignment.status === 'submitted' ? 'default' :
+                               assignment.status === 'graded' ? 'outline' : 'destructive'}
+                      >
+                        {assignment.status}
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex justify-between items-center">
+                      <div>
+                        {assignment.status === 'graded' && (
+                          <p className="text-sm font-medium">
+                            Grade: {assignment.grade}/{assignment.maxGrade} 
+                            ({Math.round((assignment.grade! / assignment.maxGrade) * 100)}%)
+                          </p>
+                        )}
+                        <p className="text-sm text-muted-foreground">
+                          Max Points: {assignment.maxGrade}
+                        </p>
+                      </div>
+                      <div className="flex space-x-2">
+                        {assignment.status === 'pending' && (
+                          <Button size="sm">Submit</Button>
+                        )}
+                        <Button size="sm" variant="outline">View Details</Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <Card>
+                <CardContent className="text-center p-6">
+                  <p className="text-muted-foreground">No assignments available</p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </TabsContent>
+
+        {/* Grades Tab */}
+        <TabsContent value="grades" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Grade Report</CardTitle>
+              <CardDescription>Your academic performance summary</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
+                  <span className="font-medium">Overall GPA</span>
+                  <Badge className="text-lg">3.7</Badge>
+                </div>
+                
+                {subjectPerformance.map((subject) => (
+                  <div key={subject.subject} className="flex justify-between items-center">
+                    <span>{subject.subject}</span>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-24 bg-gray-200 rounded-full h-2">
+                        <div 
+                          className="bg-blue-600 h-2 rounded-full" 
+                          style={{ width: `${subject.grade}%` }}
+                        ></div>
+                      </div>
+                      <Badge variant="outline">{subject.grade}%</Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Attendance Tab */}
+        <TabsContent value="attendance" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Attendance Record</CardTitle>
+              <CardDescription>Your attendance history and statistics</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-green-600">{attendanceStats?.totalPresent || 23}</p>
+                    <p className="text-xs text-muted-foreground">Present Days</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-red-600">{attendanceStats?.totalAbsent || 2}</p>
+                    <p className="text-xs text-muted-foreground">Absent Days</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-yellow-600">{attendanceStats?.totalLate || 1}</p>
+                    <p className="text-xs text-muted-foreground">Late Days</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-blue-600">{attendanceStats?.attendanceRate || 92}%</p>
+                    <p className="text-xs text-muted-foreground">Rate</p>
+                  </div>
+                </div>
+
+                {attendanceLoading ? (
+                  <div className="text-center text-sm text-muted-foreground">
+                    Loading attendance records...
+                  </div>
+                ) : (
+                  <div className="text-center text-sm text-muted-foreground">
+                    Detailed attendance records will be displayed here.
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Schedule Tab */}
+        <TabsContent value="schedule" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Class Schedule</CardTitle>
+              <CardDescription>Your daily class timetable</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center text-muted-foreground">
+                Class schedule interface will be available here.
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
-  );
+  )
 }

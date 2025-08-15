@@ -1,18 +1,19 @@
 package com.smartschool.userservice.dto;
 
-import com.smartschool.userservice.entity.User;
 import lombok.Data;
 import lombok.Builder;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserDto {
+    
     private Long id;
     private String username;
     private String email;
@@ -20,14 +21,14 @@ public class UserDto {
     private String lastName;
     private String phoneNumber;
     private String profileImageUrl;
-    private User.Role role;
-    private User.Language preferredLanguage;
     private Boolean isActive;
-    private Boolean emailVerified;
+    private Boolean isVerified;
+    private LocalDateTime lastLogin;
+    private Set<String> roles;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     
-    public String getFullName() {
-        return firstName + " " + lastName;
-    }
+    // Computed fields
+    private String fullName;
+    private String status;
 }
