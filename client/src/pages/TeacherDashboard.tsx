@@ -239,10 +239,10 @@ export default function TeacherDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {teacherClasses[0]?.studentsCount || 28}
+                  {teacherClasses && teacherClasses[0]?.studentsCount || 28}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  In {teacherClasses[0]?.name}
+                  In {teacherClasses && teacherClasses[0]?.name || 'Mathematics 101'}
                 </p>
               </CardContent>
             </Card>
@@ -300,7 +300,7 @@ export default function TeacherDashboard() {
             <CardHeader>
               <CardTitle>Class Management</CardTitle>
               <CardDescription>
-                Managing {teacherClasses[0]?.name} - Use the main dashboard tabs below for detailed functionality
+                Managing {teacherClasses && teacherClasses[0]?.name || 'Mathematics 101'} - Use the main dashboard tabs below for detailed functionality
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -328,12 +328,13 @@ export default function TeacherDashboard() {
 
       {/* Main Dashboard Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-7">
+        <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="classes">My Classes</TabsTrigger>
           <TabsTrigger value="assignments">Assignments</TabsTrigger>
           <TabsTrigger value="attendance">Attendance</TabsTrigger>
           <TabsTrigger value="homework">Homework</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
           <TabsTrigger value="parent-messages">Parent Messages</TabsTrigger>
           <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
         </TabsList>
@@ -676,9 +677,9 @@ export default function TeacherDashboard() {
                   <div className="space-y-2">
                     <Label>Class</Label>
                     <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <div className="font-medium">{teacherClasses[0]?.name}</div>
+                      <div className="font-medium">{teacherClasses && teacherClasses[0]?.name || 'Mathematics 101'}</div>
                       <div className="text-sm text-muted-foreground">
-                        {teacherClasses[0]?.studentsCount || 25} students
+                        {teacherClasses && teacherClasses[0]?.studentsCount || 25} students
                       </div>
                     </div>
                   </div>
@@ -697,9 +698,9 @@ export default function TeacherDashboard() {
                   <div className="space-y-2">
                     <Label>Class</Label>
                     <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <div className="font-medium">{teacherClasses[0]?.name}</div>
+                      <div className="font-medium">{teacherClasses && teacherClasses[0]?.name || 'Mathematics 101'}</div>
                       <div className="text-sm text-muted-foreground">
-                        {teacherClasses[0]?.studentsCount || 25} students
+                        {teacherClasses && teacherClasses[0]?.studentsCount || 25} students
                       </div>
                     </div>
                   </div>
@@ -1216,6 +1217,173 @@ export default function TeacherDashboard() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Analytics Tab */}
+        <TabsContent value="analytics" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {/* Class Performance Overview */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle>Class Performance Analytics</CardTitle>
+                <CardDescription>Academic performance trends and insights</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-green-600">89%</div>
+                    <p className="text-sm text-muted-foreground">Average Grade</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-blue-600">92%</div>
+                    <p className="text-sm text-muted-foreground">Attendance Rate</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-purple-600">85%</div>
+                    <p className="text-sm text-muted-foreground">Assignment Completion</p>
+                  </div>
+                </div>
+                
+                {/* Progress Chart */}
+                <div className="border rounded-lg p-4">
+                  <h4 className="font-medium mb-3">Monthly Performance Trend</h4>
+                  <div className="flex items-end space-x-2 h-24">
+                    <div className="bg-blue-200 w-8 h-16 rounded-t"></div>
+                    <div className="bg-blue-300 w-8 h-20 rounded-t"></div>
+                    <div className="bg-blue-400 w-8 h-18 rounded-t"></div>
+                    <div className="bg-blue-500 w-8 h-22 rounded-t"></div>
+                    <div className="bg-blue-600 w-8 h-24 rounded-t"></div>
+                  </div>
+                  <div className="flex justify-between text-xs text-muted-foreground mt-2">
+                    <span>Jan</span>
+                    <span>Feb</span>
+                    <span>Mar</span>
+                    <span>Apr</span>
+                    <span>May</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Top Performers */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Top Performers</CardTitle>
+                <CardDescription>Students excelling this month</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center space-x-2">
+                  <Badge className="bg-yellow-100 text-yellow-800">🥇</Badge>
+                  <div>
+                    <div className="text-sm font-medium">Arjun Sharma</div>
+                    <div className="text-xs text-muted-foreground">97% Average</div>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Badge className="bg-gray-100 text-gray-800">🥈</Badge>
+                  <div>
+                    <div className="text-sm font-medium">Priya Patel</div>
+                    <div className="text-xs text-muted-foreground">94% Average</div>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Badge className="bg-amber-100 text-amber-800">🥉</Badge>
+                  <div>
+                    <div className="text-sm font-medium">Rajesh Kumar</div>
+                    <div className="text-xs text-muted-foreground">91% Average</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Attendance Analytics */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle>Attendance Analytics</CardTitle>
+                <CardDescription>Daily and weekly attendance patterns</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <h4 className="font-medium mb-2">Weekly Attendance</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-sm">Monday</span>
+                        <span className="text-sm font-medium">28/28</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm">Tuesday</span>
+                        <span className="text-sm font-medium">26/28</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm">Wednesday</span>
+                        <span className="text-sm font-medium">27/28</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm">Thursday</span>
+                        <span className="text-sm font-medium">25/28</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm">Friday</span>
+                        <span className="text-sm font-medium">28/28</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-2">Students Needing Attention</h4>
+                    <div className="space-y-2">
+                      <div className="text-sm">
+                        <span className="font-medium text-red-600">Neha Gupta</span> - 3 absences this week
+                      </div>
+                      <div className="text-sm">
+                        <span className="font-medium text-orange-600">Vikram Singh</span> - 2 absences this week
+                      </div>
+                      <div className="text-sm">
+                        <span className="font-medium text-green-600">All Others</span> - Good attendance
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Assignment Analytics */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Assignment Insights</CardTitle>
+                <CardDescription>Completion and performance data</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div>
+                  <div className="flex justify-between text-sm">
+                    <span>Math Quiz 1</span>
+                    <span>24/28</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-1">
+                    <div className="bg-blue-600 h-2 rounded-full" style={{ width: '86%' }}></div>
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-sm">
+                    <span>Science Project</span>
+                    <span>22/28</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-1">
+                    <div className="bg-green-600 h-2 rounded-full" style={{ width: '79%' }}></div>
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-sm">
+                    <span>English Essay</span>
+                    <span>26/28</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-1">
+                    <div className="bg-purple-600 h-2 rounded-full" style={{ width: '93%' }}></div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="dashboard-access" className="space-y-4">
