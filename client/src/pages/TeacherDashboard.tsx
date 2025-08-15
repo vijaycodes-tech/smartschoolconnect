@@ -39,7 +39,7 @@ export default function TeacherDashboard() {
   const { user } = useAuth()
   const { toast } = useToast()
   const queryClient = useQueryClient()
-  const [selectedTab, setSelectedTab] = useState("assignments")
+  const [selectedTab, setSelectedTab] = useState("classes")
   const [searchQuery, setSearchQuery] = useState("")
   const [location, setLocation] = useLocation()
   const [searchResults, setSearchResults] = useState(null)
@@ -306,10 +306,151 @@ export default function TeacherDashboard() {
         </Card>
       )}
 
+      {/* Quick Actions Section - Moved to top */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Quick Actions</CardTitle>
+          <CardDescription>Frequently used teaching tools and dashboard navigation</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-6">
+            <Button 
+              className="justify-start" 
+              disabled={!isPresentToday}
+              onClick={() => setSelectedTab("assignments")}
+            >
+              <ClipboardCheck className="h-4 w-4 mr-2" />
+              Assignments
+            </Button>
+            <Button 
+              variant="outline" 
+              className="justify-start"
+              disabled={!isPresentToday}
+              onClick={() => setSelectedTab("attendance")}
+            >
+              <Calendar className="h-4 w-4 mr-2" />
+              Attendance
+            </Button>
+            <Button 
+              variant="outline" 
+              className="justify-start"
+              disabled={!isPresentToday}
+              onClick={() => setSelectedTab("homework")}
+            >
+              <BookOpen className="h-4 w-4 mr-2" />
+              Homework
+            </Button>
+            <Button 
+              variant="outline" 
+              className="justify-start"
+              disabled={!isPresentToday}
+              onClick={() => setSelectedTab("analytics")}
+            >
+              <TrendingUp className="h-4 w-4 mr-2" />
+              Analytics
+            </Button>
+            <Button 
+              variant="outline" 
+              className="justify-start"
+              disabled={!isPresentToday}
+              onClick={() => setSelectedTab("lesson-plans")}
+            >
+              <BookOpen className="h-4 w-4 mr-2" />
+              Lesson Plans
+            </Button>
+            <Button 
+              variant="outline" 
+              className="justify-start"
+              disabled={!isPresentToday}
+              onClick={() => setSelectedTab("parent-messages")}
+            >
+              <MessageSquare className="h-4 w-4 mr-2" />
+              Parent Messages
+            </Button>
+            <Button 
+              variant="outline" 
+              className="justify-start"
+              disabled={!isPresentToday}
+              onClick={() => setCreateAssignmentDialog(true)}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Create Assignment
+            </Button>
+            <Button 
+              variant="outline" 
+              className="justify-start"
+              disabled={!isPresentToday}
+              onClick={() => setMarkAttendanceDialog(true)}
+            >
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Mark Attendance
+            </Button>
+            <Button 
+              variant="outline" 
+              className="justify-start"
+              disabled={!isPresentToday}
+              onClick={() => {
+                toast({
+                  title: "Grade Submissions",
+                  description: "Opening grade submissions interface..."
+                });
+                setSelectedTab("assignments");
+              }}
+            >
+              <FileText className="h-4 w-4 mr-2" />
+              Grade Submissions
+            </Button>
+            <Button 
+              variant="outline" 
+              className="justify-start"
+              disabled={!isPresentToday}
+              onClick={() => {
+                toast({
+                  title: "Send Announcement",
+                  description: "Opening announcement interface..."
+                });
+                setCommunicationDialog(true);
+              }}
+            >
+              <Bell className="h-4 w-4 mr-2" />
+              Send Announcement
+            </Button>
+            <Button 
+              variant="outline" 
+              className="justify-start"
+              disabled={!isPresentToday}
+              onClick={() => {
+                toast({
+                  title: "Upload Materials",
+                  description: "Opening materials upload interface..."
+                });
+                setSelectedTab("lesson-plans");
+              }}
+            >
+              <Upload className="h-4 w-4 mr-2" />
+              Upload Materials
+            </Button>
+            <Button 
+              variant="outline" 
+              className="justify-start"
+              disabled={!isPresentToday}
+              onClick={() => setSelectedTab("homework")}
+            >
+              <Send className="h-4 w-4 mr-2" />
+              Post Homework
+            </Button>
+          </div>
+          {!isPresentToday && (
+            <p className="text-sm text-red-600">
+              🚫 Actions disabled - Teacher must be active to perform tasks
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
       {/* Main Dashboard Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-9">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="classes">My Classes</TabsTrigger>
           <TabsTrigger value="assignments">Assignments</TabsTrigger>
           <TabsTrigger value="attendance">Attendance</TabsTrigger>
@@ -320,128 +461,8 @@ export default function TeacherDashboard() {
           <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
         </TabsList>
 
-        {/* Overview Tab */}
-        <TabsContent value="overview" className="space-y-4">
-          {/* Quick Actions Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
-              <CardDescription>Frequently used teaching tools and dashboard navigation</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-6">
-                <Button 
-                  className="justify-start" 
-                  disabled={!isPresentToday}
-                  onClick={() => setSelectedTab("assignments")}
-                >
-                  <ClipboardCheck className="h-4 w-4 mr-2" />
-                  Assignments
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="justify-start"
-                  disabled={!isPresentToday}
-                  onClick={() => setSelectedTab("attendance")}
-                >
-                  <Calendar className="h-4 w-4 mr-2" />
-                  Attendance
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="justify-start"
-                  disabled={!isPresentToday}
-                  onClick={() => setSelectedTab("homework")}
-                >
-                  <BookOpen className="h-4 w-4 mr-2" />
-                  Homework
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="justify-start"
-                  disabled={!isPresentToday}
-                  onClick={() => setSelectedTab("analytics")}
-                >
-                  <TrendingUp className="h-4 w-4 mr-2" />
-                  Analytics
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="justify-start"
-                  disabled={!isPresentToday}
-                  onClick={() => setSelectedTab("lesson-plans")}
-                >
-                  <BookOpen className="h-4 w-4 mr-2" />
-                  Lesson Plans
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="justify-start"
-                  disabled={!isPresentToday}
-                  onClick={() => setSelectedTab("parent-messages")}
-                >
-                  <MessageSquare className="h-4 w-4 mr-2" />
-                  Parent Messages
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="justify-start"
-                  disabled={!isPresentToday}
-                  onClick={() => setCreateAssignmentDialog(true)}
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Assignment
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="justify-start"
-                  disabled={!isPresentToday}
-                  onClick={() => setMarkAttendanceDialog(true)}
-                >
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  Mark Attendance
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="justify-start"
-                  disabled={!isPresentToday}
-                >
-                  <FileText className="h-4 w-4 mr-2" />
-                  Grade Submissions
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="justify-start"
-                  disabled={!isPresentToday}
-                >
-                  <Bell className="h-4 w-4 mr-2" />
-                  Send Announcement
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="justify-start"
-                  disabled={!isPresentToday}
-                >
-                  <Upload className="h-4 w-4 mr-2" />
-                  Upload Materials
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="justify-start"
-                  disabled={!isPresentToday}
-                >
-                  <Send className="h-4 w-4 mr-2" />
-                  Post Homework
-                </Button>
-              </div>
-              {!isPresentToday && (
-                <p className="text-sm text-red-600">
-                  🚫 Actions disabled - Teacher must be active to perform tasks
-                </p>
-              )}
-            </CardContent>
-          </Card>
-
+        {/* Classes Tab */}
+        <TabsContent value="classes" className="space-y-4">
           {/* Professional Development & Goals */}
           <div className="grid gap-4 md:grid-cols-3">
             <Card>
