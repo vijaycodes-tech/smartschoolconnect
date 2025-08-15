@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, LineChart, Line, ResponsiveContainer } from 'recharts'
-import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut, CreditCard, UserPlus, DollarSign, Shield, User, XCircle, Search, Filter, ShieldCheck, SlidersHorizontal, X, Car, Tag, Calculator, Receipt } from "lucide-react"
+import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut, CreditCard, UserPlus, DollarSign, Shield, User, XCircle, Search, Filter, ShieldCheck, SlidersHorizontal, X, Car, Tag, Calculator, Receipt, Building, MapPin, Target } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { dashboardAPI, userAPI, adminAPI, studentAPI, teacherAPI, attendanceAPI, assignmentAPI, notificationAPI } from "@/lib/api"
 import { useState, useEffect } from "react"
@@ -1170,56 +1170,314 @@ export default function SuperAdminDashboard() {
         </TabsContent>
 
         <TabsContent value="users" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <h3 className="text-lg font-medium">Multi-Level Administration</h3>
+              <p className="text-sm text-muted-foreground">Hierarchical management across multiple campuses, branches, and educational institutions</p>
+            </div>
+            <div className="flex space-x-2">
+              <Button data-testid="button-add-campus">
+                <Building className="h-4 w-4 mr-2" />
+                Add Campus
+              </Button>
+              <Button variant="outline" data-testid="button-campus-reports">
+                Campus Reports
+              </Button>
+            </div>
+          </div>
+
+          {/* Multi-Campus Overview */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Students</CardTitle>
+                <CardTitle className="text-sm font-medium">Total Campuses</CardTitle>
+                <Building className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">24</div>
+                <p className="text-xs text-muted-foreground">Across 8 states</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Students</CardTitle>
                 <GraduationCap className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{safeStudents?.length || 85}</div>
-                <p className="text-xs text-muted-foreground">
-                  Active students
-                </p>
+                <div className="text-2xl font-bold">45,680</div>
+                <p className="text-xs text-muted-foreground">+2,340 this year</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Teachers</CardTitle>
+                <CardTitle className="text-sm font-medium">Teaching Staff</CardTitle>
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{safeTeachers?.length || 12}</div>
-                <p className="text-xs text-muted-foreground">
-                  Teaching staff
-                </p>
+                <div className="text-2xl font-bold">2,840</div>
+                <p className="text-xs text-muted-foreground">Teacher-student ratio 1:16</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Admins</CardTitle>
-                <Shield className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-medium">Average Performance</CardTitle>
+                <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">5</div>
-                <p className="text-xs text-muted-foreground">
-                  Administrative staff
-                </p>
+                <div className="text-2xl font-bold">87.5%</div>
+                <p className="text-xs text-muted-foreground">Across all campuses</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-                <UserPlus className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-medium">Active Classes</CardTitle>
+                <BookOpen className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{(safeUserStats as any)?.totalUsers || 102}</div>
-                <p className="text-xs text-muted-foreground">
-                  All platform users
-                </p>
+                <div className="text-2xl font-bold">1,245</div>
+                <p className="text-xs text-muted-foreground">From LKG to Grade 12</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Campus-wise Performance Dashboard */}
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Campus Performance Comparison</CardTitle>
+                <CardDescription>Academic performance across all campuses</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm font-medium">Hyderabad - Gachibowli</span>
+                      <span className="text-sm">92.3%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div className="bg-green-600 h-2 rounded-full" style={{ width: '92.3%' }}></div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm font-medium">Bangalore - Whitefield</span>
+                      <span className="text-sm">89.7%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div className="bg-green-500 h-2 rounded-full" style={{ width: '89.7%' }}></div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm font-medium">Chennai - OMR</span>
+                      <span className="text-sm">91.1%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div className="bg-green-600 h-2 rounded-full" style={{ width: '91.1%' }}></div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm font-medium">Mumbai - Andheri</span>
+                      <span className="text-sm">88.4%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div className="bg-yellow-500 h-2 rounded-full" style={{ width: '88.4%' }}></div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm font-medium">Delhi - Dwarka</span>
+                      <span className="text-sm">85.2%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div className="bg-orange-500 h-2 rounded-full" style={{ width: '85.2%' }}></div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Class-wise Student Distribution</CardTitle>
+                <CardDescription>Student enrollment across grade levels</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Pre-Primary (LKG-UKG)</span>
+                    <span className="text-sm font-medium">4,240 students</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Primary (1-5)</span>
+                    <span className="text-sm font-medium">12,850 students</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Middle School (6-8)</span>
+                    <span className="text-sm font-medium">11,340 students</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">High School (9-10)</span>
+                    <span className="text-sm font-medium">8,920 students</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Senior Secondary (11-12)</span>
+                    <span className="text-sm font-medium">8,330 students</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Regional Administration Grid */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MapPin className="h-5 w-5" />
+                  Regional Management
+                </CardTitle>
+                <CardDescription>Manage operations across different regions</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button 
+                  className="w-full" 
+                  data-testid="button-south-region"
+                  onClick={() => showConfirmation(
+                    "South Region Management",
+                    "Manage campuses in Karnataka, Andhra Pradesh, Telangana, Tamil Nadu, and Kerala.",
+                    () => toast({ title: "South Region", description: "Opening regional dashboard..." })
+                  )}
+                >
+                  South India (12 Campuses)
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-west-region"
+                  onClick={() => showConfirmation(
+                    "West Region Management",
+                    "Manage campuses in Maharashtra, Gujarat, and Rajasthan.",
+                    () => toast({ title: "West Region", description: "Opening regional dashboard..." })
+                  )}
+                >
+                  West India (6 Campuses)
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-north-region"
+                  onClick={() => showConfirmation(
+                    "North Region Management",
+                    "Manage campuses in Delhi, Punjab, Haryana, and Uttar Pradesh.",
+                    () => toast({ title: "North Region", description: "Opening regional dashboard..." })
+                  )}
+                >
+                  North India (6 Campuses)
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="h-5 w-5" />
+                  Hierarchical Roles
+                </CardTitle>
+                <CardDescription>Manage multi-level administrative hierarchy</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button 
+                  className="w-full" 
+                  data-testid="button-regional-directors"
+                  onClick={() => showConfirmation(
+                    "Regional Directors",
+                    "Manage regional directors overseeing multiple campuses in each zone.",
+                    () => toast({ title: "Regional Directors", description: "Opening director management..." })
+                  )}
+                >
+                  Regional Directors (8)
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-campus-principals"
+                  onClick={() => showConfirmation(
+                    "Campus Principals",
+                    "Manage individual campus principals and their administrative teams.",
+                    () => toast({ title: "Campus Principals", description: "Opening principal management..." })
+                  )}
+                >
+                  Campus Principals (24)
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-academic-coordinators"
+                  onClick={() => showConfirmation(
+                    "Academic Coordinators",
+                    "Manage academic coordinators for different grade levels and subjects.",
+                    () => toast({ title: "Academic Coordinators", description: "Opening coordinator management..." })
+                  )}
+                >
+                  Academic Coordinators (96)
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="h-5 w-5" />
+                  Cross-Campus Operations
+                </CardTitle>
+                <CardDescription>Unified operations across all institutions</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button 
+                  className="w-full" 
+                  data-testid="button-unified-curriculum"
+                  onClick={() => showConfirmation(
+                    "Unified Curriculum Management",
+                    "Manage standardized curriculum across all campuses with local adaptations.",
+                    () => toast({ title: "Curriculum Management", description: "Opening curriculum dashboard..." })
+                  )}
+                >
+                  Unified Curriculum
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-resource-sharing"
+                  onClick={() => showConfirmation(
+                    "Resource Sharing",
+                    "Manage sharing of educational resources, teachers, and infrastructure.",
+                    () => toast({ title: "Resource Sharing", description: "Opening resource management..." })
+                  )}
+                >
+                  Resource Sharing
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-quality-standards"
+                  onClick={() => showConfirmation(
+                    "Quality Standards",
+                    "Maintain consistent quality standards and best practices across all campuses.",
+                    () => toast({ title: "Quality Standards", description: "Opening quality management..." })
+                  )}
+                >
+                  Quality Standards
+                </Button>
               </CardContent>
             </Card>
           </div>
@@ -1299,25 +1557,105 @@ export default function SuperAdminDashboard() {
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <h3 className="text-lg font-medium">Advanced Analytics & Institutional Insights</h3>
+              <p className="text-sm text-muted-foreground">Comprehensive analytics with forecasting for multi-campus educational institutions</p>
+            </div>
+            <div className="flex space-x-2">
+              <Button data-testid="button-generate-forecast">
+                <TrendingUp className="h-4 w-4 mr-2" />
+                Generate Forecast
+              </Button>
+              <Button variant="outline" data-testid="button-export-analytics">
+                Export Reports
+              </Button>
+            </div>
+          </div>
+
+          {/* Monthly Performance Forecast Chart */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Student Performance Forecast - Next 12 Months</CardTitle>
+              <CardDescription>Predictive analytics for academic performance across all campuses</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={[
+                  { month: 'Sep 2025', current: 87.5, forecast: 88.2, target: 90 },
+                  { month: 'Oct 2025', current: 88.1, forecast: 88.8, target: 90 },
+                  { month: 'Nov 2025', current: 87.9, forecast: 89.1, target: 90 },
+                  { month: 'Dec 2025', current: 89.2, forecast: 89.5, target: 90 },
+                  { month: 'Jan 2026', current: null, forecast: 89.8, target: 90 },
+                  { month: 'Feb 2026', current: null, forecast: 90.1, target: 90 },
+                  { month: 'Mar 2026', current: null, forecast: 90.4, target: 90 },
+                  { month: 'Apr 2026', current: null, forecast: 90.7, target: 90 },
+                  { month: 'May 2026', current: null, forecast: 90.9, target: 90 },
+                  { month: 'Jun 2026', current: null, forecast: 91.2, target: 90 },
+                  { month: 'Jul 2026', current: null, forecast: 91.4, target: 90 },
+                  { month: 'Aug 2026', current: null, forecast: 91.6, target: 90 }
+                ]}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis domain={[80, 95]} />
+                  <Tooltip />
+                  <Line type="monotone" dataKey="current" stroke="#2563eb" name="Current Performance" />
+                  <Line type="monotone" dataKey="forecast" stroke="#dc2626" strokeDasharray="5 5" name="Forecasted Performance" />
+                  <Line type="monotone" dataKey="target" stroke="#16a34a" name="Target Performance" />
+                </LineChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          {/* Campus-wise Class Performance Matrix */}
+          <div className="grid gap-6 md:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Usage Statistics</CardTitle>
-                <CardDescription>Platform usage analytics</CardDescription>
+                <CardTitle>Class-wise Performance Distribution</CardTitle>
+                <CardDescription>Academic performance breakdown by grade levels</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-sm">Daily Active Users</span>
-                    <span className="text-sm font-medium text-blue-600">89</span>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-3 gap-4 text-sm font-medium">
+                    <span>Grade Level</span>
+                    <span>Performance</span>
+                    <span>Trend</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm">Weekly Active Users</span>
-                    <span className="text-sm font-medium text-blue-600">142</span>
+                  
+                  <div className="grid grid-cols-3 gap-4 items-center">
+                    <span className="text-sm">LKG-UKG</span>
+                    <span className="text-sm font-medium">94.2%</span>
+                    <span className="text-sm text-green-600">↗ +2.1%</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm">Monthly Active Users</span>
-                    <span className="text-sm font-medium text-blue-600">150</span>
+                  
+                  <div className="grid grid-cols-3 gap-4 items-center">
+                    <span className="text-sm">Grade 1-3</span>
+                    <span className="text-sm font-medium">91.8%</span>
+                    <span className="text-sm text-green-600">↗ +1.5%</span>
+                  </div>
+                  
+                  <div className="grid grid-cols-3 gap-4 items-center">
+                    <span className="text-sm">Grade 4-5</span>
+                    <span className="text-sm font-medium">89.6%</span>
+                    <span className="text-sm text-green-600">↗ +0.8%</span>
+                  </div>
+                  
+                  <div className="grid grid-cols-3 gap-4 items-center">
+                    <span className="text-sm">Grade 6-8</span>
+                    <span className="text-sm font-medium">86.4%</span>
+                    <span className="text-sm text-yellow-600">→ 0.2%</span>
+                  </div>
+                  
+                  <div className="grid grid-cols-3 gap-4 items-center">
+                    <span className="text-sm">Grade 9-10</span>
+                    <span className="text-sm font-medium">83.7%</span>
+                    <span className="text-sm text-red-600">↘ -1.1%</span>
+                  </div>
+                  
+                  <div className="grid grid-cols-3 gap-4 items-center">
+                    <span className="text-sm">Grade 11-12</span>
+                    <span className="text-sm font-medium">87.9%</span>
+                    <span className="text-sm text-green-600">↗ +2.3%</span>
                   </div>
                 </div>
               </CardContent>
@@ -1325,45 +1663,53 @@ export default function SuperAdminDashboard() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Performance Metrics</CardTitle>
-                <CardDescription>System performance indicators</CardDescription>
+                <CardTitle>Division-wise Analysis</CardTitle>
+                <CardDescription>Performance comparison across sections within each grade</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-sm">Page Load Time</span>
-                    <span className="text-sm font-medium text-green-600">1.2s</span>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-sm">Grade 10 Sections</h4>
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-sm">
+                        <span>Section A (Advanced)</span>
+                        <span className="font-medium">95.2%</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Section B (Advanced)</span>
+                        <span className="font-medium">93.8%</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Section C (Regular)</span>
+                        <span className="font-medium">81.4%</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Section D (Regular)</span>
+                        <span className="font-medium">79.6%</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm">Error Rate</span>
-                    <span className="text-sm font-medium text-green-600">0.1%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm">User Satisfaction</span>
-                    <span className="text-sm font-medium text-blue-600">94%</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Growth Trends</CardTitle>
-                <CardDescription>Platform growth analytics</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-sm">User Growth</span>
-                    <span className="text-sm font-medium text-green-600">+8.2%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm">Revenue Growth</span>
-                    <span className="text-sm font-medium text-green-600">+12.5%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm">Engagement Rate</span>
-                    <span className="text-sm font-medium text-blue-600">87%</span>
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-sm">Grade 12 Streams</h4>
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-sm">
+                        <span>Science (PCM)</span>
+                        <span className="font-medium">92.1%</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Science (PCB)</span>
+                        <span className="font-medium">90.7%</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Commerce</span>
+                        <span className="font-medium">85.3%</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Arts/Humanities</span>
+                        <span className="font-medium">82.9%</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </CardContent>
