@@ -39,7 +39,7 @@ export default function TeacherDashboard() {
   const { user } = useAuth()
   const { toast } = useToast()
   const queryClient = useQueryClient()
-  const [selectedTab, setSelectedTab] = useState("overview")
+  const [selectedTab, setSelectedTab] = useState("assignments")
   const [searchQuery, setSearchQuery] = useState("")
   const [location, setLocation] = useLocation()
   const [searchResults, setSearchResults] = useState(null)
@@ -228,43 +228,7 @@ export default function TeacherDashboard() {
       {/* Single Class Dashboard - Always Active */}
       {teacherClasses && teacherClasses.length > 0 && (
         <div className="space-y-6">
-          {/* Attendance Mode Selection */}
-          <Card className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-lg">Attendance Mode Settings</h3>
-              <Badge variant="outline">
-                {teacherClasses[0]?.name}
-              </Badge>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <Button 
-                variant={attendanceMode === 'daily' ? "default" : "outline"} 
-                className="text-left justify-start h-auto p-4"
-                onClick={() => setAttendanceMode('daily')}
-              >
-                <div className="flex items-start gap-3">
-                  <Calendar className="h-5 w-5 mt-1" />
-                  <div>
-                    <div className="font-medium">Daily Attendance</div>
-                    <div className="text-xs opacity-80">Mark attendance once per day for the entire class</div>
-                  </div>
-                </div>
-              </Button>
-              <Button 
-                variant={attendanceMode === 'per-class' ? "default" : "outline"}
-                className="text-left justify-start h-auto p-4"
-                onClick={() => setAttendanceMode('per-class')}
-              >
-                <div className="flex items-start gap-3">
-                  <Clock className="h-5 w-5 mt-1" />
-                  <div>
-                    <div className="font-medium">Period-wise Attendance</div>
-                    <div className="text-xs opacity-80">Mark attendance for each period separately (6 periods/day)</div>
-                  </div>
-                </div>
-              </Button>
-            </div>
-          </Card>
+
 
           {/* Class Stats Cards */}
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -333,37 +297,12 @@ export default function TeacherDashboard() {
 
           {/* Class-Specific Tabs */}
           <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
-            <TabsList className="grid w-full grid-cols-5">
-              <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="assignments">Assignments</TabsTrigger>
               <TabsTrigger value="attendance">Attendance</TabsTrigger>
-              <TabsTrigger value="students">Students</TabsTrigger>
-              <TabsTrigger value="reports">Reports</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="overview">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Class Overview</CardTitle>
-                  <CardDescription>Welcome to your class management dashboard</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-center py-8">
-                    <GraduationCap className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-                    <h3 className="text-xl font-semibold mb-2">Welcome to Your Class Dashboard</h3>
-                    <p className="text-muted-foreground mb-4">
-                      Use the tabs above to manage your class: {teacherClasses[0]?.name}
-                    </p>
-                    <div className="grid gap-2 text-sm text-muted-foreground max-w-md mx-auto">
-                      <p>📊 <strong>Assignments:</strong> Create and manage homework and tests</p>
-                      <p>✅ <strong>Attendance:</strong> Mark daily or period-wise attendance</p>
-                      <p>👥 <strong>Students:</strong> View and manage student information</p>
-                      <p>📈 <strong>Reports:</strong> Generate performance and attendance reports</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
+
 
             <TabsContent value="assignments">
               <Card>
@@ -504,59 +443,7 @@ export default function TeacherDashboard() {
               </Card>
             </TabsContent>
 
-            <TabsContent value="students">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Class Students</CardTitle>
-                  <CardDescription>Manage students in this class</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Student Name</TableHead>
-                        <TableHead>Roll No.</TableHead>
-                        <TableHead>Attendance %</TableHead>
-                        <TableHead>Average Grade</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      <TableRow>
-                        <TableCell>Arjun Sharma</TableCell>
-                        <TableCell>01</TableCell>
-                        <TableCell>95%</TableCell>
-                        <TableCell>92%</TableCell>
-                        <TableCell><Button variant="outline" size="sm">View</Button></TableCell>
-                      </TableRow>
-                      <TableRow>
-                        <TableCell>Priya Patel</TableCell>
-                        <TableCell>02</TableCell>
-                        <TableCell>88%</TableCell>
-                        <TableCell>85%</TableCell>
-                        <TableCell><Button variant="outline" size="sm">View</Button></TableCell>
-                      </TableRow>
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </TabsContent>
 
-            <TabsContent value="reports">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Class Reports</CardTitle>
-                  <CardDescription>Generate and view reports for this class</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid gap-4 md:grid-cols-3">
-                    <Button variant="outline">Attendance Report</Button>
-                    <Button variant="outline">Grade Report</Button>
-                    <Button variant="outline">Performance Report</Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
           </Tabs>
         </div>
       )}
