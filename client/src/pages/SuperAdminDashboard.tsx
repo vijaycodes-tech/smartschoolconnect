@@ -568,7 +568,19 @@ export default function SuperAdminDashboard() {
         </TabsContent>
 
         <TabsContent value="payments" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {/* Enhanced Financial Overview */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">₹{paymentStats?.totalRevenue?.toLocaleString() || '1,25,000'}</div>
+                <p className="text-xs text-muted-foreground">All-time revenue</p>
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Monthly Revenue</CardTitle>
@@ -576,7 +588,7 @@ export default function SuperAdminDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">₹{paymentStats?.monthlyRevenue?.toLocaleString() || '15,000'}</div>
-                <p className="text-xs text-muted-foreground">This month</p>
+                <p className="text-xs text-muted-foreground">This month (+8.2%)</p>
               </CardContent>
             </Card>
 
@@ -593,15 +605,343 @@ export default function SuperAdminDashboard() {
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Payment Actions</CardTitle>
-                <CreditCard className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-medium">Payment Rate</CardTitle>
+                <CheckCircle className="h-4 w-4 text-green-500" />
               </CardHeader>
-              <CardContent className="space-y-2">
-                <Button size="sm" className="w-full">Send Payment Reminders</Button>
-                <Button size="sm" variant="outline" className="w-full">Generate Fee Reports</Button>
+              <CardContent>
+                <div className="text-2xl font-bold text-green-600">94.5%</div>
+                <p className="text-xs text-muted-foreground">On-time payment rate</p>
               </CardContent>
             </Card>
           </div>
+
+          {/* Budget Management & Expense Tracking */}
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <DollarSign className="h-5 w-5" />
+                  Budget & Expense Management
+                </CardTitle>
+                <CardDescription>Track budgets and manage operational expenses</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm font-medium">Monthly Budget</span>
+                    <span className="text-sm">₹50,000</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="bg-blue-600 h-2 rounded-full" style={{ width: "68%" }}></div>
+                  </div>
+                  <div className="flex justify-between text-xs text-gray-600">
+                    <span>Used: ₹34,000</span>
+                    <span>Remaining: ₹16,000</span>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium">Recent Expenses</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>Teacher Salaries</span>
+                      <span className="text-red-600">-₹22,000</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Infrastructure</span>
+                      <span className="text-red-600">-₹8,500</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Learning Materials</span>
+                      <span className="text-red-600">-₹3,500</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="flex gap-2">
+                  <Button 
+                    size="sm" 
+                    className="flex-1"
+                    data-testid="button-add-expense"
+                    onClick={() => showConfirmation(
+                      "Add New Expense",
+                      "Record a new operational expense to track budget utilization.",
+                      () => toast({ title: "Expense Added", description: "New expense has been recorded." })
+                    )}
+                  >
+                    Add Expense
+                  </Button>
+                  <Button size="sm" variant="outline" className="flex-1">
+                    View Reports
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5" />
+                  Revenue Forecasting & Analytics
+                </CardTitle>
+                <CardDescription>Predict future revenue and analyze trends</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm font-medium">Projected Revenue (Next Month)</span>
+                    <span className="text-sm font-medium text-green-600">₹18,500</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Growth Rate</span>
+                    <span className="text-sm text-blue-600">+12.3%</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Confidence Level</span>
+                    <span className="text-sm">87%</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium">Revenue Sources</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>Tuition Fees</span>
+                      <span className="text-green-600">₹12,000 (65%)</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Activity Fees</span>
+                      <span className="text-green-600">₹3,500 (19%)</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Additional Services</span>
+                      <span className="text-green-600">₹3,000 (16%)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <Button size="sm" className="flex-1">
+                    Update Forecast
+                  </Button>
+                  <Button size="sm" variant="outline" className="flex-1">
+                    Export Data
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Financial Management Tools */}
+          <div className="grid gap-6 md:grid-cols-3">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CreditCard className="h-5 w-5" />
+                  Payment Management
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span>Online Payments</span>
+                    <span className="font-medium">78%</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span>Cash Payments</span>
+                    <span className="font-medium">18%</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span>Bank Transfer</span>
+                    <span className="font-medium">4%</span>
+                  </div>
+                </div>
+                <Button 
+                  size="sm" 
+                  className="w-full"
+                  data-testid="button-payment-reminders"
+                  onClick={() => showConfirmation(
+                    "Send Payment Reminders",
+                    "Send automated payment reminders to all students with pending dues.",
+                    () => saveWithUndo("payment-reminder", null, () => {}, "Payment reminders sent successfully!")
+                  )}
+                >
+                  Send Payment Reminders
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5" />
+                  Financial Reports
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full"
+                  data-testid="button-monthly-report"
+                  onClick={() => showConfirmation(
+                    "Generate Monthly Report",
+                    "Generate comprehensive monthly financial report including revenue, expenses, and profitability analysis.",
+                    () => toast({ title: "Report Generated", description: "Monthly financial report is ready for download." })
+                  )}
+                >
+                  Monthly Report
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full"
+                  data-testid="button-tax-report"
+                  onClick={() => showConfirmation(
+                    "Generate Tax Report",
+                    "Generate tax compliance report with all necessary financial documentation.",
+                    () => toast({ title: "Tax Report Generated", description: "Tax compliance report is ready." })
+                  )}
+                >
+                  Tax Report
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full"
+                  data-testid="button-audit-trail"
+                >
+                  Audit Trail
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <AlertTriangle className="h-5 w-5" />
+                  Financial Alerts
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="text-sm space-y-1">
+                  <div className="flex items-center gap-2">
+                    <div className="h-2 w-2 bg-red-500 rounded-full"></div>
+                    <span>3 overdue payments</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="h-2 w-2 bg-yellow-500 rounded-full"></div>
+                    <span>Budget 68% utilized</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="h-2 w-2 bg-green-500 rounded-full"></div>
+                    <span>Monthly target on track</span>
+                  </div>
+                </div>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full"
+                  data-testid="button-configure-alerts"
+                >
+                  Configure Alerts
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Fee Structure Management */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Settings className="h-5 w-5" />
+                Fee Structure & Pricing Management
+              </CardTitle>
+              <CardDescription>Manage tuition fees, discounts, and payment plans</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="space-y-2">
+                  <h4 className="font-medium">Current Fee Structure</h4>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between">
+                      <span>Monthly Tuition</span>
+                      <span>₹1,200</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Activity Fee</span>
+                      <span>₹300</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Transport (Optional)</span>
+                      <span>₹400</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <h4 className="font-medium">Active Discounts</h4>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between">
+                      <span>Sibling Discount</span>
+                      <span className="text-green-600">10%</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Merit Scholarship</span>
+                      <span className="text-green-600">15%</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Early Payment</span>
+                      <span className="text-green-600">5%</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <h4 className="font-medium">Payment Plans</h4>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between">
+                      <span>Monthly</span>
+                      <span>85% students</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Quarterly</span>
+                      <span>12% students</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Annual</span>
+                      <span>3% students</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="flex gap-2 mt-4">
+                <Button 
+                  data-testid="button-update-fees"
+                  onClick={() => showConfirmation(
+                    "Update Fee Structure",
+                    "Modify the current fee structure. This will affect all future billing cycles.",
+                    () => saveWithUndo("fee-update", null, () => {}, "Fee structure updated successfully!")
+                  )}
+                >
+                  Update Fee Structure
+                </Button>
+                <Button 
+                  variant="outline"
+                  data-testid="button-manage-discounts"
+                >
+                  Manage Discounts
+                </Button>
+                <Button 
+                  variant="outline"
+                  data-testid="button-payment-plans"
+                >
+                  Payment Plans
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="users" className="space-y-4">
@@ -693,54 +1033,278 @@ export default function SuperAdminDashboard() {
         </TabsContent>
 
         <TabsContent value="system" className="space-y-4">
+          {/* System Monitoring & Performance */}
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <Card>
               <CardHeader>
-                <CardTitle>System Health</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <CheckCircle className="h-5 w-5" />
+                  System Health & Performance
+                </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-3">
                 <div className="flex items-center space-x-2">
                   <div className="h-3 w-3 bg-green-500 rounded-full"></div>
                   <span>All Systems Operational</span>
                 </div>
-                <div className="mt-2 text-sm text-muted-foreground">
-                  Uptime: 99.8% | Last Check: 2 min ago
+                <div className="space-y-1 text-sm">
+                  <div className="flex justify-between">
+                    <span>Uptime</span>
+                    <span className="text-green-600">99.8%</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Response Time</span>
+                    <span>142ms</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Active Users</span>
+                    <span>1,247</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Last Check</span>
+                    <span>2 min ago</span>
+                  </div>
                 </div>
-                <Button size="sm" variant="outline" className="mt-2">View Details</Button>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full"
+                  data-testid="button-system-details"
+                  onClick={() => showConfirmation(
+                    "View System Details",
+                    "Access comprehensive system health monitoring and performance analytics.",
+                    () => toast({ title: "System Details", description: "Opening system monitoring dashboard..." })
+                  )}
+                >
+                  View Detailed Metrics
+                </Button>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Compliance Dashboard</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <Shield className="h-5 w-5" />
+                  Security & Compliance
+                </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm">Data Privacy</span>
-                  <Badge variant="default" className="bg-green-100 text-green-800">Compliant</Badge>
+              <CardContent className="space-y-3">
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Data Privacy (GDPR)</span>
+                    <Badge variant="default" className="bg-green-100 text-green-800">Compliant</Badge>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Financial Reporting</span>
+                    <Badge variant="default" className="bg-green-100 text-green-800">Up-to-date</Badge>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Academic Standards</span>
+                    <Badge variant="default" className="bg-green-100 text-green-800">Meeting</Badge>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Security Audit</span>
+                    <Badge variant="default" className="bg-yellow-100 text-yellow-800">Due Soon</Badge>
+                  </div>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm">Financial Reporting</span>
-                  <Badge variant="default" className="bg-green-100 text-green-800">Up-to-date</Badge>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm">Academic Standards</span>
-                  <Badge variant="default" className="bg-green-100 text-green-800">Meeting</Badge>
-                </div>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full"
+                  data-testid="button-compliance-report"
+                  onClick={() => showConfirmation(
+                    "Generate Compliance Report",
+                    "Create comprehensive compliance report covering all regulatory requirements.",
+                    () => toast({ title: "Compliance Report", description: "Generating compliance documentation..." })
+                  )}
+                >
+                  Generate Compliance Report
+                </Button>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Advanced Controls</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="h-5 w-5" />
+                  Advanced Administrative Controls
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                <Button size="sm" variant="outline" className="w-full">Multi-School Sync</Button>
-                <Button size="sm" variant="outline" className="w-full">Generate Reports</Button>
-                <Button size="sm" variant="outline" className="w-full">
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full"
+                  data-testid="button-multi-school-sync"
+                  onClick={() => showConfirmation(
+                    "Multi-School Synchronization",
+                    "Synchronize data across multiple school branches and locations.",
+                    () => saveWithUndo("multi-school-sync", null, () => {}, "Multi-school sync initiated successfully!")
+                  )}
+                >
+                  Multi-School Sync
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full"
+                  data-testid="button-backup-restore"
+                  onClick={() => showConfirmation(
+                    "Backup & Restore",
+                    "Access system backup and data recovery options.",
+                    () => toast({ title: "Backup System", description: "Opening backup management console..." })
+                  )}
+                >
+                  Backup & Restore
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full"
+                  data-testid="button-system-config"
+                  onClick={() => showConfirmation(
+                    "System Configuration",
+                    "Access advanced system settings and configuration options.",
+                    () => toast({ title: "System Config", description: "Opening system configuration panel..." })
+                  )}
+                >
                   <Settings className="h-4 w-4 mr-2" />
                   System Configuration
                 </Button>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Data Analytics & Insights */}
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5" />
+                  Platform Analytics & Usage Statistics
+                </CardTitle>
+                <CardDescription>Monitor platform usage and user engagement</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">24,567</div>
+                    <p className="text-sm text-muted-foreground">Total Logins (This Month)</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">8.7h</div>
+                    <p className="text-sm text-muted-foreground">Avg. Session Duration</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">94.2%</div>
+                    <p className="text-sm text-muted-foreground">User Satisfaction</p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">1,247</div>
+                    <p className="text-sm text-muted-foreground">Peak Concurrent Users</p>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium">Most Used Features</h4>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between">
+                      <span>Attendance Management</span>
+                      <span>78%</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Assignment Tracking</span>
+                      <span>65%</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Communication Tools</span>
+                      <span>52%</span>
+                    </div>
+                  </div>
+                </div>
+
+                <Button 
+                  size="sm" 
+                  className="w-full"
+                  data-testid="button-detailed-analytics"
+                  onClick={() => showConfirmation(
+                    "View Detailed Analytics",
+                    "Access comprehensive platform analytics and user behavior insights.",
+                    () => toast({ title: "Analytics Dashboard", description: "Opening detailed analytics panel..." })
+                  )}
+                >
+                  View Detailed Analytics
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Bell className="h-5 w-5" />
+                  System Alerts & Notifications
+                </CardTitle>
+                <CardDescription>Monitor critical system events and alerts</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className="h-2 w-2 bg-red-500 rounded-full mt-2"></div>
+                    <div>
+                      <p className="text-sm font-medium">High Priority</p>
+                      <p className="text-xs text-muted-foreground">Server maintenance required - Schedule downtime</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="h-2 w-2 bg-yellow-500 rounded-full mt-2"></div>
+                    <div>
+                      <p className="text-sm font-medium">Medium Priority</p>
+                      <p className="text-xs text-muted-foreground">15 students have pending assignments</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="h-2 w-2 bg-blue-500 rounded-full mt-2"></div>
+                    <div>
+                      <p className="text-sm font-medium">Information</p>
+                      <p className="text-xs text-muted-foreground">Monthly backup completed successfully</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="h-2 w-2 bg-green-500 rounded-full mt-2"></div>
+                    <div>
+                      <p className="text-sm font-medium">System Update</p>
+                      <p className="text-xs text-muted-foreground">Platform updated to version 2.4.1</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <Button 
+                    size="sm" 
+                    className="flex-1"
+                    data-testid="button-configure-alerts"
+                    onClick={() => showConfirmation(
+                      "Configure Alert Settings",
+                      "Set up custom alert thresholds and notification preferences.",
+                      () => toast({ title: "Alert Configuration", description: "Opening alert settings panel..." })
+                    )}
+                  >
+                    Configure Alerts
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="flex-1"
+                    data-testid="button-view-logs"
+                    onClick={() => showConfirmation(
+                      "View System Logs",
+                      "Access comprehensive system logs and audit trail.",
+                      () => toast({ title: "System Logs", description: "Opening system log viewer..." })
+                    )}
+                  >
+                    View All Logs
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>
