@@ -22,8 +22,23 @@ export default function Home() {
     }
 
     if (user) {
-      // Redirect to multi-dashboard access for hierarchical role management
-      setLocation("/dashboards");
+      // Redirect based on user role to their primary dashboard
+      const userRole = user.role || 'student';
+      switch(userRole) {
+        case 'super_admin':
+          setLocation("/super-admin-dashboard");
+          break;
+        case 'admin':
+          setLocation("/admin-dashboard");
+          break;
+        case 'teacher':
+          setLocation("/teacher-dashboard");
+          break;
+        case 'student':
+        default:
+          setLocation("/student-dashboard");
+          break;
+      }
     }
   }, [user, isLoading, setLocation, toast]);
 
