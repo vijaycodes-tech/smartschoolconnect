@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
-import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle, LogOut, User, XCircle, Search, Filter, Upload, Send, GraduationCap, ShieldCheck } from "lucide-react"
+import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle, LogOut, User, XCircle, Search, Filter, Upload, Send, GraduationCap, ShieldCheck, Star, ThumbsUp } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { teacherAPI, assignmentAPI, attendanceAPI, studentAPI } from "@/lib/api"
 import { useState } from "react"
@@ -295,23 +295,98 @@ export default function TeacherDashboard() {
 
 
 
-          {/* Simplified Class View - Show class info card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Class Management</CardTitle>
-              <CardDescription>
-                Managing {teacherClasses && teacherClasses[0]?.name || 'Mathematics 101'} - Use the main dashboard tabs below for detailed functionality
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-4">
-                <GraduationCap className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-                <p className="text-muted-foreground">
-                  Access assignments and attendance management through the main dashboard tabs below.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+          {/* Teacher Profile & Recognition Section */}
+          <div className="grid gap-4 md:grid-cols-2">
+            {/* Teacher R&R Badges */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Star className="h-5 w-5 text-yellow-500" />
+                  Teacher Recognition & Rewards
+                </CardTitle>
+                <CardDescription>Your achievements and badges earned</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-2">
+                  <div className="flex items-center justify-between p-2 bg-yellow-50 rounded-lg border border-yellow-200">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">⭐</span>
+                      <span className="font-medium text-yellow-800">Star Teacher</span>
+                    </div>
+                    <Badge className="bg-yellow-100 text-yellow-800">Earned</Badge>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-blue-50 rounded-lg border border-blue-200">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">📚</span>
+                      <span className="font-medium text-blue-800">Excellence in Teaching</span>
+                    </div>
+                    <Badge className="bg-blue-100 text-blue-800">Earned</Badge>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-green-50 rounded-lg border border-green-200">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">🎯</span>
+                      <span className="font-medium text-green-800">100% Attendance Week</span>
+                    </div>
+                    <Badge className="bg-green-100 text-green-800">Earned</Badge>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-purple-50 rounded-lg border border-purple-200">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">💡</span>
+                      <span className="font-medium text-purple-800">Innovation Leader</span>
+                    </div>
+                    <Badge variant="outline" className="text-purple-600">In Progress</Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Teacher Feedback Ratings */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ThumbsUp className="h-5 w-5 text-green-500" />
+                  Feedback & Ratings
+                </CardTitle>
+                <CardDescription>Parent and student feedback on your teaching</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="text-center mb-4">
+                  <div className="text-3xl font-bold text-green-600 mb-2">4.8/5.0</div>
+                  <div className="flex justify-center gap-1 mb-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star key={star} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                    ))}
+                  </div>
+                  <p className="text-sm text-muted-foreground">Based on 24 reviews this month</p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-sm">Teaching Quality</span>
+                    <span className="text-sm font-medium">4.9/5</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm">Communication</span>
+                    <span className="text-sm font-medium">4.8/5</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm">Helpfulness</span>
+                    <span className="text-sm font-medium">4.7/5</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm">Class Management</span>
+                    <span className="text-sm font-medium">4.9/5</span>
+                  </div>
+                </div>
+
+                <div className="mt-4 p-3 bg-green-50 rounded-lg">
+                  <p className="text-sm text-green-700">
+                    <strong>Recent Feedback:</strong> "Excellent teacher! My child loves mathematics now." - Parent
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       )}
 
@@ -328,19 +403,104 @@ export default function TeacherDashboard() {
 
       {/* Main Dashboard Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-8">
+        <TabsList className="grid w-full grid-cols-9">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="classes">My Classes</TabsTrigger>
           <TabsTrigger value="assignments">Assignments</TabsTrigger>
           <TabsTrigger value="attendance">Attendance</TabsTrigger>
           <TabsTrigger value="homework">Homework</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="lesson-plans">Lesson Plans</TabsTrigger>
           <TabsTrigger value="parent-messages">Parent Messages</TabsTrigger>
           <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-4">
+          {/* Professional Development & Goals */}
+          <div className="grid gap-4 md:grid-cols-3">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-blue-500" />
+                  Professional Development
+                </CardTitle>
+                <CardDescription>Your teaching growth journey</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm">Classroom Management Course</span>
+                  <Badge className="bg-green-100 text-green-800">Completed</Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm">Digital Teaching Methods</span>
+                  <Badge className="bg-blue-100 text-blue-800">In Progress</Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm">Assessment Strategies</span>
+                  <Badge variant="outline">Upcoming</Badge>
+                </div>
+                <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+                  <p className="text-sm text-blue-700">
+                    <strong>Next Goal:</strong> Complete 2 more courses to earn Master Teacher certification
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-green-500" />
+                  Teaching Impact
+                </CardTitle>
+                <CardDescription>Your influence on student success</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-green-600">92%</div>
+                  <p className="text-sm text-muted-foreground">Student Pass Rate</p>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-blue-600">+15%</div>
+                  <p className="text-sm text-muted-foreground">Improvement This Year</p>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-purple-600">28</div>
+                  <p className="text-sm text-muted-foreground">Students Mentored</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Clock className="h-5 w-5 text-orange-500" />
+                  This Week's Goals
+                </CardTitle>
+                <CardDescription>Track your weekly objectives</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="h-4 w-4 text-green-500" />
+                  <span className="text-sm">Grade all math assignments</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="h-4 w-4 text-green-500" />
+                  <span className="text-sm">Conduct parent meetings</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <XCircle className="h-4 w-4 text-gray-400" />
+                  <span className="text-sm">Plan science experiments</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <XCircle className="h-4 w-4 text-gray-400" />
+                  <span className="text-sm">Update lesson plans</span>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
             {/* Quick Actions (Moved to left) */}
             <Card className="col-span-4">
@@ -1214,6 +1374,167 @@ export default function TeacherDashboard() {
                 <p className="text-blue-700">
                   📱 Messages from parents are automatically linked to student IDs for easy tracking. WhatsApp messages are synchronized with the app for unified communication management.
                 </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Lesson Plans Tab */}
+        <TabsContent value="lesson-plans" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            {/* Create New Lesson Plan */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-blue-500" />
+                  Create Lesson Plan
+                </CardTitle>
+                <CardDescription>Plan and organize your teaching materials</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Subject</Label>
+                  <Select>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select subject" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="mathematics">Mathematics</SelectItem>
+                      <SelectItem value="science">Science</SelectItem>
+                      <SelectItem value="english">English</SelectItem>
+                      <SelectItem value="social-studies">Social Studies</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label>Topic</Label>
+                  <Input placeholder="e.g., Quadratic Equations" />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Duration</Label>
+                  <Select>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select duration" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="45">45 minutes</SelectItem>
+                      <SelectItem value="60">1 hour</SelectItem>
+                      <SelectItem value="90">1.5 hours</SelectItem>
+                      <SelectItem value="120">2 hours</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Learning Objectives</Label>
+                  <Textarea placeholder="What students will learn by the end of this lesson..." />
+                </div>
+
+                <Button className="w-full">
+                  <BookOpen className="h-4 w-4 mr-2" />
+                  Create Lesson Plan
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Recent Lesson Plans */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Lesson Plans</CardTitle>
+                <CardDescription>Your recently created and upcoming lessons</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="border rounded-lg p-3">
+                  <div className="flex justify-between items-start mb-2">
+                    <div>
+                      <h4 className="font-medium">Quadratic Equations</h4>
+                      <p className="text-sm text-muted-foreground">Mathematics • 45 minutes</p>
+                    </div>
+                    <Badge className="bg-green-100 text-green-800">Ready</Badge>
+                  </div>
+                  <p className="text-sm text-gray-600 mb-2">
+                    Solve quadratic equations using factoring and the quadratic formula
+                  </p>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline">Edit</Button>
+                    <Button size="sm" variant="outline">Use Today</Button>
+                  </div>
+                </div>
+
+                <div className="border rounded-lg p-3">
+                  <div className="flex justify-between items-start mb-2">
+                    <div>
+                      <h4 className="font-medium">Photosynthesis Process</h4>
+                      <p className="text-sm text-muted-foreground">Science • 60 minutes</p>
+                    </div>
+                    <Badge variant="outline">Draft</Badge>
+                  </div>
+                  <p className="text-sm text-gray-600 mb-2">
+                    Understanding how plants make food from sunlight
+                  </p>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline">Continue</Button>
+                  </div>
+                </div>
+
+                <div className="border rounded-lg p-3">
+                  <div className="flex justify-between items-start mb-2">
+                    <div>
+                      <h4 className="font-medium">Essay Writing Skills</h4>
+                      <p className="text-sm text-muted-foreground">English • 90 minutes</p>
+                    </div>
+                    <Badge className="bg-blue-100 text-blue-800">Used</Badge>
+                  </div>
+                  <p className="text-sm text-gray-600 mb-2">
+                    Structure and organization of persuasive essays
+                  </p>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline">Reuse</Button>
+                    <Button size="sm" variant="outline">Archive</Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Lesson Plan Templates */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Lesson Plan Templates</CardTitle>
+              <CardDescription>Quick start templates for different subjects and activities</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+                <div className="border rounded-lg p-3 hover:bg-gray-50 cursor-pointer">
+                  <div className="text-center">
+                    <BookOpen className="h-8 w-8 mx-auto text-blue-500 mb-2" />
+                    <h4 className="font-medium">Math Problem Solving</h4>
+                    <p className="text-xs text-muted-foreground mt-1">Step-by-step approach</p>
+                  </div>
+                </div>
+                <div className="border rounded-lg p-3 hover:bg-gray-50 cursor-pointer">
+                  <div className="text-center">
+                    <BookOpen className="h-8 w-8 mx-auto text-green-500 mb-2" />
+                    <h4 className="font-medium">Science Experiment</h4>
+                    <p className="text-xs text-muted-foreground mt-1">Hands-on learning</p>
+                  </div>
+                </div>
+                <div className="border rounded-lg p-3 hover:bg-gray-50 cursor-pointer">
+                  <div className="text-center">
+                    <BookOpen className="h-8 w-8 mx-auto text-purple-500 mb-2" />
+                    <h4 className="font-medium">Reading Comprehension</h4>
+                    <p className="text-xs text-muted-foreground mt-1">Text analysis skills</p>
+                  </div>
+                </div>
+                <div className="border rounded-lg p-3 hover:bg-gray-50 cursor-pointer">
+                  <div className="text-center">
+                    <BookOpen className="h-8 w-8 mx-auto text-orange-500 mb-2" />
+                    <h4 className="font-medium">Group Discussion</h4>
+                    <p className="text-xs text-muted-foreground mt-1">Interactive learning</p>
+                  </div>
+                </div>
               </div>
             </CardContent>
           </Card>
