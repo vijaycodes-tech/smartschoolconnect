@@ -9,7 +9,10 @@ import {
   MessageSquare, 
   GraduationCap,
   Search,
-  Filter
+  Filter,
+  Quote,
+  Heart,
+  Star
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,6 +29,67 @@ export default function TeacherDashboard() {
   const [markAttendanceDialog, setMarkAttendanceDialog] = useState(false);
   const [createAssignmentDialog, setCreateAssignmentDialog] = useState(false);
   const [communicationDialog, setCommunicationDialog] = useState(false);
+  const [currentQuoteIndex, setCurrentQuoteIndex] = useState(0);
+  const [isAnimating, setIsAnimating] = useState(false);
+
+  // Daily motivational quotes for teachers
+  const motivationalQuotes = [
+    {
+      text: "Teaching is the profession that teaches all the other professions.",
+      author: "Unknown",
+      icon: GraduationCap,
+      color: "bg-blue-50 border-blue-200 text-blue-800"
+    },
+    {
+      text: "The art of teaching is the art of assisting discovery.",
+      author: "Mark Van Doren",
+      icon: Star,
+      color: "bg-purple-50 border-purple-200 text-purple-800"
+    },
+    {
+      text: "Education is the most powerful weapon which you can use to change the world.",
+      author: "Nelson Mandela",
+      icon: Heart,
+      color: "bg-green-50 border-green-200 text-green-800"
+    },
+    {
+      text: "A teacher affects eternity; they can never tell where their influence stops.",
+      author: "Henry Adams",
+      icon: Users,
+      color: "bg-orange-50 border-orange-200 text-orange-800"
+    },
+    {
+      text: "The best teachers are those who show you where to look, but don't tell you what to see.",
+      author: "Alexandra K. Trenfor",
+      icon: Quote,
+      color: "bg-pink-50 border-pink-200 text-pink-800"
+    },
+    {
+      text: "In learning you will teach, and in teaching you will learn.",
+      author: "Phil Collins",
+      icon: TrendingUp,
+      color: "bg-indigo-50 border-indigo-200 text-indigo-800"
+    }
+  ];
+
+  // Get today's quote based on the day
+  const getTodaysQuote = () => {
+    const today = new Date().getDate();
+    return motivationalQuotes[today % motivationalQuotes.length];
+  };
+
+  // Auto-rotate quotes every 15 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setIsAnimating(true);
+      setTimeout(() => {
+        setCurrentQuoteIndex((prev) => (prev + 1) % motivationalQuotes.length);
+        setIsAnimating(false);
+      }, 300);
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, [motivationalQuotes.length]);
 
   // Fetch teacher data
   const { data: teacher } = useQuery({
