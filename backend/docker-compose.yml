@@ -158,6 +158,24 @@ services:
     networks:
       - smartschool-network
 
+  # Admin Service
+  admin-service:
+    build:
+      context: ./microservices/admin-service
+      dockerfile: Dockerfile
+    container_name: admin-service
+    ports:
+      - "8087:8087"
+    depends_on:
+      - postgres
+      - eureka-server
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_admin_db
+      - EUREKA_URL=http://eureka-server:8761/eureka/
+      - SPRING_PROFILES_ACTIVE=docker
+    networks:
+      - smartschool-network
+
   # Redis for caching
   redis:
     image: redis:7-alpine

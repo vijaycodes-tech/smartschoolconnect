@@ -19,12 +19,14 @@ CREATE DATABASE IF NOT EXISTS ssc_teacher_db;
 CREATE DATABASE IF NOT EXISTS ssc_attendance_db;
 CREATE DATABASE IF NOT EXISTS ssc_assignment_db;
 CREATE DATABASE IF NOT EXISTS ssc_notification_db;
+CREATE DATABASE IF NOT EXISTS ssc_admin_db;
 GRANT ALL PRIVILEGES ON DATABASE ssc_user_db TO postgres;
 GRANT ALL PRIVILEGES ON DATABASE ssc_student_db TO postgres;
 GRANT ALL PRIVILEGES ON DATABASE ssc_teacher_db TO postgres;
 GRANT ALL PRIVILEGES ON DATABASE ssc_attendance_db TO postgres;
 GRANT ALL PRIVILEGES ON DATABASE ssc_assignment_db TO postgres;
 GRANT ALL PRIVILEGES ON DATABASE ssc_notification_db TO postgres;
+GRANT ALL PRIVILEGES ON DATABASE ssc_admin_db TO postgres;
 EOF
 
 echo "✅ PostgreSQL databases created successfully!"
@@ -32,7 +34,7 @@ echo "✅ PostgreSQL databases created successfully!"
 # Build all microservices
 echo "🔨 Building microservices..."
 
-services=("eureka-server" "api-gateway" "microservices/user-service" "microservices/teacher-service" "microservices/student-service" "microservices/attendance-service" "microservices/assignment-service" "microservices/notification-service")
+services=("eureka-server" "api-gateway" "microservices/user-service" "microservices/teacher-service" "microservices/student-service" "microservices/attendance-service" "microservices/assignment-service" "microservices/notification-service" "microservices/admin-service")
 
 for service in "${services[@]}"; do
     echo "Building $service..."
@@ -52,5 +54,6 @@ echo "   - Student Service: http://localhost:8086"
 echo "   - Attendance Service: http://localhost:8083"
 echo "   - Assignment Service: http://localhost:8084"
 echo "   - Notification Service: http://localhost:8085"
+echo "   - Admin Service: http://localhost:8087"
 echo ""
 echo "🚀 SmartSchool Connect is ready to run!"

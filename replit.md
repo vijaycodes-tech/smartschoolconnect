@@ -88,6 +88,7 @@ Code Style: Lombok for cleaner Java code, application.properties configuration f
   - ✅ Attendance Service (Port 8083) - Basic service structure ready
   - ✅ Assignment Service (Port 8084) - Basic service structure ready
   - ✅ Notification Service (Port 8085) - Basic service structure ready
+  - ✅ Admin Service (Port 8087) - Complete admin dashboard with system monitoring
   - ✅ Eureka Server (Port 8761) - Service discovery fully configured
   - ✅ API Gateway (Port 8080) - Complete routing and load balancing
 

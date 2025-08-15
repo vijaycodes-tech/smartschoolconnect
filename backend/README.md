@@ -17,6 +17,7 @@ This backend implements a comprehensive microservices architecture using Java 17
 - **Attendance Service** (Port 8083) - Attendance tracking and reporting
 - **Assignment Service** (Port 8084) - Assignment creation and submission
 - **Notification Service** (Port 8085) - Multi-channel communications
+- **Admin Service** (Port 8087) - Administrative dashboard and management
 
 ## Key Features
 - **Lombok Integration** - Clean, boilerplate-free Java code
@@ -77,6 +78,7 @@ This backend implements a comprehensive microservices architecture using Java 17
 - **Attendance Service**: http://localhost:8083/api/attendance
 - **Assignment Service**: http://localhost:8084/api/assignments
 - **Notification Service**: http://localhost:8085/api/notifications
+- **Admin Service**: http://localhost:8087/api/admin
 
 ### API Gateway Routes
 All microservices are accessible through the API Gateway at http://localhost:8080:
@@ -86,6 +88,7 @@ All microservices are accessible through the API Gateway at http://localhost:808
 - Attendance operations: `http://localhost:8080/api/attendance/**`
 - Assignment operations: `http://localhost:8080/api/assignments/**`
 - Notification operations: `http://localhost:8080/api/notifications/**`
+- Admin operations: `http://localhost:8080/api/admin/**`
 
 ## Database Configuration
 
@@ -96,6 +99,7 @@ Each microservice has its own PostgreSQL database:
 - `ssc_attendance_db` - Attendance Service
 - `ssc_assignment_db` - Assignment Service
 - `ssc_notification_db` - Notification Service
+- `ssc_admin_db` - Admin Service
 
 ## Development
 
