@@ -136,11 +136,8 @@ export default function TeacherDashboard() {
               <div className="flex items-center gap-2 mt-1">
                 <StatusIcon className={`h-4 w-4 ${statusColor}`} />
                 <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs">
-                  {isPresentToday ? "🟢 Active" : "🔴 Inactive"}
+                  {isPresentToday ? "Active" : "Inactive"}
                 </Badge>
-                <p className="text-muted-foreground text-sm ml-2">
-                  {isPresentToday ? "All teaching tools and schedule active" : "Schedule disabled - read-only mode"}
-                </p>
               </div>
             </div>
           </div>

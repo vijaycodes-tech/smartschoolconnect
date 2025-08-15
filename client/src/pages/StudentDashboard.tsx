@@ -120,11 +120,8 @@ export default function StudentDashboard() {
             <div className="flex items-center gap-2 mt-1">
               <StatusIcon className={`h-4 w-4 ${statusColor}`} />
               <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs">
-                {isPresentToday ? "🟢 Present" : "🔴 Absent"}
+                {isPresentToday ? "Present" : "Absent"}
               </Badge>
-              <p className="text-muted-foreground text-sm ml-2">
-                {isPresentToday ? "All systems active - assignments and schedule available" : "Absent today - schedule unavailable"}
-              </p>
             </div>
           </div>
         </div>

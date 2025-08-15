@@ -112,23 +112,12 @@ export default function SuperAdminDashboard() {
               <div className="flex items-center gap-2 mt-1">
                 <StatusIcon className={`h-4 w-4 ${statusColor}`} />
                 <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs">
-                  {isPresentToday ? "🟢 Active" : "🔴 Inactive"}
+                  {isPresentToday ? "Active" : "Inactive"}
                 </Badge>
-                <Badge variant="default" className="bg-purple-100 text-purple-800 text-xs ml-2">
-                  <Shield className="h-3 w-3 mr-1" />
-                  Highest Privileges
-                </Badge>
-                <p className="text-muted-foreground text-sm ml-2">
-                  {isPresentToday ? "Complete system oversight and management across all levels" : "Emergency read-only mode - critical functions disabled"}
-                </p>
               </div>
             </div>
           </div>
         <div className="flex items-center space-x-2">
-          <Badge variant="default" className="bg-purple-100 text-purple-800">
-            <Shield className="h-3 w-3 mr-1" />
-            Super Admin
-          </Badge>
           <Button variant="outline" size="sm">
             <Settings className="h-4 w-4 mr-2" />
             Settings

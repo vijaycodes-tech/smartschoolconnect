@@ -147,11 +147,8 @@ export default function AdminDashboard() {
               <div className="flex items-center gap-2 mt-1">
                 <StatusIcon className={`h-4 w-4 ${statusColor}`} />
                 <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs">
-                  {isPresentToday ? "🟢 Active" : "🔴 Inactive"}
+                  {isPresentToday ? "Active" : "Inactive"}
                 </Badge>
-                <p className="text-muted-foreground text-sm ml-2">
-                  {isPresentToday ? "Full administrative control active" : "Read-only mode - limited functionality"}
-                </p>
               </div>
             </div>
           </div>
