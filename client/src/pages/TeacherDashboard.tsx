@@ -671,22 +671,16 @@ export default function TeacherDashboard() {
               </div>
 
               {attendanceMode === 'daily' ? (
-                /* Daily Attendance - Class Selection and Date Only */
+                /* Daily Attendance - Single Class Only */
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label>Select Class</Label>
-                    <Select value={selectedClass} onValueChange={setSelectedClass}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Choose class" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {teacherClasses?.map((cls: any) => (
-                          <SelectItem key={cls.id} value={cls.id.toString()}>
-                            {cls.name} ({cls.studentsCount} students)
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label>Class</Label>
+                    <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                      <div className="font-medium">{teacherClasses[0]?.name}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {teacherClasses[0]?.studentsCount || 25} students
+                      </div>
+                    </div>
                   </div>
                   <div className="space-y-2">
                     <Label>Date</Label>
@@ -742,28 +736,24 @@ export default function TeacherDashboard() {
                 </div>
               )}
 
-              {/* Class Status Dashboard */}
+              {/* Single Class Status Dashboard */}
               {attendanceMode === 'daily' ? (
-                /* Daily Mode - Show class attendance status without periods */
-                <div className="grid gap-4 md:grid-cols-3">
-                  {teacherClasses?.map((cls: any) => (
-                    <Card key={cls.id} className="p-3 border-blue-200 bg-blue-50">
-                      <div className="text-center">
-                        <h5 className="font-medium text-sm">{cls.name}</h5>
-                        <p className="text-xs text-muted-foreground mb-2">Daily Attendance</p>
-                        <div className="flex justify-center items-center gap-2">
-                          <Badge variant="secondary">Pending</Badge>
-                          <Button 
-                            size="sm"
-                            onClick={() => setSelectedClass(cls.id.toString())}
-                          >
-                            Mark Now
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                  )) || []}
-                </div>
+                /* Daily Mode - Single class only */
+                <Card className="p-4 border-blue-200 bg-blue-50">
+                  <div className="text-center">
+                    <h5 className="font-medium">{teacherClasses[0]?.name}</h5>
+                    <p className="text-xs text-muted-foreground mb-3">Daily Attendance</p>
+                    <div className="flex justify-center items-center gap-3">
+                      <Badge variant="secondary">Pending</Badge>
+                      <Button 
+                        onClick={() => setMarkAttendanceDialog(true)}
+                        disabled={!selectedDate}
+                      >
+                        Mark Now
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
               ) : (
                 /* Per-Class Mode - Show period-based tracking */
                 <div className="grid gap-4 md:grid-cols-3">
