@@ -3,8 +3,10 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, LineChart, Line, ResponsiveContainer } from 'recharts'
-import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut, CreditCard, UserPlus, DollarSign, Shield, User, XCircle, Search, Filter, ShieldCheck } from "lucide-react"
+import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut, CreditCard, UserPlus, DollarSign, Shield, User, XCircle, Search, Filter, ShieldCheck, SlidersHorizontal, X } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { dashboardAPI, userAPI, adminAPI, studentAPI, teacherAPI, attendanceAPI, assignmentAPI, notificationAPI } from "@/lib/api"
 import { useState, useEffect } from "react"
@@ -43,6 +45,17 @@ export default function SuperAdminDashboard() {
   const [selectedTab, setSelectedTab] = useState("overview")
   const [searchQuery, setSearchQuery] = useState("")
   const [location, setLocation] = useLocation()
+  
+  // Search and filter states
+  const [searchFilters, setSearchFilters] = useState({
+    userType: "all", // all, student, teacher, admin
+    attendanceStatus: "all", // all, present, absent
+    assignmentStatus: "all", // all, completed, pending, overdue
+    paymentStatus: "all", // all, paid, pending, overdue
+    dateRange: "all", // all, today, week, month
+    systemStatus: "all" // all, active, inactive, suspended
+  })
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
   
   // Confirmation dialog state
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -92,6 +105,50 @@ export default function SuperAdminDashboard() {
       message: successMessage,
       onUndo: undoAction
     })
+  }
+
+  // Search and filter functions
+  const handleSearch = () => {
+    // Trigger search with current query and filters
+    queryClient.invalidateQueries({ queryKey: ['/api/students'] })
+    queryClient.invalidateQueries({ queryKey: ['/api/teachers'] })
+    queryClient.invalidateQueries({ queryKey: ['/api/users'] })
+    
+    toast({
+      title: "Search Applied",
+      description: `Filtering results for: "${searchQuery}"`,
+    })
+  }
+
+  const clearAllFilters = () => {
+    setSearchQuery("")
+    setSearchFilters({
+      userType: "all",
+      attendanceStatus: "all",
+      assignmentStatus: "all",
+      paymentStatus: "all",
+      dateRange: "all",
+      systemStatus: "all"
+    })
+    setShowAdvancedFilters(false)
+    
+    // Refresh data
+    queryClient.invalidateQueries({ queryKey: ['/api/students'] })
+    queryClient.invalidateQueries({ queryKey: ['/api/teachers'] })
+    queryClient.invalidateQueries({ queryKey: ['/api/users'] })
+    
+    toast({
+      title: "Filters Cleared",
+      description: "All search filters have been reset.",
+    })
+  }
+
+  const updateFilter = (key: string, value: string) => {
+    setSearchFilters(prev => ({ ...prev, [key]: value }))
+  }
+
+  const getActiveFiltersCount = () => {
+    return Object.values(searchFilters).filter(value => value !== "all").length
   }
   
   // Mock super admin status (in production, this would be fetched from API)
@@ -187,6 +244,207 @@ export default function SuperAdminDashboard() {
             Logout
           </Button>
           </div>
+        </div>
+
+        {/* Search and Filter Section */}
+        <div className="bg-white rounded-lg p-4 shadow-sm border space-y-4">
+          {/* Main Search Bar */}
+          <div className="flex items-center gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                data-testid="search-input"
+                placeholder="Search by User ID, Name, Email, Assignment, Attendance Record, or System Log..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 pr-4"
+                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+              />
+            </div>
+            <Button 
+              data-testid="button-search"
+              onClick={handleSearch}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              <Search className="h-4 w-4 mr-2" />
+              Search All
+            </Button>
+            
+            <Popover open={showAdvancedFilters} onOpenChange={setShowAdvancedFilters}>
+              <PopoverTrigger asChild>
+                <Button 
+                  data-testid="button-advanced-filter"
+                  variant="outline"
+                  className="relative"
+                >
+                  <SlidersHorizontal className="h-4 w-4 mr-2" />
+                  Advanced Filter
+                  {getActiveFiltersCount() > 0 && (
+                    <Badge 
+                      variant="destructive" 
+                      className="absolute -top-2 -right-2 h-5 w-5 text-xs p-0 flex items-center justify-center"
+                    >
+                      {getActiveFiltersCount()}
+                    </Badge>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80" align="end">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-medium">Advanced Filters</h4>
+                    <Button
+                      data-testid="button-clear-filters"
+                      variant="outline" 
+                      size="sm"
+                      onClick={clearAllFilters}
+                    >
+                      <X className="h-4 w-4 mr-1" />
+                      Clear All
+                    </Button>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 gap-3">
+                    {/* User Type Filter */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">User Type</label>
+                      <Select value={searchFilters.userType} onValueChange={(value) => updateFilter('userType', value)}>
+                        <SelectTrigger data-testid="select-user-type">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Users</SelectItem>
+                          <SelectItem value="student">Students</SelectItem>
+                          <SelectItem value="teacher">Teachers</SelectItem>
+                          <SelectItem value="admin">Administrators</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Attendance Status Filter */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Attendance Status</label>
+                      <Select value={searchFilters.attendanceStatus} onValueChange={(value) => updateFilter('attendanceStatus', value)}>
+                        <SelectTrigger data-testid="select-attendance-status">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Statuses</SelectItem>
+                          <SelectItem value="present">Present Today</SelectItem>
+                          <SelectItem value="absent">Absent Today</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Assignment Status Filter */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Assignment Status</label>
+                      <Select value={searchFilters.assignmentStatus} onValueChange={(value) => updateFilter('assignmentStatus', value)}>
+                        <SelectTrigger data-testid="select-assignment-status">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Assignments</SelectItem>
+                          <SelectItem value="completed">Completed</SelectItem>
+                          <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="overdue">Overdue</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Payment Status Filter */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Payment Status</label>
+                      <Select value={searchFilters.paymentStatus} onValueChange={(value) => updateFilter('paymentStatus', value)}>
+                        <SelectTrigger data-testid="select-payment-status">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Payments</SelectItem>
+                          <SelectItem value="paid">Paid</SelectItem>
+                          <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="overdue">Overdue</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Date Range Filter */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Date Range</label>
+                      <Select value={searchFilters.dateRange} onValueChange={(value) => updateFilter('dateRange', value)}>
+                        <SelectTrigger data-testid="select-date-range">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Time</SelectItem>
+                          <SelectItem value="today">Today</SelectItem>
+                          <SelectItem value="week">This Week</SelectItem>
+                          <SelectItem value="month">This Month</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* System Status Filter */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">System Status</label>
+                      <Select value={searchFilters.systemStatus} onValueChange={(value) => updateFilter('systemStatus', value)}>
+                        <SelectTrigger data-testid="select-system-status">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Statuses</SelectItem>
+                          <SelectItem value="active">Active</SelectItem>
+                          <SelectItem value="inactive">Inactive</SelectItem>
+                          <SelectItem value="suspended">Suspended</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2 pt-2">
+                    <Button 
+                      data-testid="button-apply-filters"
+                      onClick={() => {
+                        handleSearch()
+                        setShowAdvancedFilters(false)
+                      }}
+                      className="flex-1"
+                    >
+                      Apply Filters
+                    </Button>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          {/* Active Filters Display */}
+          {getActiveFiltersCount() > 0 && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm text-gray-600">Active filters:</span>
+              {Object.entries(searchFilters).map(([key, value]) => {
+                if (value === "all") return null
+                return (
+                  <Badge 
+                    key={key} 
+                    variant="secondary" 
+                    className="text-xs"
+                    data-testid={`filter-badge-${key}`}
+                  >
+                    {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}: {value}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-4 w-4 p-0 ml-1 hover:bg-transparent"
+                      onClick={() => updateFilter(key, "all")}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </Badge>
+                )
+              })}
+            </div>
+          )}
         </div>
 
       </div>
