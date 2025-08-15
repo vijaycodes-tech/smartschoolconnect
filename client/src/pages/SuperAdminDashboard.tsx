@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, LineChart, Line, ResponsiveContainer } from 'recharts'
-import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut, CreditCard, UserPlus, DollarSign, Shield, User, XCircle, Search, Filter, ShieldCheck, SlidersHorizontal, X } from "lucide-react"
+import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut, CreditCard, UserPlus, DollarSign, Shield, User, XCircle, Search, Filter, ShieldCheck, SlidersHorizontal, X, Car, Tag } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { dashboardAPI, userAPI, adminAPI, studentAPI, teacherAPI, attendanceAPI, assignmentAPI, notificationAPI } from "@/lib/api"
 import { useState, useEffect } from "react"
@@ -511,6 +511,7 @@ export default function SuperAdminDashboard() {
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="payments">Financial Management</TabsTrigger>
+          <TabsTrigger value="fee-management">Fee Structure & Pricing</TabsTrigger>
           <TabsTrigger value="users">Multi-Level Administration</TabsTrigger>
           <TabsTrigger value="system">System & Compliance</TabsTrigger>
           <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
@@ -592,14 +593,29 @@ export default function SuperAdminDashboard() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="cursor-pointer hover:shadow-md transition-shadow">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Overdue Amount</CardTitle>
                 <AlertTriangle className="h-4 w-4 text-red-500" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-red-600">₹{paymentStats?.overdueAmount?.toLocaleString() || '2,300'}</div>
-                <p className="text-xs text-muted-foreground">Requires immediate attention</p>
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">3 students with overdue payments</p>
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="w-full mt-2"
+                    data-testid="button-view-overdue-details"
+                    onClick={() => showConfirmation(
+                      "View Overdue Payment Details",
+                      "Access detailed information about overdue payments, student contact details, and automated follow-up history.",
+                      () => toast({ title: "Overdue Details", description: "Opening detailed overdue payment tracking..." })
+                    )}
+                  >
+                    View Overdue Details
+                  </Button>
+                </div>
               </CardContent>
             </Card>
 
@@ -732,41 +748,61 @@ export default function SuperAdminDashboard() {
             </Card>
           </div>
 
-          {/* Financial Management Tools */}
+          {/* Overdue Payment Management & Automated Communication */}
           <div className="grid gap-6 md:grid-cols-3">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <CreditCard className="h-5 w-5" />
-                  Payment Management
+                  <AlertTriangle className="h-5 w-5" />
+                  Overdue Payment Tracking
                 </CardTitle>
+                <CardDescription>Detailed overdue analysis and automated follow-ups</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span>Online Payments</span>
-                    <span className="font-medium">78%</span>
+                    <span>1-7 days overdue</span>
+                    <span className="font-medium text-yellow-600">₹1,200 (2 students)</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span>Cash Payments</span>
-                    <span className="font-medium">18%</span>
+                    <span>8-15 days overdue</span>
+                    <span className="font-medium text-orange-600">₹800 (1 student)</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span>Bank Transfer</span>
-                    <span className="font-medium">4%</span>
+                    <span>15+ days overdue</span>
+                    <span className="font-medium text-red-600">₹300 (1 student)</span>
                   </div>
                 </div>
+                
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium">Auto-Follow Up Status</h4>
+                  <div className="space-y-1 text-xs">
+                    <div className="flex items-center gap-2">
+                      <div className="h-2 w-2 bg-green-500 rounded-full"></div>
+                      <span>WhatsApp reminders sent: 3</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="h-2 w-2 bg-blue-500 rounded-full"></div>
+                      <span>IVR calls completed: 2</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="h-2 w-2 bg-yellow-500 rounded-full"></div>
+                      <span>Email notifications: 5</span>
+                    </div>
+                  </div>
+                </div>
+                
                 <Button 
                   size="sm" 
                   className="w-full"
-                  data-testid="button-payment-reminders"
+                  data-testid="button-view-overdue-list"
                   onClick={() => showConfirmation(
-                    "Send Payment Reminders",
-                    "Send automated payment reminders to all students with pending dues.",
-                    () => saveWithUndo("payment-reminder", null, () => {}, "Payment reminders sent successfully!")
+                    "View Detailed Overdue List",
+                    "Access complete list of overdue payments with student contact information and follow-up history.",
+                    () => toast({ title: "Overdue List", description: "Opening detailed overdue payment list..." })
                   )}
                 >
-                  Send Payment Reminders
+                  View Detailed List
                 </Button>
               </CardContent>
             </Card>
@@ -774,8 +810,78 @@ export default function SuperAdminDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5" />
+                  Automated Communication
+                </CardTitle>
+                <CardDescription>WhatsApp & IVR follow-up system</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium">Communication Preferences</h4>
+                  <div className="space-y-1 text-xs">
+                    <div className="flex justify-between">
+                      <span>WhatsApp Enabled</span>
+                      <span className="text-green-600">85% parents</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>IVR Call Enabled</span>
+                      <span className="text-blue-600">92% parents</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Email Notifications</span>
+                      <span className="text-purple-600">78% parents</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Button 
+                    size="sm" 
+                    className="w-full"
+                    data-testid="button-send-whatsapp-reminders"
+                    onClick={() => showConfirmation(
+                      "Send WhatsApp Reminders",
+                      "Send automated WhatsApp payment reminders to all parents with overdue payments.",
+                      () => saveWithUndo("whatsapp-reminder", null, () => {}, "WhatsApp reminders sent successfully!")
+                    )}
+                  >
+                    Send WhatsApp Reminders
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="w-full"
+                    data-testid="button-schedule-ivr-calls"
+                    onClick={() => showConfirmation(
+                      "Schedule IVR Calls",
+                      "Schedule automated IVR calls for overdue payment follow-ups.",
+                      () => saveWithUndo("ivr-schedule", null, () => {}, "IVR calls scheduled successfully!")
+                    )}
+                  >
+                    Schedule IVR Calls
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="w-full"
+                    data-testid="button-communication-settings"
+                    onClick={() => showConfirmation(
+                      "Communication Settings",
+                      "Configure automated communication preferences and templates.",
+                      () => toast({ title: "Settings", description: "Opening communication configuration..." })
+                    )}
+                  >
+                    Configure Settings
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
                   <BookOpen className="h-5 w-5" />
-                  Financial Reports
+                  Financial Reports & Analytics
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -796,22 +902,160 @@ export default function SuperAdminDashboard() {
                   size="sm" 
                   variant="outline" 
                   className="w-full"
-                  data-testid="button-tax-report"
+                  data-testid="button-overdue-report"
                   onClick={() => showConfirmation(
-                    "Generate Tax Report",
-                    "Generate tax compliance report with all necessary financial documentation.",
-                    () => toast({ title: "Tax Report Generated", description: "Tax compliance report is ready." })
+                    "Generate Overdue Report",
+                    "Create detailed report of all overdue payments with student contact information and follow-up history.",
+                    () => toast({ title: "Overdue Report", description: "Generating overdue payment report..." })
                   )}
                 >
-                  Tax Report
+                  Overdue Payment Report
                 </Button>
                 <Button 
                   size="sm" 
                   variant="outline" 
                   className="w-full"
-                  data-testid="button-audit-trail"
+                  data-testid="button-communication-log"
+                  onClick={() => showConfirmation(
+                    "View Communication Log",
+                    "Access complete log of all WhatsApp messages, IVR calls, and email notifications sent to parents.",
+                    () => toast({ title: "Communication Log", description: "Opening communication history..." })
+                  )}
                 >
-                  Audit Trail
+                  Communication Log
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+
+
+        </TabsContent>
+
+        <TabsContent value="fee-management" className="space-y-4">
+          {/* Fee Structure Overview */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Monthly Tuition Fee</CardTitle>
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">₹1,200</div>
+                <p className="text-xs text-muted-foreground">Base monthly fee</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Activity Fee</CardTitle>
+                <BookOpen className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">₹300</div>
+                <p className="text-xs text-muted-foreground">Monthly activity fee</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Transport Fee</CardTitle>
+                <Car className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">₹400</div>
+                <p className="text-xs text-muted-foreground">Monthly transport (optional)</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Active Discounts</CardTitle>
+                <Tag className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">3</div>
+                <p className="text-xs text-muted-foreground">Discount schemes active</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Detailed Fee Structure Management */}
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="h-5 w-5" />
+                  Fee Structure Configuration
+                </CardTitle>
+                <CardDescription>Manage base fees and additional charges</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-medium">Core Academic Fees</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center p-2 border rounded">
+                        <span className="text-sm">Monthly Tuition Fee</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">₹1,200</span>
+                          <Button size="sm" variant="outline">Edit</Button>
+                        </div>
+                      </div>
+                      <div className="flex justify-between items-center p-2 border rounded">
+                        <span className="text-sm">Annual Registration Fee</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">₹500</span>
+                          <Button size="sm" variant="outline">Edit</Button>
+                        </div>
+                      </div>
+                      <div className="flex justify-between items-center p-2 border rounded">
+                        <span className="text-sm">Exam Fee (per semester)</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">₹200</span>
+                          <Button size="sm" variant="outline">Edit</Button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-medium">Additional Services</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center p-2 border rounded">
+                        <span className="text-sm">Activity Fee</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">₹300</span>
+                          <Button size="sm" variant="outline">Edit</Button>
+                        </div>
+                      </div>
+                      <div className="flex justify-between items-center p-2 border rounded">
+                        <span className="text-sm">Transport Fee</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">₹400</span>
+                          <Button size="sm" variant="outline">Edit</Button>
+                        </div>
+                      </div>
+                      <div className="flex justify-between items-center p-2 border rounded">
+                        <span className="text-sm">Lunch Fee</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">₹250</span>
+                          <Button size="sm" variant="outline">Edit</Button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <Button 
+                  className="w-full"
+                  data-testid="button-add-new-fee"
+                  onClick={() => showConfirmation(
+                    "Add New Fee Category",
+                    "Create a new fee category with custom pricing and rules.",
+                    () => toast({ title: "Fee Category", description: "Opening fee creation form..." })
+                  )}
+                >
+                  Add New Fee Category
                 </Button>
               </CardContent>
             </Card>
@@ -819,125 +1063,250 @@ export default function SuperAdminDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5" />
-                  Financial Alerts
+                  <Tag className="h-5 w-5" />
+                  Discount & Scholarship Management
                 </CardTitle>
+                <CardDescription>Configure discounts and scholarship programs</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="text-sm space-y-1">
-                  <div className="flex items-center gap-2">
-                    <div className="h-2 w-2 bg-red-500 rounded-full"></div>
-                    <span>3 overdue payments</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-2 w-2 bg-yellow-500 rounded-full"></div>
-                    <span>Budget 68% utilized</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-2 w-2 bg-green-500 rounded-full"></div>
-                    <span>Monthly target on track</span>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-medium">Active Discount Programs</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center p-2 border rounded bg-green-50">
+                        <div>
+                          <div className="text-sm font-medium">Sibling Discount</div>
+                          <div className="text-xs text-muted-foreground">10% off on 2nd child, 15% off on 3rd+ child</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="default" className="bg-green-100 text-green-800">Active</Badge>
+                          <Button size="sm" variant="outline">Edit</Button>
+                        </div>
+                      </div>
+                      
+                      <div className="flex justify-between items-center p-2 border rounded bg-blue-50">
+                        <div>
+                          <div className="text-sm font-medium">Merit Scholarship</div>
+                          <div className="text-xs text-muted-foreground">15% off for students with 90%+ marks</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="default" className="bg-blue-100 text-blue-800">Active</Badge>
+                          <Button size="sm" variant="outline">Edit</Button>
+                        </div>
+                      </div>
+                      
+                      <div className="flex justify-between items-center p-2 border rounded bg-yellow-50">
+                        <div>
+                          <div className="text-sm font-medium">Early Payment Discount</div>
+                          <div className="text-xs text-muted-foreground">5% off for payments made before 5th of month</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="default" className="bg-yellow-100 text-yellow-800">Active</Badge>
+                          <Button size="sm" variant="outline">Edit</Button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <Button 
-                  size="sm" 
-                  variant="outline" 
-                  className="w-full"
-                  data-testid="button-configure-alerts"
-                >
-                  Configure Alerts
-                </Button>
+                
+                <div className="flex gap-2">
+                  <Button 
+                    className="flex-1"
+                    data-testid="button-add-discount"
+                    onClick={() => showConfirmation(
+                      "Create New Discount",
+                      "Set up a new discount program with eligibility criteria and percentage rules.",
+                      () => toast({ title: "New Discount", description: "Opening discount creation form..." })
+                    )}
+                  >
+                    Add New Discount
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="flex-1"
+                    data-testid="button-scholarship-program"
+                    onClick={() => showConfirmation(
+                      "Scholarship Program",
+                      "Configure scholarship programs with merit-based or need-based criteria.",
+                      () => toast({ title: "Scholarship Program", description: "Opening scholarship configuration..." })
+                    )}
+                  >
+                    Scholarship Program
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* Fee Structure Management */}
+          {/* Payment Plans & Methods */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Settings className="h-5 w-5" />
-                Fee Structure & Pricing Management
+                <CreditCard className="h-5 w-5" />
+                Payment Plans & Methods Configuration
               </CardTitle>
-              <CardDescription>Manage tuition fees, discounts, and payment plans</CardDescription>
+              <CardDescription>Configure flexible payment options for different student needs</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="space-y-2">
-                  <h4 className="font-medium">Current Fee Structure</h4>
-                  <div className="space-y-1 text-sm">
-                    <div className="flex justify-between">
-                      <span>Monthly Tuition</span>
-                      <span>₹1,200</span>
+              <div className="grid gap-6 md:grid-cols-3">
+                <div className="space-y-4">
+                  <h4 className="font-medium">Payment Plan Options</h4>
+                  <div className="space-y-3">
+                    <div className="p-3 border rounded bg-blue-50">
+                      <div className="flex justify-between items-center mb-2">
+                        <div className="font-medium text-sm">Monthly Payment Plan</div>
+                        <Badge variant="default" className="bg-blue-100 text-blue-800">Most Popular</Badge>
+                      </div>
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        <div>• Payment due: 5th of every month</div>
+                        <div>• Late fee: ₹50 after 10th</div>
+                        <div>• Auto-reminder: 3 days before due date</div>
+                        <div className="font-medium text-green-600">85% of students use this plan</div>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Activity Fee</span>
-                      <span>₹300</span>
+                    
+                    <div className="p-3 border rounded">
+                      <div className="flex justify-between items-center mb-2">
+                        <div className="font-medium text-sm">Quarterly Payment Plan</div>
+                        <Badge variant="outline">Available</Badge>
+                      </div>
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        <div>• Payment due: Every 3 months</div>
+                        <div>• Discount: 3% on total fees</div>
+                        <div>• Payment dates: 1st Jan, Apr, Jul, Oct</div>
+                        <div className="font-medium text-blue-600">12% of students use this plan</div>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Transport (Optional)</span>
-                      <span>₹400</span>
+                    
+                    <div className="p-3 border rounded">
+                      <div className="flex justify-between items-center mb-2">
+                        <div className="font-medium text-sm">Annual Payment Plan</div>
+                        <Badge variant="outline">Available</Badge>
+                      </div>
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        <div>• Payment due: Once per year</div>
+                        <div>• Discount: 8% on total fees</div>
+                        <div>• Payment date: 1st April</div>
+                        <div className="font-medium text-green-600">3% of students use this plan</div>
+                      </div>
                     </div>
                   </div>
                 </div>
                 
-                <div className="space-y-2">
-                  <h4 className="font-medium">Active Discounts</h4>
-                  <div className="space-y-1 text-sm">
-                    <div className="flex justify-between">
-                      <span>Sibling Discount</span>
-                      <span className="text-green-600">10%</span>
+                <div className="space-y-4">
+                  <h4 className="font-medium">Payment Methods & Processing</h4>
+                  <div className="space-y-3">
+                    <div className="p-3 border rounded">
+                      <div className="font-medium text-sm mb-2">Online Payment Gateway</div>
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        <div>• UPI, Net Banking, Cards accepted</div>
+                        <div>• Processing fee: 2% (absorbed by school)</div>
+                        <div>• Instant payment confirmation</div>
+                        <div className="font-medium text-green-600">78% of payments</div>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Merit Scholarship</span>
-                      <span className="text-green-600">15%</span>
+                    
+                    <div className="p-3 border rounded">
+                      <div className="font-medium text-sm mb-2">Cash Payment</div>
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        <div>• Accepted at school office</div>
+                        <div>• Office hours: 8 AM - 4 PM</div>
+                        <div>• Receipt generated immediately</div>
+                        <div className="font-medium text-blue-600">18% of payments</div>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Early Payment</span>
-                      <span className="text-green-600">5%</span>
+                    
+                    <div className="p-3 border rounded">
+                      <div className="font-medium text-sm mb-2">Bank Transfer</div>
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        <div>• Direct transfer to school account</div>
+                        <div>• Reference: Student ID mandatory</div>
+                        <div>• Confirmation within 24 hours</div>
+                        <div className="font-medium text-purple-600">4% of payments</div>
+                      </div>
                     </div>
                   </div>
                 </div>
                 
-                <div className="space-y-2">
-                  <h4 className="font-medium">Payment Plans</h4>
-                  <div className="space-y-1 text-sm">
-                    <div className="flex justify-between">
-                      <span>Monthly</span>
-                      <span>85% students</span>
+                <div className="space-y-4">
+                  <h4 className="font-medium">Special Payment Programs</h4>
+                  <div className="space-y-3">
+                    <div className="p-3 border rounded bg-green-50">
+                      <div className="font-medium text-sm mb-2">Installment Plan (EMI)</div>
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        <div>• Split fees into 2-4 installments</div>
+                        <div>• Available for annual fees above ₹10,000</div>
+                        <div>• Processing fee: ₹100 per installment</div>
+                        <div>• Must be pre-approved by admin</div>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Quarterly</span>
-                      <span>12% students</span>
+                    
+                    <div className="p-3 border rounded bg-yellow-50">
+                      <div className="font-medium text-sm mb-2">Financial Assistance Program</div>
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        <div>• Income-based fee reduction</div>
+                        <div>• Documentation required</div>
+                        <div>• Up to 50% fee waiver possible</div>
+                        <div>• Review every academic year</div>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Annual</span>
-                      <span>3% students</span>
+                    
+                    <div className="p-3 border rounded bg-blue-50">
+                      <div className="font-medium text-sm mb-2">Corporate Payment Plans</div>
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        <div>• For employees of partner companies</div>
+                        <div>• Direct company billing available</div>
+                        <div>• Special rates negotiated</div>
+                        <div>• Streamlined approval process</div>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
               
-              <div className="flex gap-2 mt-4">
+              <div className="flex gap-2 mt-6 pt-4 border-t">
                 <Button 
-                  data-testid="button-update-fees"
+                  data-testid="button-configure-payment-plans"
                   onClick={() => showConfirmation(
-                    "Update Fee Structure",
-                    "Modify the current fee structure. This will affect all future billing cycles.",
-                    () => saveWithUndo("fee-update", null, () => {}, "Fee structure updated successfully!")
+                    "Configure Payment Plans",
+                    "Modify payment plan options, due dates, and discount structures.",
+                    () => saveWithUndo("payment-plan-config", null, () => {}, "Payment plan configuration updated!")
                   )}
                 >
-                  Update Fee Structure
+                  Configure Payment Plans
                 </Button>
                 <Button 
                   variant="outline"
-                  data-testid="button-manage-discounts"
+                  data-testid="button-payment-gateway-settings"
+                  onClick={() => showConfirmation(
+                    "Payment Gateway Settings",
+                    "Configure online payment methods and processing options.",
+                    () => toast({ title: "Gateway Settings", description: "Opening payment gateway configuration..." })
+                  )}
                 >
-                  Manage Discounts
+                  Payment Gateway Settings
                 </Button>
                 <Button 
                   variant="outline"
-                  data-testid="button-payment-plans"
+                  data-testid="button-installment-approval"
+                  onClick={() => showConfirmation(
+                    "Manage Installment Requests",
+                    "Review and approve student requests for installment payment plans.",
+                    () => toast({ title: "Installment Requests", description: "Opening installment management panel..." })
+                  )}
                 >
-                  Payment Plans
+                  Installment Requests
+                </Button>
+                <Button 
+                  variant="outline"
+                  data-testid="button-fee-reports"
+                  onClick={() => showConfirmation(
+                    "Generate Fee Reports",
+                    "Create comprehensive reports on fee collection, payment patterns, and discount utilization.",
+                    () => toast({ title: "Fee Reports", description: "Generating comprehensive fee analysis..." })
+                  )}
+                >
+                  Generate Fee Reports
                 </Button>
               </div>
             </CardContent>
