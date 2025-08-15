@@ -533,16 +533,66 @@ export default function AdminDashboard() {
                     <p className="text-sm text-muted-foreground">Late Submissions</p>
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <h4 className="font-medium">Recent Assignment Activity</h4>
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                      <span className="text-sm">Math Quiz - Class 8A</span>
-                      <Badge>15/20 submitted</Badge>
+                <div className="space-y-4">
+                  <h4 className="font-medium">Assignments by Class Standard</h4>
+                  
+                  {/* Class 6 */}
+                  <div className="border rounded-lg p-3">
+                    <h5 className="font-medium text-sm mb-2">Class 6 (Grade 6)</h5>
+                    <div className="space-y-1">
+                      <div className="flex justify-between items-center text-sm">
+                        <span>English Essay - Class 6A</span>
+                        <Badge variant="outline">18/20 submitted</Badge>
+                      </div>
+                      <div className="flex justify-between items-center text-sm">
+                        <span>Math Problems - Class 6B</span>
+                        <Badge>20/22 submitted</Badge>
+                      </div>
                     </div>
-                    <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                      <span className="text-sm">Science Project - Class 7B</span>
-                      <Badge variant="destructive">5 overdue</Badge>
+                  </div>
+
+                  {/* Class 7 */}
+                  <div className="border rounded-lg p-3">
+                    <h5 className="font-medium text-sm mb-2">Class 7 (Grade 7)</h5>
+                    <div className="space-y-1">
+                      <div className="flex justify-between items-center text-sm">
+                        <span>Science Project - Class 7A</span>
+                        <Badge variant="destructive">3 overdue</Badge>
+                      </div>
+                      <div className="flex justify-between items-center text-sm">
+                        <span>History Assignment - Class 7B</span>
+                        <Badge>15/18 submitted</Badge>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Class 8 */}
+                  <div className="border rounded-lg p-3">
+                    <h5 className="font-medium text-sm mb-2">Class 8 (Grade 8)</h5>
+                    <div className="space-y-1">
+                      <div className="flex justify-between items-center text-sm">
+                        <span>Math Quiz - Class 8A</span>
+                        <Badge>19/20 submitted</Badge>
+                      </div>
+                      <div className="flex justify-between items-center text-sm">
+                        <span>Physics Lab Report - Class 8B</span>
+                        <Badge variant="destructive">2 overdue</Badge>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Class 9 */}
+                  <div className="border rounded-lg p-3">
+                    <h5 className="font-medium text-sm mb-2">Class 9 (Grade 9)</h5>
+                    <div className="space-y-1">
+                      <div className="flex justify-between items-center text-sm">
+                        <span>Chemistry Assignment - Class 9A</span>
+                        <Badge>22/25 submitted</Badge>
+                      </div>
+                      <div className="flex justify-between items-center text-sm">
+                        <span>Literature Review - Class 9B</span>
+                        <Badge>20/23 submitted</Badge>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -607,13 +657,13 @@ export default function AdminDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle>Communication Center</CardTitle>
-                <CardDescription>Messages from students, teachers, and parents</CardDescription>
+                <CardDescription>Messages from teachers only</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid gap-4 md:grid-cols-3">
                   <div className="text-center">
-                    <div className="text-2xl font-bold">24</div>
-                    <p className="text-sm text-muted-foreground">Unread Messages</p>
+                    <div className="text-2xl font-bold">8</div>
+                    <p className="text-sm text-muted-foreground">Unread Teacher Messages</p>
                   </div>
                   <div className="text-center">
                     <div className="text-2xl font-bold">156</div>
@@ -625,19 +675,26 @@ export default function AdminDashboard() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <h4 className="font-medium">Recent Messages</h4>
+                  <h4 className="font-medium">Recent Teacher Messages</h4>
                   <div className="space-y-2">
                     <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
                       <div>
-                        <span className="text-sm font-medium">Parent - Ravi Kumar</span>
-                        <p className="text-xs text-muted-foreground">Requesting meeting about child's performance</p>
+                        <span className="text-sm font-medium">Teacher - Alice Johnson</span>
+                        <p className="text-xs text-muted-foreground">Class 8A needs additional resources for science lab</p>
                       </div>
                       <Badge>New</Badge>
                     </div>
                     <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
                       <div>
-                        <span className="text-sm font-medium">Teacher - Alice Johnson</span>
-                        <p className="text-xs text-muted-foreground">Class 8A needs additional resources</p>
+                        <span className="text-sm font-medium">Teacher - Michael Brown</span>
+                        <p className="text-xs text-muted-foreground">Request for extended deadline for Class 7B math assignment</p>
+                      </div>
+                      <Badge variant="outline">Read</Badge>
+                    </div>
+                    <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                      <div>
+                        <span className="text-sm font-medium">Teacher - Sarah Davis</span>
+                        <p className="text-xs text-muted-foreground">Class 9C showing excellent progress in English literature</p>
                       </div>
                       <Badge variant="outline">Read</Badge>
                     </div>
