@@ -32,6 +32,10 @@ export const dashboardAPI = {
     const response = await apiRequest('/api/dashboard/system-health');
     return parseResponse(response);
   },
+  getDashboardStats: async () => {
+    const response = await apiRequest('/api/dashboard/stats');
+    return parseResponse(response);
+  },
 };
 
 // User API
@@ -143,6 +147,17 @@ export const adminAPI = {
   
   getAdminStats: async () => {
     const response = await apiRequest('/api/admins/stats');
+    return parseResponse(response);
+  },
+  
+  // Payment Management for Super Admin
+  getPaymentStats: async () => {
+    const response = await apiRequest('/api/super-admin/payment-stats');
+    return parseResponse(response);
+  },
+  
+  getUserStats: async () => {
+    const response = await apiRequest('/api/admin/user-stats');
     return parseResponse(response);
   },
 };

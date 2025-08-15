@@ -33,6 +33,9 @@ export default function Home() {
         case "admin":
           setLocation("/admin");
           break;
+        case "super_admin":
+          setLocation("/super-admin");
+          break;
         default:
           setLocation("/student");
       }

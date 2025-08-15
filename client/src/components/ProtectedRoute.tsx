@@ -51,6 +51,9 @@ export default function ProtectedRoute({
             case "admin":
               setLocation("/admin");
               break;
+            case "super_admin":
+              setLocation("/super-admin");
+              break;
             default:
               setLocation(redirectTo);
           }

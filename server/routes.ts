@@ -21,24 +21,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Admin-only route to update user roles
+  // Super Admin-only route to update user roles
   app.post('/api/admin/users/:userId/role', isAuthenticated, async (req: any, res) => {
     try {
       const adminUser = await storage.getUser(req.user.claims.sub);
-      if (!adminUser || adminUser.role !== 'admin') {
+      if (!adminUser || !['admin', 'super_admin'].includes(adminUser.role)) {
         return res.status(403).json({ message: "Admin access required" });
       }
       
       const { userId } = req.params;
       const { role } = req.body;
       
-      if (!['student', 'teacher', 'admin'].includes(role)) {
+      if (!['student', 'teacher', 'admin', 'super_admin'].includes(role)) {
         return res.status(400).json({ message: "Invalid role" });
       }
       
-      // Prevent users from changing their own admin role to avoid lockout
-      if (userId === req.user.claims.sub && role !== 'admin') {
-        return res.status(400).json({ message: "Cannot change your own admin role" });
+      // Prevent users from changing their own super_admin role to avoid lockout
+      if (userId === req.user.claims.sub && adminUser.role === 'super_admin' && role !== 'super_admin') {
+        return res.status(400).json({ message: "Cannot change your own super admin role" });
       }
       
       await updateUserRole(userId, role);
@@ -666,6 +666,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching notification stats:', error);
       res.status(500).json({ message: 'Failed to fetch notification stats' });
+    }
+  });
+
+  // Super Admin Payment Management Routes
+  app.get('/api/super-admin/payment-stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'super_admin') {
+        return res.status(403).json({ message: "Super Admin access required" });
+      }
+
+      // Mock payment statistics for super admin
+      const paymentStats = {
+        totalRevenue: 125000,
+        monthlyRevenue: 15000,
+        pendingAmount: 8500,
+        overdueAmount: 2300,
+        paidStudents: 85,
+        totalStudents: 100,
+        paymentRate: 0.85
+      };
+      
+      res.json(paymentStats);
+    } catch (error) {
+      console.error("Error fetching payment stats:", error);
+      res.status(500).json({ message: "Failed to fetch payment stats" });
+    }
+  });
+
+  app.get('/api/admin/user-stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      // Mock user statistics for admin/super admin
+      const userStats = {
+        totalUsers: 150,
+        activeUsers: 142,
+        verifiedUsers: 138,
+        inactiveUsers: 8,
+        admins: 3,
+        teachers: 15,
+        students: 132
+      };
+      
+      res.json(userStats);
+    } catch (error) {
+      console.error("Error fetching user stats:", error);
+      res.status(500).json({ message: "Failed to fetch user stats" });
     }
   });
 

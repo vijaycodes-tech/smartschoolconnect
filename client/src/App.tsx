@@ -10,6 +10,7 @@ import Home from "@/pages/Home";
 import StudentDashboard from "@/pages/StudentDashboard";
 import TeacherDashboard from "@/pages/TeacherDashboard";
 import AdminDashboard from "@/pages/AdminDashboard";
+import SuperAdminDashboard from "@/pages/SuperAdminDashboard";
 import RoleDemo from "@/pages/RoleDemo";
 import RoleSelector from "@/pages/RoleSelector";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -49,12 +50,17 @@ function Router() {
             </ProtectedRoute>
           </Route>
           <Route path="/admin">
-            <ProtectedRoute allowedRoles={["admin"]}>
+            <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
               <AdminDashboard />
             </ProtectedRoute>
           </Route>
+          <Route path="/super-admin">
+            <ProtectedRoute allowedRoles={["super_admin"]}>
+              <SuperAdminDashboard />
+            </ProtectedRoute>
+          </Route>
           <Route path="/admin/role-management">
-            <ProtectedRoute allowedRoles={["admin"]}>
+            <ProtectedRoute allowedRoles={["super_admin"]}>
               <RoleSelector />
             </ProtectedRoute>
           </Route>

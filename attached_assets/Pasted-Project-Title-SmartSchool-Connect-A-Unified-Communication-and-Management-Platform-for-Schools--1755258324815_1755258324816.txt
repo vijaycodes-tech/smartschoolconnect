@@ -1,0 +1,340 @@
+Project Title: SmartSchool Connect
+
+A Unified Communication and Management Platform for Schools
+
+🔧 Tech Stack
+Layer	Technology
+Backend	Java 17+ with Spring Boot (Microservices architecture)
+Frontend	React.js + Redux / Context API for state management
+Database	PostgreSQL
+Authentication	JWT-based Auth with Role-Based Access Control (RBAC)
+Deployment	Docker, Kubernetes (optional), Spring Cloud (Eureka/Config Gateway)
+Messaging/Notification	
+   • WhatsApp Business API	
+   • SMS Gateway (e.g., Textlocal, Fast2SMS)	
+   • IVR (Exotel / AWS Connect)	
+   • Firebase Cloud Messaging (Push Notifications)	
+Language Support	i18n (Multilingual – Telugu, Hindi, English)
+AI Tools	Custom predictive analytics engine using TensorFlow/MLlib for fee prediction
+👥 User Roles
+
+👩‍🎓 Student
+
+👩‍🏫 Teacher
+
+🧑‍💼 Administration
+
+🎯 Core Features & Functional Requirements
+📅 1. Attendance Tracking
+
+Teachers mark daily attendance via app.
+
+Notifications sent to parents via app, WhatsApp, or SMS.
+
+Admin dashboard tracks attendance logs, summaries, and irregularity patterns.
+
+📝 2. Homework & Assignments
+
+Teachers create and assign homework with:
+
+Title, description, attachments, due dates.
+
+Students/Parents get reminders through app/WhatsApp.
+
+Teachers can mark submission status per student.
+
+📢 3. Announcements
+
+Role-based announcement system:
+
+Admin-wide, Class-specific, or Grade-level.
+
+Students/Parents receive them in a clean, dedicated section.
+
+Admin can pin important notices.
+
+📊 4. Grade Tracking
+
+Teachers upload subject-wise grades.
+
+Dynamic performance dashboards per student.
+
+Printable report cards for parents.
+
+Admin can generate class-wide analytics.
+
+💬 5. Private Messaging
+
+Teachers can send sensitive updates individually (e.g., absentee alert, praise, warning).
+
+Sent via:
+
+In-app messages
+
+WhatsApp API (auto individual messages)
+
+SMS fallback
+
+Chat records visible to admin for moderation.
+
+📤 6. Class-Wide One-to-One Notification
+
+Class teacher sends a message once, system delivers individually to every parent.
+
+Smart delivery using WhatsApp API/SMS:
+
+Appears as a private 1:1 conversation.
+
+Ensures confidentiality and personalization.
+
+Usage: Homework, reminders, motivation messages.
+
+💰 7. Fee Management & Automated Reminders
+
+Parents view:
+
+Total fee structure
+
+Paid amount
+
+Remaining dues
+
+System sends:
+
+Due date reminders
+
+Overdue notices
+
+WhatsApp/SMS auto-messages + in-app notifications
+
+📞 8. IVR Payment Calls
+
+Voice call reminders for unpaid fees.
+
+Call script auto-generated with student name and balance.
+
+IVR platform: AWS Connect / Exotel.
+
+Optional: "Press 1 to speak to the office" routing.
+
+🗣️ 9. Parent Feedback & Query Portal
+
+Parents send feedback via:
+
+App form
+
+WhatsApp (pulled via webhook integration)
+
+Teachers/Admins can:
+
+View, assign, reply
+
+Mark resolved or escalate
+
+Filter by student, class, date, status.
+
+🌐 10. Multilingual UI (i18n)
+
+App available in:
+
+Telugu
+
+Hindi
+
+English
+
+User chooses preferred language at login.
+
+All dynamic content (notices, homework) are auto-translatable (if needed using GPT/NLP APIs).
+
+🔔 11. Push Notifications via FCM
+
+Teachers/Admins can send:
+
+Instant alerts
+
+Homework reminders
+
+Event updates
+
+Sent to:
+
+Student & parent devices via Firebase Cloud Messaging
+
+Notification history stored for audit.
+
+🤖 12. AI-Based Fee Delay Prediction (SmartAlert)
+
+ML model analyzes:
+
+Fee payment history
+
+Class-level trends
+
+Parent interaction
+
+Flags students at risk of delay
+
+Admins/teachers notified to follow-up personally
+
+💬 13. Real-Time Chat Support for Parents
+
+Optional live chat system:
+
+Built using Socket.io or Firebase Realtime DB
+
+Parents can chat directly with:
+
+Class teacher
+
+Admin (Accounts/Principal)
+
+Admins can monitor live conversations.
+
+📈 14. Student Performance Analytics
+
+Line/Bar/Heatmap visualizations of:
+
+Attendance trends
+
+Subject-wise progress
+
+Homework submission rates
+
+Custom filters:
+
+Time period, student, subject
+
+Exportable to Excel/PDF for parent-teacher meetings
+
+
+Student Dashboard Enhancements
+🔹 1. Display User Name and Status
+
+Show student's full name at the top (next to "Student Dashboard")
+
+Show a status badge:
+
+🟢 Active if the student is marked present today
+
+🔴 Inactive if the student is absent
+
+🔹 2. Schedule Adjustment Based on Attendance
+
+If student is absent, all items in Today’s Schedule are marked as:
+
+"Not Applicable" or "Unavailable"
+
+Status can be: greyed out or disabled
+
+If present, show schedule as normal (subjects, times, status)
+
+👨‍🏫 Teacher Dashboard Enhancements
+🔹 1. Display Teacher Name and Status
+
+Show logged-in teacher’s name at the top
+
+Status of the day:
+
+🟢 Active if present
+
+🔴 Inactive if absent (schedule greyed out)
+
+🔹 2. Teacher Self Assignments
+
+Add a new section: "My Assignments / Professional Development"
+
+Shows teacher’s training sessions or assigned professional tasks
+
+These could include lesson planning, internal assignments, etc.
+
+🔹 3. Filter/Search Feature
+
+Add a search bar with filter:
+
+Input: Student ID or Student Name
+
+Output: Student profile (attendance, assignments, grades, messages)
+
+🔹 4. Detailed Quick Actions
+✅ a) Mark Attendance (User-friendly Flow)
+
+Show all students of the class with checkboxes or toggles:
+
+All are marked Present by default
+
+Teacher clicks to mark Absent
+
+Option to Save All once marking is done
+
+Should be fast, intuitive, and require minimal effort
+
+📝 b) Create Assignment
+
+Form to create assignment with:
+
+Title, description
+
+Assignment type:
+
+Text-based
+
+Image (upload a photo of handwritten work or board)
+
+Once saved:
+
+Sends the assignment to each student individually via:
+
+WhatsApp (through API)
+
+In-app notification
+
+📩 c) Parent Communication
+
+All messages shown with:
+
+Student ID + Name
+
+Message content (from WhatsApp or in-app)
+
+Timestamp
+
+Filter: by student name/id
+
+Messages come from:
+
+WhatsApp integration
+
+App dashboard message from parent/student
+
+📊 d) Absent Students Count
+
+New tab showing:
+
+Number of absentees for today
+
+List with student names and IDs
+
+Export/print option (optional)
+
+🧑‍💼 Admin Dashboard Enhancements
+🔹 1. Admin Name and Status
+
+Display logged-in admin’s name
+
+Status: 🟢 Active or 🔴 Inactive based on login or manual toggle
+
+If Inactive, today's schedule/info disabled (read-only mode)
+
+🔹 2. Filter by Teacher or Student
+Add a universal search panel with filters:
+
+Input options:
+
+Student ID / Name
+
+Teacher ID / Name
+
+On search:
+
+Fetch profile info, attendance, assignments, performance

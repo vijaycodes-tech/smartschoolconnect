@@ -33,11 +33,37 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
-  role: varchar("role", { enum: ["student", "teacher", "admin"] }).notNull().default("student"),
+  role: varchar("role", { enum: ["student", "teacher", "admin", "super_admin"] }).notNull().default("student"),
   isActive: boolean("is_active").default(true),
   preferredLanguage: varchar("preferred_language", { enum: ["en", "hi", "te"] }).default("en"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Payment Management
+export const feeStructure = pgTable("fee_structure", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  classId: varchar("class_id").references(() => classes.id),
+  academicYear: varchar("academic_year").notNull(),
+  tuitionFee: decimal("tuition_fee", { precision: 10, scale: 2 }).notNull(),
+  transportFee: decimal("transport_fee", { precision: 10, scale: 2 }).default("0"),
+  examFee: decimal("exam_fee", { precision: 10, scale: 2 }).default("0"),
+  otherFees: decimal("other_fees", { precision: 10, scale: 2 }).default("0"),
+  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const feePayments = pgTable("fee_payments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  feeStructureId: varchar("fee_structure_id").references(() => feeStructure.id).notNull(),
+  amountPaid: decimal("amount_paid", { precision: 10, scale: 2 }).notNull(),
+  paymentDate: timestamp("payment_date").defaultNow(),
+  paymentMethod: varchar("payment_method", { enum: ["cash", "online", "cheque", "bank_transfer"] }).notNull(),
+  transactionId: varchar("transaction_id"),
+  status: varchar("status", { enum: ["pending", "completed", "failed", "refunded"] }).default("pending"),
+  remarks: text("remarks"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Classes/Sections
@@ -190,31 +216,7 @@ export const messages = pgTable("messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Fee structure
-export const feeStructure = pgTable("fee_structure", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  classId: varchar("class_id").references(() => classes.id).notNull(),
-  feeType: varchar("fee_type").notNull(), // e.g., "tuition", "transport", "activity"
-  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
-  dueDate: date("due_date").notNull(),
-  academicYear: varchar("academic_year").notNull(),
-  isActive: boolean("is_active").default(true),
-  createdAt: timestamp("created_at").defaultNow(),
-});
 
-// Fee payments
-export const feePayments = pgTable("fee_payments", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  studentId: varchar("student_id").references(() => students.id).notNull(),
-  feeStructureId: varchar("fee_structure_id").references(() => feeStructure.id).notNull(),
-  amountPaid: decimal("amount_paid", { precision: 10, scale: 2 }).notNull(),
-  paymentDate: date("payment_date").notNull(),
-  paymentMethod: varchar("payment_method"), // e.g., "cash", "card", "online"
-  transactionId: varchar("transaction_id"),
-  receiptNumber: varchar("receipt_number"),
-  status: varchar("status", { enum: ["pending", "completed", "failed", "refunded"] }).default("completed"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
 
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({
@@ -303,7 +305,9 @@ export const insertMessageSchema = createInsertSchema(messages).omit({
 
 // Types
 export type UpsertUser = typeof users.$inferInsert;
-export type User = typeof users.$inferSelect;
+export type User = typeof users.$inferSelect & {
+  role: "student" | "teacher" | "admin" | "super_admin";
+};
 export type Student = typeof students.$inferSelect;
 export type Teacher = typeof teachers.$inferSelect;
 export type Class = typeof classes.$inferSelect;
@@ -324,3 +328,15 @@ export type InsertAssignment = z.infer<typeof insertAssignmentSchema>;
 export type InsertAttendance = z.infer<typeof insertAttendanceSchema>;
 export type InsertAnnouncement = z.infer<typeof insertAnnouncementSchema>;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
+export type InsertFeeStructure = z.infer<typeof insertFeeStructureSchema>;
+export type InsertFeePayment = z.infer<typeof insertFeePaymentSchema>;
+
+export const insertFeeStructureSchema = createInsertSchema(feeStructure).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertFeePaymentSchema = createInsertSchema(feePayments).omit({
+  id: true,
+  createdAt: true,
+});
