@@ -329,56 +329,7 @@ export default function TeacherDashboard() {
             </Card>
           </div>
 
-          {/* Quick Actions for Class */}
-          <Card className="p-4">
-            <h3 className="font-semibold mb-4">Quick Actions for {teacherClasses[0]?.name}</h3>
-            <div className="grid gap-3 md:grid-cols-3">
-              <Button 
-                onClick={() => setMarkAttendanceDialog(true)}
-                className="h-auto p-4 text-left justify-start"
-              >
-                <div className="flex items-start gap-3">
-                  <CheckCircle className="h-5 w-5 mt-1" />
-                  <div>
-                    <div className="font-medium">Mark Attendance</div>
-                    <div className="text-xs opacity-80">
-                      {attendanceMode === 'daily' ? 'Daily attendance for class' : 'Period-wise attendance'}
-                    </div>
-                  </div>
-                </div>
-              </Button>
-              <Button 
-                variant="outline"
-                onClick={() => setCreateAssignmentDialog(true)}
-                className="h-auto p-4 text-left justify-start"
-              >
-                <div className="flex items-start gap-3">
-                  <ClipboardCheck className="h-5 w-5 mt-1" />
-                  <div>
-                    <div className="font-medium">Create Assignment</div>
-                    <div className="text-xs opacity-80">
-                      Specific to {teacherClasses[0]?.name}
-                    </div>
-                  </div>
-                </div>
-              </Button>
-              <Button 
-                variant="outline"
-                onClick={() => setCommunicationDialog(true)}
-                className="h-auto p-4 text-left justify-start"
-              >
-                <div className="flex items-start gap-3">
-                  <MessageSquare className="h-5 w-5 mt-1" />
-                  <div>
-                    <div className="font-medium">Message Parents</div>
-                    <div className="text-xs opacity-80">
-                      Send updates to class parents
-                    </div>
-                  </div>
-                </div>
-              </Button>
-            </div>
-          </Card>
+
 
           {/* Class-Specific Tabs */}
           <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
