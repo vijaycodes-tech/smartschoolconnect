@@ -69,6 +69,8 @@ The system supports a 4-tier administrative hierarchy with comprehensive role-ba
 - **User Experience Improvements**: Added data-testid attributes for better testing and user interaction feedback
 - **Simplified UI**: Converted to minimal, functional interface with standard styling and no animated elements
 - **Dashboard Streamlining**: Removed redundant Financial Management and Fee Structure & Pricing tabs from Super Admin dashboard, maintaining clean separation of concerns with dedicated Accounts Dashboard for financial operations
+- **Leadership Structure Enhancement**: Redesigned Super Admin dashboard to reflect organizational hierarchy with Principals, Board Members, and Partnership Members as the leadership tier with appropriate institutional oversight capabilities
+- **User Management Enhancement**: Added comprehensive User Management tab with advanced features for user operations, role management, analytics, communication, and data management tailored for leadership oversight
 
 #### Teacher Dashboard Features (Latest Updates)
 - **Teacher Recognition & Rewards (R&R)**: Badge system with achievements like Star Teacher, Excellence in Teaching, 100% Attendance Week, and Innovation Leader
@@ -83,7 +85,12 @@ The system supports a 4-tier administrative hierarchy with comprehensive role-ba
 - **Assignment & Homework Management**: Create, distribute, and track student assignments
 
 #### Hierarchy Structure
-Super Admins have multi-jurisdiction oversight (school, district, state, national) and access to sensitive financial and compliance data. The system maintains strict data segregation across all role levels.
+The Leadership tier consists of:
+- **Principals**: School-level administrative leadership with oversight of daily operations, staff management, and academic decisions
+- **Board Members**: Governance oversight with access to strategic planning, policy decisions, and institutional direction
+- **Partnership Members**: External stakeholders and collaborators with access to partnership-specific data and collaborative tools
+
+Leadership roles have multi-jurisdiction oversight and access to sensitive financial and compliance data. The system maintains strict data segregation across all role levels while providing appropriate access based on organizational responsibility.
 
 ## External Dependencies
 

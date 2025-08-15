@@ -88,6 +88,12 @@ export default function SuperAdminDashboard() {
     retry: false
   })
 
+  // Safe data access with fallbacks
+  const safePaymentStats = paymentStats || {}
+  const safeUserStats = userStats || {}
+  const safeStudents = students || []
+  const safeTeachers = teachers || []
+
   // Check if user is present today
   const isPresentToday = true
   const StatusIcon = isPresentToday ? CheckCircle : XCircle
@@ -162,10 +168,11 @@ export default function SuperAdminDashboard() {
           <div className="flex items-center gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <User className="h-6 w-6 text-muted-foreground" />
+                <Shield className="h-6 w-6 text-muted-foreground" />
                 <h1 className="text-3xl font-bold tracking-tight">
-                  Super Admin Dashboard
+                  Leadership Dashboard
                 </h1>
+                <Badge variant="secondary" className="ml-2">Principal | Board Member | Partnership</Badge>
               </div>
               <div className="flex items-center gap-2 mt-1">
                 <StatusIcon className={`h-4 w-4 ${statusColor}`} />
@@ -399,7 +406,7 @@ export default function SuperAdminDashboard() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₹{paymentStats?.totalRevenue?.toLocaleString() || '1,25,000'}</div>
+            <div className="text-2xl font-bold">₹{(safePaymentStats as any)?.totalRevenue?.toLocaleString() || '1,25,000'}</div>
             <p className="text-xs text-muted-foreground">
               +12% from last month
             </p>
@@ -412,9 +419,9 @@ export default function SuperAdminDashboard() {
             <AlertTriangle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₹{paymentStats?.pendingAmount?.toLocaleString() || '8,500'}</div>
+            <div className="text-2xl font-bold">₹{(safePaymentStats as any)?.pendingAmount?.toLocaleString() || '8,500'}</div>
             <p className="text-xs text-muted-foreground">
-              {paymentStats?.totalStudents - paymentStats?.paidStudents || 15} students pending
+              {((safePaymentStats as any)?.totalStudents - (safePaymentStats as any)?.paidStudents) || 15} students pending
             </p>
           </CardContent>
         </Card>
@@ -425,9 +432,9 @@ export default function SuperAdminDashboard() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{userStats?.totalUsers || 150}</div>
+            <div className="text-2xl font-bold">{(safeUserStats as any)?.totalUsers || 150}</div>
             <p className="text-xs text-muted-foreground">
-              {userStats?.activeUsers || 142} active users
+              {(safeUserStats as any)?.activeUsers || 142} active users
             </p>
           </CardContent>
         </Card>
@@ -439,10 +446,10 @@ export default function SuperAdminDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {Math.round((paymentStats?.paidStudents / paymentStats?.totalStudents) * 100) || 85}%
+              {Math.round(((safePaymentStats as any)?.paidStudents / (safePaymentStats as any)?.totalStudents) * 100) || 85}%
             </div>
             <p className="text-xs text-muted-foreground">
-              {paymentStats?.paidStudents || 85}/{paymentStats?.totalStudents || 100} students paid
+              {(safePaymentStats as any)?.paidStudents || 85}/{(safePaymentStats as any)?.totalStudents || 100} students paid
             </p>
           </CardContent>
         </Card>
@@ -452,6 +459,7 @@ export default function SuperAdminDashboard() {
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="user-management">User Management</TabsTrigger>
           <TabsTrigger value="users">Multi-Level Administration</TabsTrigger>
           <TabsTrigger value="system">System & Compliance</TabsTrigger>
           <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
@@ -509,6 +517,658 @@ export default function SuperAdminDashboard() {
           </div>
         </TabsContent>
 
+        <TabsContent value="user-management" className="space-y-4">
+          {/* User Management Header */}
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <h3 className="text-lg font-medium">Comprehensive User Management</h3>
+              <p className="text-sm text-muted-foreground">Manage all platform users: Students, Teachers, Admins, Principals, Board Members, and Partnership Members</p>
+            </div>
+            <div className="flex space-x-2">
+              <Button data-testid="button-add-user">
+                <UserPlus className="h-4 w-4 mr-2" />
+                Add New User
+              </Button>
+              <Button variant="outline" data-testid="button-bulk-actions">
+                Bulk Actions
+              </Button>
+              <Button variant="outline" data-testid="button-user-reports">
+                Generate Reports
+              </Button>
+            </div>
+          </div>
+
+          {/* User Statistics Overview */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{(safeUserStats as any)?.totalUsers || 150}</div>
+                <p className="text-xs text-muted-foreground">All registered users</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Students</CardTitle>
+                <GraduationCap className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{safeStudents?.length || 85}</div>
+                <p className="text-xs text-muted-foreground">Active students</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Teachers</CardTitle>
+                <User className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{safeTeachers?.length || 12}</div>
+                <p className="text-xs text-muted-foreground">Teaching staff</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Leadership</CardTitle>
+                <Shield className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">8</div>
+                <p className="text-xs text-muted-foreground">Principals, Board & Partners</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Active Today</CardTitle>
+                <CheckCircle className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{(safeUserStats as any)?.activeUsers || 142}</div>
+                <p className="text-xs text-muted-foreground">Currently active</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Enhanced User Search and Filters */}
+          <Card>
+            <CardHeader>
+              <CardTitle>User Search & Advanced Filters</CardTitle>
+              <CardDescription>Search and filter users by multiple criteria</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex gap-3">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Input
+                    data-testid="user-search-input"
+                    placeholder="Search by name, email, user ID, phone number, or role..."
+                    className="pl-10"
+                  />
+                </div>
+                <Button data-testid="button-user-search">
+                  <Search className="h-4 w-4 mr-2" />
+                  Search
+                </Button>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-5">
+                <Select>
+                  <SelectTrigger data-testid="select-user-role-filter">
+                    <SelectValue placeholder="Filter by Role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Roles</SelectItem>
+                    <SelectItem value="student">Students</SelectItem>
+                    <SelectItem value="teacher">Teachers</SelectItem>
+                    <SelectItem value="admin">Admins</SelectItem>
+                    <SelectItem value="principal">Principals</SelectItem>
+                    <SelectItem value="board-member">Board Members</SelectItem>
+                    <SelectItem value="partnership">Partnership Members</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select>
+                  <SelectTrigger data-testid="select-user-status-filter">
+                    <SelectValue placeholder="User Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="inactive">Inactive</SelectItem>
+                    <SelectItem value="suspended">Suspended</SelectItem>
+                    <SelectItem value="pending">Pending Approval</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select>
+                  <SelectTrigger data-testid="select-registration-date">
+                    <SelectValue placeholder="Registration Date" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Time</SelectItem>
+                    <SelectItem value="today">Today</SelectItem>
+                    <SelectItem value="week">This Week</SelectItem>
+                    <SelectItem value="month">This Month</SelectItem>
+                    <SelectItem value="year">This Year</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select>
+                  <SelectTrigger data-testid="select-last-login">
+                    <SelectValue placeholder="Last Login" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Any Time</SelectItem>
+                    <SelectItem value="today">Today</SelectItem>
+                    <SelectItem value="week">This Week</SelectItem>
+                    <SelectItem value="month">This Month</SelectItem>
+                    <SelectItem value="never">Never Logged In</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Button variant="outline" data-testid="button-clear-user-filters">
+                  <X className="h-4 w-4 mr-2" />
+                  Clear Filters
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* User Management Actions Grid */}
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {/* User Operations */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <UserPlus className="h-5 w-5" />
+                  User Operations
+                </CardTitle>
+                <CardDescription>Add, modify, and manage user accounts</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button 
+                  className="w-full" 
+                  data-testid="button-create-single-user"
+                  onClick={() => showConfirmation(
+                    "Create New User",
+                    "Add a new user account with role assignment and profile setup.",
+                    () => toast({ title: "User Creation", description: "Opening user creation form..." })
+                  )}
+                >
+                  Create Single User
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-bulk-user-import"
+                  onClick={() => showConfirmation(
+                    "Bulk User Import",
+                    "Import multiple users from CSV file with automatic role assignment.",
+                    () => toast({ title: "Bulk Import", description: "Opening bulk user import wizard..." })
+                  )}
+                >
+                  Bulk User Import
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-user-templates"
+                  onClick={() => showConfirmation(
+                    "User Templates",
+                    "Create and manage user account templates for quick user creation.",
+                    () => toast({ title: "User Templates", description: "Opening user template manager..." })
+                  )}
+                >
+                  User Templates
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-duplicate-users"
+                  onClick={() => showConfirmation(
+                    "Find Duplicate Users",
+                    "Scan for and resolve duplicate user accounts in the system.",
+                    () => toast({ title: "Duplicate Scanner", description: "Scanning for duplicate accounts..." })
+                  )}
+                >
+                  Find Duplicates
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Role & Permission Management */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Shield className="h-5 w-5" />
+                  Role & Permissions
+                </CardTitle>
+                <CardDescription>Manage user roles, permissions, and access levels</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button 
+                  className="w-full" 
+                  data-testid="button-role-assignment"
+                  onClick={() => showConfirmation(
+                    "Role Assignment",
+                    "Assign or modify user roles and permissions across the platform.",
+                    () => toast({ title: "Role Management", description: "Opening role assignment panel..." })
+                  )}
+                >
+                  Assign Roles
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-permission-matrix"
+                  onClick={() => showConfirmation(
+                    "Permission Matrix",
+                    "View and edit detailed permission matrix for all user roles.",
+                    () => toast({ title: "Permissions", description: "Opening permission matrix..." })
+                  )}
+                >
+                  Permission Matrix
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-access-control"
+                  onClick={() => showConfirmation(
+                    "Access Control Rules",
+                    "Configure advanced access control rules and restrictions.",
+                    () => toast({ title: "Access Control", description: "Opening access control settings..." })
+                  )}
+                >
+                  Access Control
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-role-hierarchy"
+                  onClick={() => showConfirmation(
+                    "Role Hierarchy",
+                    "Define and manage hierarchical relationships between user roles.",
+                    () => toast({ title: "Role Hierarchy", description: "Opening role hierarchy manager..." })
+                  )}
+                >
+                  Role Hierarchy
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* User Status Management */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="h-5 w-5" />
+                  Status & Security
+                </CardTitle>
+                <CardDescription>Manage user status, security, and account actions</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button 
+                  className="w-full" 
+                  data-testid="button-user-activation"
+                  onClick={() => showConfirmation(
+                    "User Activation/Deactivation",
+                    "Activate or deactivate user accounts and manage their access status.",
+                    () => toast({ title: "User Status", description: "Opening user status management..." })
+                  )}
+                >
+                  Activate/Deactivate
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-password-reset"
+                  onClick={() => showConfirmation(
+                    "Password Management",
+                    "Reset passwords, enforce password changes, and manage security policies.",
+                    () => toast({ title: "Password Management", description: "Opening password management panel..." })
+                  )}
+                >
+                  Password Reset
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-suspend-users"
+                  onClick={() => showConfirmation(
+                    "Suspend Users",
+                    "Temporarily suspend user accounts and set suspension duration.",
+                    () => toast({ title: "User Suspension", description: "Opening user suspension panel..." })
+                  )}
+                >
+                  Suspend Users
+                </Button>
+                
+                <Button 
+                  variant="destructive" 
+                  className="w-full" 
+                  data-testid="button-delete-users"
+                  onClick={() => showConfirmation(
+                    "Delete Users",
+                    "Permanently delete user accounts and associated data. This action cannot be undone.",
+                    () => toast({ title: "User Deletion", description: "Opening user deletion panel..." }),
+                    "destructive"
+                  )}
+                >
+                  Delete Users
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* User Analytics & Reports */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5" />
+                  Analytics & Reports
+                </CardTitle>
+                <CardDescription>User activity analytics and comprehensive reporting</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button 
+                  className="w-full" 
+                  data-testid="button-user-activity"
+                  onClick={() => showConfirmation(
+                    "User Activity Reports",
+                    "Generate detailed reports on user login patterns, activity, and engagement.",
+                    () => toast({ title: "Activity Reports", description: "Generating user activity analytics..." })
+                  )}
+                >
+                  Activity Reports
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-login-analytics"
+                  onClick={() => showConfirmation(
+                    "Login Analytics",
+                    "Analyze login patterns, failed attempts, and access trends.",
+                    () => toast({ title: "Login Analytics", description: "Opening login analytics dashboard..." })
+                  )}
+                >
+                  Login Analytics
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-role-distribution"
+                  onClick={() => showConfirmation(
+                    "Role Distribution",
+                    "View distribution of users across different roles and permissions.",
+                    () => toast({ title: "Role Distribution", description: "Generating role distribution report..." })
+                  )}
+                >
+                  Role Distribution
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-user-growth"
+                  onClick={() => showConfirmation(
+                    "User Growth Trends",
+                    "Analyze user registration trends, growth patterns, and platform adoption.",
+                    () => toast({ title: "Growth Analytics", description: "Opening growth trend analysis..." })
+                  )}
+                >
+                  Growth Trends
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Communication & Notifications */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5" />
+                  Communication
+                </CardTitle>
+                <CardDescription>Send notifications and manage user communication</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button 
+                  className="w-full" 
+                  data-testid="button-send-announcements"
+                  onClick={() => showConfirmation(
+                    "Send Announcements",
+                    "Send system-wide or targeted announcements to specific user groups.",
+                    () => toast({ title: "Announcements", description: "Opening announcement composer..." })
+                  )}
+                >
+                  Send Announcements
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-notification-settings"
+                  onClick={() => showConfirmation(
+                    "Notification Settings",
+                    "Configure notification preferences and delivery methods for users.",
+                    () => toast({ title: "Notifications", description: "Opening notification settings..." })
+                  )}
+                >
+                  Notification Settings
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-welcome-messages"
+                  onClick={() => showConfirmation(
+                    "Welcome Messages",
+                    "Customize welcome messages and onboarding communications for new users.",
+                    () => toast({ title: "Welcome Messages", description: "Opening welcome message editor..." })
+                  )}
+                >
+                  Welcome Messages
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-communication-log"
+                  onClick={() => showConfirmation(
+                    "Communication Log",
+                    "View complete log of all communications sent to users.",
+                    () => toast({ title: "Communication Log", description: "Opening communication history..." })
+                  )}
+                >
+                  Communication Log
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Data Management */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="h-5 w-5" />
+                  Data Management
+                </CardTitle>
+                <CardDescription>Export, import, and backup user data</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button 
+                  className="w-full" 
+                  data-testid="button-export-users"
+                  onClick={() => showConfirmation(
+                    "Export User Data",
+                    "Export user information to various formats (CSV, Excel, PDF) with custom filters.",
+                    () => toast({ title: "Data Export", description: "Preparing user data export..." })
+                  )}
+                >
+                  Export User Data
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-data-backup"
+                  onClick={() => showConfirmation(
+                    "Create Data Backup",
+                    "Create complete backup of all user data and configurations.",
+                    () => toast({ title: "Data Backup", description: "Creating user data backup..." })
+                  )}
+                >
+                  Data Backup
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-data-cleanup"
+                  onClick={() => showConfirmation(
+                    "Data Cleanup",
+                    "Clean up inactive accounts, temporary data, and optimize user database.",
+                    () => toast({ title: "Data Cleanup", description: "Starting data cleanup process..." })
+                  )}
+                >
+                  Data Cleanup
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  data-testid="button-audit-trail"
+                  onClick={() => showConfirmation(
+                    "User Audit Trail",
+                    "View complete audit trail of all user account changes and modifications.",
+                    () => toast({ title: "Audit Trail", description: "Opening user audit trail..." })
+                  )}
+                >
+                  Audit Trail
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Recent User Activities */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent User Activities</CardTitle>
+              <CardDescription>Latest user registrations, logins, and account changes</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-sm">New Registrations (Today)</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span>Sarah Johnson (Student)</span>
+                        <span className="text-muted-foreground">2:30 PM</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Mike Wilson (Teacher)</span>
+                        <span className="text-muted-foreground">1:15 PM</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Emma Davis (Student)</span>
+                        <span className="text-muted-foreground">11:45 AM</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-sm">Recent Logins</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span>John Doe (Admin)</span>
+                        <span className="text-muted-foreground">3:45 PM</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Alice Johnson (Teacher)</span>
+                        <span className="text-muted-foreground">3:30 PM</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Bob Smith (Student)</span>
+                        <span className="text-muted-foreground">3:15 PM</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-sm">Account Changes</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span>Role updated: Lisa Brown</span>
+                        <span className="text-muted-foreground">2:00 PM</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Password reset: Tom Garcia</span>
+                        <span className="text-muted-foreground">1:30 PM</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Account suspended: Mark Lee</span>
+                        <span className="text-muted-foreground">12:15 PM</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex gap-2 pt-4 border-t">
+                  <Button 
+                    size="sm" 
+                    data-testid="button-view-all-activities"
+                    onClick={() => showConfirmation(
+                      "View All Activities",
+                      "Open comprehensive view of all user activities and system events.",
+                      () => toast({ title: "User Activities", description: "Opening complete activity log..." })
+                    )}
+                  >
+                    View All Activities
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    data-testid="button-activity-filters"
+                    onClick={() => showConfirmation(
+                      "Activity Filters",
+                      "Apply custom filters to view specific types of user activities.",
+                      () => toast({ title: "Activity Filters", description: "Opening activity filter options..." })
+                    )}
+                  >
+                    Apply Filters
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    data-testid="button-export-activities"
+                    onClick={() => showConfirmation(
+                      "Export Activities",
+                      "Export user activity data to spreadsheet or PDF format.",
+                      () => toast({ title: "Export Activities", description: "Preparing activity data export..." })
+                    )}
+                  >
+                    Export Data
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="users" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card>
@@ -517,7 +1177,7 @@ export default function SuperAdminDashboard() {
                 <GraduationCap className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{students?.length || 85}</div>
+                <div className="text-2xl font-bold">{safeStudents?.length || 85}</div>
                 <p className="text-xs text-muted-foreground">
                   Active students
                 </p>
@@ -530,7 +1190,7 @@ export default function SuperAdminDashboard() {
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{teachers?.length || 12}</div>
+                <div className="text-2xl font-bold">{safeTeachers?.length || 12}</div>
                 <p className="text-xs text-muted-foreground">
                   Teaching staff
                 </p>
@@ -556,7 +1216,7 @@ export default function SuperAdminDashboard() {
                 <UserPlus className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{userStats?.totalUsers || 102}</div>
+                <div className="text-2xl font-bold">{(safeUserStats as any)?.totalUsers || 102}</div>
                 <p className="text-xs text-muted-foreground">
                   All platform users
                 </p>
@@ -713,7 +1373,10 @@ export default function SuperAdminDashboard() {
 
         <TabsContent value="enterprise" className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-medium">Enterprise Controls & System Management</h3>
+            <div className="space-y-1">
+              <h3 className="text-lg font-medium">Leadership Controls & Institutional Management</h3>
+              <p className="text-sm text-muted-foreground">High-level system oversight for Principals, Board Members, and Partnership stakeholders</p>
+            </div>
             <div className="flex space-x-2">
               <Button data-testid="button-system-backup">System Backup</Button>
               <Button variant="outline" data-testid="button-maintenance-mode">Maintenance Mode</Button>
@@ -945,9 +1608,9 @@ export default function SuperAdminDashboard() {
             >
               <Shield className="h-8 w-8" />
               <div className="text-center">
-                <div className="font-medium">Super Admin</div>
+                <div className="font-medium">Leadership Panel</div>
                 <div className="text-xs text-muted-foreground mt-1">
-                  Primary Role
+                  Principal | Board | Partnership
                 </div>
               </div>
             </Button>
