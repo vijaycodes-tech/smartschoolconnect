@@ -57,6 +57,8 @@ The system supports a 4-tier administrative hierarchy with comprehensive role-ba
 - **Automated Communication System**: Implemented WhatsApp messaging and IVR call features for overdue payment reminders with communication preferences tracking and follow-up history
 - **Fee Structure & Pricing Management**: Created separate comprehensive tab with detailed payment plans, installment options, discount management, scholarship programs, and flexible payment methods configuration
 - **Payment Management Removal**: Removed Payment Management section per user request and integrated functionality into enhanced financial management and new fee structure tab
+- **Accounts Team Dashboard**: Created dedicated accounts team dashboard with class-specific rate structures, separate financial management for segregated accounting operations, payment tracking, overdue management, and automated communication features
+- **Class-wise Fee Structure Management**: Implemented individual fee structures for each class/grade with separate tuition, activity, transport, and lunch fees, along with collection tracking and analytics
 - **Communication Analytics**: Added communication log tracking for WhatsApp messages, IVR calls, and email notifications with delivery status and parent engagement metrics
 - **System Monitoring & Analytics**: Added platform analytics, usage statistics, system health monitoring, security compliance tracking, and advanced administrative controls
 - **Confirmation Dialogs & UX Enhancement**: Implemented comprehensive confirmation dialogs and undo functionality across all dashboards for save/send operations
