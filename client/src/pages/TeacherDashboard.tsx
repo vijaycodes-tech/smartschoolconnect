@@ -692,22 +692,16 @@ export default function TeacherDashboard() {
                   </div>
                 </div>
               ) : (
-                /* Per-Class Attendance - Class, Period, and Date Selection */
+                /* Per-Class Attendance - Single Class with Period Selection */
                 <div className="grid gap-4 md:grid-cols-3">
                   <div className="space-y-2">
-                    <Label>Select Class</Label>
-                    <Select value={selectedClass} onValueChange={setSelectedClass}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Choose class" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {teacherClasses?.map((cls: any) => (
-                          <SelectItem key={cls.id} value={cls.id.toString()}>
-                            {cls.name} - {cls.subject} ({cls.studentsCount} students)
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label>Class</Label>
+                    <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                      <div className="font-medium">{teacherClasses[0]?.name}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {teacherClasses[0]?.studentsCount || 25} students
+                      </div>
+                    </div>
                   </div>
                   <div className="space-y-2">
                     <Label>Time Period</Label>
@@ -736,40 +730,7 @@ export default function TeacherDashboard() {
                 </div>
               )}
 
-              {attendanceMode === 'per-class' && (
-                /* Per-Class Mode - Show period-based tracking */
-                <div className="grid gap-4 md:grid-cols-3">
-                  <Card className="p-3">
-                    <div className="text-center">
-                      <h5 className="font-medium text-sm">Class 8A - Math</h5>
-                      <p className="text-xs text-muted-foreground mb-2">Period 1 Today</p>
-                      <div className="flex justify-center items-center gap-2">
-                        <Badge variant="default">25/28 Present</Badge>
-                        <Badge variant="outline">Completed</Badge>
-                      </div>
-                    </div>
-                  </Card>
-                  <Card className="p-3 border-blue-200 bg-blue-50">
-                    <div className="text-center">
-                      <h5 className="font-medium text-sm">Class 7B - Math</h5>
-                      <p className="text-xs text-muted-foreground mb-2">Period 4 Current</p>
-                      <div className="flex justify-center items-center gap-2">
-                        <Badge variant="secondary">Pending</Badge>
-                        <Button size="sm">Mark Now</Button>
-                      </div>
-                    </div>
-                  </Card>
-                  <Card className="p-3">
-                    <div className="text-center">
-                      <h5 className="font-medium text-sm">Class 8A - Science</h5>
-                      <p className="text-xs text-muted-foreground mb-2">Period 6 Later</p>
-                      <div className="flex justify-center items-center gap-2">
-                        <Badge variant="outline">Not Started</Badge>
-                      </div>
-                    </div>
-                  </Card>
-                </div>
-              )}
+
 
               <div className="flex justify-between items-center">
                 <div>
