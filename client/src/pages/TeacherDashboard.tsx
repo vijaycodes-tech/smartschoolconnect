@@ -736,25 +736,7 @@ export default function TeacherDashboard() {
                 </div>
               )}
 
-              {/* Single Class Status Dashboard */}
-              {attendanceMode === 'daily' ? (
-                /* Daily Mode - Single class only */
-                <Card className="p-4 border-blue-200 bg-blue-50">
-                  <div className="text-center">
-                    <h5 className="font-medium">{teacherClasses[0]?.name}</h5>
-                    <p className="text-xs text-muted-foreground mb-3">Daily Attendance</p>
-                    <div className="flex justify-center items-center gap-3">
-                      <Badge variant="secondary">Pending</Badge>
-                      <Button 
-                        onClick={() => setMarkAttendanceDialog(true)}
-                        disabled={!selectedDate}
-                      >
-                        Mark Now
-                      </Button>
-                    </div>
-                  </div>
-                </Card>
-              ) : (
+              {attendanceMode === 'per-class' && (
                 /* Per-Class Mode - Show period-based tracking */
                 <div className="grid gap-4 md:grid-cols-3">
                   <Card className="p-3">
