@@ -59,6 +59,9 @@ The system supports a 4-tier administrative hierarchy with comprehensive role-ba
 - **Payment Management Removal**: Removed Payment Management section per user request and integrated functionality into enhanced financial management and new fee structure tab
 - **Accounts Team Dashboard**: Created dedicated accounts team dashboard with class-specific rate structures, separate financial management for segregated accounting operations, payment tracking, overdue management, and automated communication features
 - **Class-wise Fee Structure Management**: Implemented individual fee structures for each class/grade with separate tuition, activity, transport, and lunch fees, along with collection tracking and analytics
+- **Non-Staff Expenses Management**: Added comprehensive expense management for transport expenses (fuel, maintenance, allowances), miscellaneous expenses (office supplies, maintenance, events), utilities (electricity, water, internet), equipment & technology expenses, and compliance & legal costs
+- **Super Admin Access Control**: Restricted Accounts Dashboard access to Super Admin only for financial data segregation and security
+- **Enterprise Controls for Super Admin**: Added advanced system management including database operations, security management, performance monitoring, multi-school branch management, system configuration, and emergency controls
 - **Communication Analytics**: Added communication log tracking for WhatsApp messages, IVR calls, and email notifications with delivery status and parent engagement metrics
 - **System Monitoring & Analytics**: Added platform analytics, usage statistics, system health monitoring, security compliance tracking, and advanced administrative controls
 - **Confirmation Dialogs & UX Enhancement**: Implemented comprehensive confirmation dialogs and undo functionality across all dashboards for save/send operations

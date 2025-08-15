@@ -524,6 +524,7 @@ export default function SuperAdminDashboard() {
           <TabsTrigger value="users">Multi-Level Administration</TabsTrigger>
           <TabsTrigger value="system">System & Compliance</TabsTrigger>
           <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
+          <TabsTrigger value="enterprise">Enterprise Controls</TabsTrigger>
           <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
         </TabsList>
 
@@ -1734,6 +1735,300 @@ export default function SuperAdminDashboard() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="enterprise" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-medium">Enterprise Controls & System Management</h3>
+            <div className="flex space-x-2">
+              <Button data-testid="button-system-backup">System Backup</Button>
+              <Button variant="outline" data-testid="button-maintenance-mode">Maintenance Mode</Button>
+            </div>
+          </div>
+
+          {/* Enterprise Control Cards */}
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {/* Database Management */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Shield className="h-5 w-5" />
+                  Database Management
+                </CardTitle>
+                <CardDescription>Database operations, backups, and data integrity</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="space-y-2">
+                  <Button size="sm" className="w-full" data-testid="button-create-backup">
+                    Create Full Backup
+                  </Button>
+                  <Button size="sm" variant="outline" className="w-full" data-testid="button-restore-backup">
+                    Restore from Backup
+                  </Button>
+                  <Button size="sm" variant="outline" className="w-full" data-testid="button-data-integrity">
+                    Run Data Integrity Check
+                  </Button>
+                  <Button size="sm" variant="outline" className="w-full" data-testid="button-cleanup-logs">
+                    Cleanup System Logs
+                  </Button>
+                </div>
+                
+                <div className="pt-3 border-t">
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    <div>Last Backup: Aug 14, 2025 10:30 PM</div>
+                    <div>Database Size: 2.8 GB</div>
+                    <div>Backup Status: ✓ Healthy</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* System Security */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ShieldCheck className="h-5 w-5" />
+                  Security Management
+                </CardTitle>
+                <CardDescription>Security policies, access controls, and monitoring</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="space-y-2">
+                  <Button size="sm" className="w-full" data-testid="button-security-audit">
+                    Run Security Audit
+                  </Button>
+                  <Button size="sm" variant="outline" className="w-full" data-testid="button-access-logs">
+                    View Access Logs
+                  </Button>
+                  <Button size="sm" variant="outline" className="w-full" data-testid="button-failed-logins">
+                    Failed Login Attempts
+                  </Button>
+                  <Button size="sm" variant="outline" className="w-full" data-testid="button-password-policy">
+                    Password Policy Settings
+                  </Button>
+                </div>
+                
+                <div className="pt-3 border-t">
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    <div>Active Sessions: 142</div>
+                    <div>Failed Logins (24h): 3</div>
+                    <div>Security Level: ✓ High</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* System Performance */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="h-5 w-5" />
+                  Performance Monitoring
+                </CardTitle>
+                <CardDescription>System performance, resources, and optimization</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="space-y-2">
+                  <Button size="sm" className="w-full" data-testid="button-system-health">
+                    System Health Check
+                  </Button>
+                  <Button size="sm" variant="outline" className="w-full" data-testid="button-performance-report">
+                    Performance Report
+                  </Button>
+                  <Button size="sm" variant="outline" className="w-full" data-testid="button-resource-usage">
+                    Resource Usage Analysis
+                  </Button>
+                  <Button size="sm" variant="outline" className="w-full" data-testid="button-optimization">
+                    Auto-Optimization
+                  </Button>
+                </div>
+                
+                <div className="pt-3 border-t">
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    <div>CPU Usage: 28%</div>
+                    <div>Memory: 4.2GB / 16GB</div>
+                    <div>System Status: ✓ Optimal</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Advanced Controls */}
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <User className="h-5 w-5" />
+                  Multi-School Management
+                </CardTitle>
+                <CardDescription>Manage multiple school branches and operations</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center p-3 border rounded">
+                    <div>
+                      <div className="font-medium text-sm">SmartSchool Main Campus</div>
+                      <div className="text-xs text-muted-foreground">1,250 students • 85 teachers • Active</div>
+                    </div>
+                    <div className="flex space-x-2">
+                      <Button size="sm" variant="outline" data-testid="button-manage-main">Manage</Button>
+                      <Button size="sm" variant="outline" data-testid="button-reports-main">Reports</Button>
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-between items-center p-3 border rounded">
+                    <div>
+                      <div className="font-medium text-sm">SmartSchool East Branch</div>
+                      <div className="text-xs text-muted-foreground">850 students • 62 teachers • Active</div>
+                    </div>
+                    <div className="flex space-x-2">
+                      <Button size="sm" variant="outline" data-testid="button-manage-east">Manage</Button>
+                      <Button size="sm" variant="outline" data-testid="button-reports-east">Reports</Button>
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-between items-center p-3 border rounded">
+                    <div>
+                      <div className="font-medium text-sm">SmartSchool West Branch</div>
+                      <div className="text-xs text-muted-foreground">950 students • 71 teachers • Active</div>
+                    </div>
+                    <div className="flex space-x-2">
+                      <Button size="sm" variant="outline" data-testid="button-manage-west">Manage</Button>
+                      <Button size="sm" variant="outline" data-testid="button-reports-west">Reports</Button>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="flex gap-2 pt-4 border-t">
+                  <Button data-testid="button-add-branch">Add New Branch</Button>
+                  <Button variant="outline" data-testid="button-consolidated-report">Consolidated Report</Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="h-5 w-5" />
+                  System Configuration
+                </CardTitle>
+                <CardDescription>Global settings, integrations, and system-wide configurations</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button size="sm" variant="outline" data-testid="button-email-settings">
+                      Email Configuration
+                    </Button>
+                    <Button size="sm" variant="outline" data-testid="button-sms-settings">
+                      SMS Gateway Setup
+                    </Button>
+                    <Button size="sm" variant="outline" data-testid="button-whatsapp-config">
+                      WhatsApp Business API
+                    </Button>
+                    <Button size="sm" variant="outline" data-testid="button-payment-gateway">
+                      Payment Gateways
+                    </Button>
+                    <Button size="sm" variant="outline" data-testid="button-notification-rules">
+                      Notification Rules
+                    </Button>
+                    <Button size="sm" variant="outline" data-testid="button-data-retention">
+                      Data Retention Policy
+                    </Button>
+                  </div>
+                </div>
+                
+                <div className="pt-4 border-t space-y-2">
+                  <h4 className="font-medium text-sm">Integration Status</h4>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="flex justify-between">
+                      <span>Email Service:</span>
+                      <span className="text-green-600">✓ Active</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>SMS Gateway:</span>
+                      <span className="text-green-600">✓ Active</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>WhatsApp API:</span>
+                      <span className="text-green-600">✓ Active</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Payment Gateway:</span>
+                      <span className="text-green-600">✓ Active</span>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Emergency Controls */}
+          <Card className="border-red-200">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-red-700">
+                <AlertTriangle className="h-5 w-5" />
+                Emergency Controls
+              </CardTitle>
+              <CardDescription>Critical system controls for emergency situations</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-4">
+                <Button 
+                  variant="destructive" 
+                  size="sm" 
+                  data-testid="button-maintenance-mode"
+                  className="h-auto py-3"
+                >
+                  <div className="text-center">
+                    <div className="font-medium">Maintenance Mode</div>
+                    <div className="text-xs mt-1">Lock system for maintenance</div>
+                  </div>
+                </Button>
+                
+                <Button 
+                  variant="destructive" 
+                  size="sm" 
+                  data-testid="button-emergency-backup"
+                  className="h-auto py-3"
+                >
+                  <div className="text-center">
+                    <div className="font-medium">Emergency Backup</div>
+                    <div className="text-xs mt-1">Immediate full system backup</div>
+                  </div>
+                </Button>
+                
+                <Button 
+                  variant="destructive" 
+                  size="sm" 
+                  data-testid="button-reset-passwords"
+                  className="h-auto py-3"
+                >
+                  <div className="text-center">
+                    <div className="font-medium">Reset All Passwords</div>
+                    <div className="text-xs mt-1">Force password reset for all users</div>
+                  </div>
+                </Button>
+                
+                <Button 
+                  variant="destructive" 
+                  size="sm" 
+                  data-testid="button-emergency-contact"
+                  className="h-auto py-3"
+                >
+                  <div className="text-center">
+                    <div className="font-medium">Emergency Contact</div>
+                    <div className="text-xs mt-1">Send alerts to all stakeholders</div>
+                  </div>
+                </Button>
+              </div>
+              
+              <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded text-xs text-red-700">
+                <strong>Warning:</strong> Emergency controls affect the entire system. Use only when necessary and with proper authorization.
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="dashboard-access" className="space-y-4">

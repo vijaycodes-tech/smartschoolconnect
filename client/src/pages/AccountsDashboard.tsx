@@ -228,6 +228,7 @@ export default function AccountsDashboard() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="class-fees">Class Fee Management</TabsTrigger>
           <TabsTrigger value="payment-tracking">Payment Tracking</TabsTrigger>
+          <TabsTrigger value="expenses">Non-Staff Expenses</TabsTrigger>
           <TabsTrigger value="overdue-management">Overdue Management</TabsTrigger>
           <TabsTrigger value="reports">Financial Reports</TabsTrigger>
         </TabsList>
@@ -607,6 +608,310 @@ export default function AccountsDashboard() {
                   ))}
                 </TableBody>
               </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="expenses" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-medium">Non-Staff Expenses Management</h3>
+            <div className="flex space-x-2">
+              <Button data-testid="button-add-expense">Add New Expense</Button>
+              <Button variant="outline" data-testid="button-expense-categories">Manage Categories</Button>
+            </div>
+          </div>
+
+          {/* Expense Overview Cards */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Transport Expenses</CardTitle>
+                <Car className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">₹45,600</div>
+                <p className="text-xs text-muted-foreground">This month</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Miscellaneous</CardTitle>
+                <Receipt className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">₹12,800</div>
+                <p className="text-xs text-muted-foreground">This month</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Utilities</CardTitle>
+                <Settings className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">₹28,500</div>
+                <p className="text-xs text-muted-foreground">This month</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">₹86,900</div>
+                <p className="text-xs text-muted-foreground">This month</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Expense Categories Management */}
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Car className="h-5 w-5" />
+                  Transport Expenses
+                </CardTitle>
+                <CardDescription>Vehicle maintenance, fuel, and transportation costs</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center p-3 border rounded">
+                    <div>
+                      <div className="font-medium text-sm">School Bus Fuel</div>
+                      <div className="text-xs text-muted-foreground">Monthly fuel expenses for school buses</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-medium">₹25,600</div>
+                      <div className="text-xs text-muted-foreground">This month</div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-between items-center p-3 border rounded">
+                    <div>
+                      <div className="font-medium text-sm">Vehicle Maintenance</div>
+                      <div className="text-xs text-muted-foreground">Bus servicing and repairs</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-medium">₹12,000</div>
+                      <div className="text-xs text-muted-foreground">This month</div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-between items-center p-3 border rounded">
+                    <div>
+                      <div className="font-medium text-sm">Driver Allowances</div>
+                      <div className="text-xs text-muted-foreground">Travel and meal allowances</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-medium">₹8,000</div>
+                      <div className="text-xs text-muted-foreground">This month</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <Button 
+                  size="sm" 
+                  className="w-full"
+                  data-testid="button-add-transport-expense"
+                  onClick={() => showConfirmation(
+                    "Add Transport Expense",
+                    "Record a new transport-related expense with receipt and details.",
+                    () => toast({ title: "Transport Expense", description: "Opening expense entry form..." })
+                  )}
+                >
+                  Add Transport Expense
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Receipt className="h-5 w-5" />
+                  Miscellaneous Expenses
+                </CardTitle>
+                <CardDescription>Office supplies, maintenance, and other operational costs</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center p-3 border rounded">
+                    <div>
+                      <div className="font-medium text-sm">Office Supplies</div>
+                      <div className="text-xs text-muted-foreground">Stationery, printing, and materials</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-medium">₹5,200</div>
+                      <div className="text-xs text-muted-foreground">This month</div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-between items-center p-3 border rounded">
+                    <div>
+                      <div className="font-medium text-sm">Building Maintenance</div>
+                      <div className="text-xs text-muted-foreground">Cleaning, repairs, and upkeep</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-medium">₹4,800</div>
+                      <div className="text-xs text-muted-foreground">This month</div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-between items-center p-3 border rounded">
+                    <div>
+                      <div className="font-medium text-sm">Event Expenses</div>
+                      <div className="text-xs text-muted-foreground">School events and activities</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-medium">₹2,800</div>
+                      <div className="text-xs text-muted-foreground">This month</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <Button 
+                  size="sm" 
+                  className="w-full"
+                  data-testid="button-add-misc-expense"
+                  onClick={() => showConfirmation(
+                    "Add Miscellaneous Expense",
+                    "Record a new miscellaneous expense with appropriate categorization.",
+                    () => toast({ title: "Miscellaneous Expense", description: "Opening expense entry form..." })
+                  )}
+                >
+                  Add Miscellaneous Expense
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Utilities and Other Expenses */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Settings className="h-5 w-5" />
+                Utilities & Infrastructure Expenses
+              </CardTitle>
+              <CardDescription>Electricity, water, internet, and infrastructure maintenance costs</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="space-y-3">
+                  <h4 className="font-medium">Utilities</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center p-2 border rounded">
+                      <span className="text-sm">Electricity Bill</span>
+                      <span className="font-medium">₹18,500</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 border rounded">
+                      <span className="text-sm">Water Bill</span>
+                      <span className="font-medium">₹3,200</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 border rounded">
+                      <span className="text-sm">Internet & Phone</span>
+                      <span className="font-medium">₹4,800</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 border rounded">
+                      <span className="text-sm">Gas/Cooking</span>
+                      <span className="font-medium">₹2,000</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <h4 className="font-medium">Equipment & Technology</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center p-2 border rounded">
+                      <span className="text-sm">Computer Maintenance</span>
+                      <span className="font-medium">₹8,500</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 border rounded">
+                      <span className="text-sm">Software Licenses</span>
+                      <span className="font-medium">₹6,200</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 border rounded">
+                      <span className="text-sm">Audio/Visual Equipment</span>
+                      <span className="font-medium">₹3,800</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 border rounded">
+                      <span className="text-sm">Security System</span>
+                      <span className="font-medium">₹2,500</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <h4 className="font-medium">Compliance & Legal</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center p-2 border rounded">
+                      <span className="text-sm">Insurance Premiums</span>
+                      <span className="font-medium">₹12,000</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 border rounded">
+                      <span className="text-sm">Legal Consultancy</span>
+                      <span className="font-medium">₹5,000</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 border rounded">
+                      <span className="text-sm">Audit Fees</span>
+                      <span className="font-medium">₹8,000</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 border rounded">
+                      <span className="text-sm">Regulatory Compliance</span>
+                      <span className="font-medium">₹3,500</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-2 mt-6 pt-4 border-t">
+                <Button 
+                  data-testid="button-add-utility-expense"
+                  onClick={() => showConfirmation(
+                    "Add Utility Expense",
+                    "Record utility bills and infrastructure expenses with bill details.",
+                    () => toast({ title: "Utility Expense", description: "Opening utility expense form..." })
+                  )}
+                >
+                  Add Utility Expense
+                </Button>
+                <Button 
+                  variant="outline" 
+                  data-testid="button-bulk-upload-expenses"
+                  onClick={() => showConfirmation(
+                    "Bulk Upload Expenses",
+                    "Upload multiple expenses from Excel/CSV file for batch processing.",
+                    () => toast({ title: "Bulk Upload", description: "Opening bulk expense upload..." })
+                  )}
+                >
+                  Bulk Upload Expenses
+                </Button>
+                <Button 
+                  variant="outline" 
+                  data-testid="button-expense-approval"
+                  onClick={() => showConfirmation(
+                    "Expense Approval Workflow",
+                    "Configure approval workflow for different expense categories and amounts.",
+                    () => toast({ title: "Approval Workflow", description: "Opening expense approval settings..." })
+                  )}
+                >
+                  Approval Workflow
+                </Button>
+                <Button 
+                  variant="outline" 
+                  data-testid="button-expense-analytics"
+                  onClick={() => showConfirmation(
+                    "Expense Analytics",
+                    "View detailed analytics and trends for all expense categories.",
+                    () => toast({ title: "Expense Analytics", description: "Generating expense analytics report..." })
+                  )}
+                >
+                  View Analytics
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

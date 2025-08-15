@@ -66,7 +66,7 @@ function Router() {
             </ProtectedRoute>
           </Route>
           <Route path="/accounts-dashboard">
-            <ProtectedRoute allowedRoles={["accounts", "admin", "super_admin"]}>
+            <ProtectedRoute allowedRoles={["super_admin"]}>
               <AccountsDashboard />
             </ProtectedRoute>
           </Route>
