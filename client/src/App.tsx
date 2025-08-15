@@ -30,11 +30,11 @@ function Router() {
         <Route path="/" component={Landing} />
       ) : (
         <>
-          <Route path="/" component={RoleSelector} />
+          <Route path="/" component={Home} />
           <Route path="/student" component={StudentDashboard} />
           <Route path="/teacher" component={TeacherDashboard} />
           <Route path="/admin" component={AdminDashboard} />
-          <Route path="/role-demo" component={RoleDemo} />
+          <Route path="/admin/role-management" component={RoleSelector} />
         </>
       )}
       <Route component={NotFound} />
