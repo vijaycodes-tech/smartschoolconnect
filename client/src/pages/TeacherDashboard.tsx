@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
-import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle, LogOut, User, XCircle, Search, Filter, Upload, Send, GraduationCap, ShieldCheck, Star, ThumbsUp } from "lucide-react"
+import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle, LogOut, User, XCircle, Search, Filter, Upload, Send, GraduationCap, ShieldCheck, Star, ThumbsUp, Plus, FileText, Bell } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { teacherAPI, assignmentAPI, attendanceAPI, studentAPI } from "@/lib/api"
 import { useState } from "react"
@@ -383,22 +383,61 @@ export default function TeacherDashboard() {
                   <MessageSquare className="h-4 w-4 mr-2" />
                   Parent Messages
                 </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
+                  disabled={!isPresentToday}
+                  onClick={() => setCreateAssignmentDialog(true)}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Assignment
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
+                  disabled={!isPresentToday}
+                  onClick={() => setMarkAttendanceDialog(true)}
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Mark Attendance
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
+                  disabled={!isPresentToday}
+                >
+                  <FileText className="h-4 w-4 mr-2" />
+                  Grade Submissions
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
+                  disabled={!isPresentToday}
+                >
+                  <Bell className="h-4 w-4 mr-2" />
+                  Send Announcement
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
+                  disabled={!isPresentToday}
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  Upload Materials
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
+                  disabled={!isPresentToday}
+                >
+                  <Send className="h-4 w-4 mr-2" />
+                  Post Homework
+                </Button>
               </div>
               {!isPresentToday && (
                 <p className="text-sm text-red-600">
                   🚫 Actions disabled - Teacher must be active to perform tasks
                 </p>
-              )}
-              
-              {/* Class Teacher Status */}
-              {teacherClasses && teacherClasses.length > 1 && (
-                <div className="mt-4 p-3 bg-blue-50 rounded-lg">
-                  <h4 className="font-medium text-sm mb-2">Class Teacher Status</h4>
-                  <p className="text-xs text-blue-700">
-                    You are the class teacher for {teacherClasses.length} classes. 
-                    Use the tabs above to manage all your classes efficiently.
-                  </p>
-                </div>
               )}
             </CardContent>
           </Card>
