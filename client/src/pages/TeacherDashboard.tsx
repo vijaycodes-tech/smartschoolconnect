@@ -207,39 +207,44 @@ export default function TeacherDashboard() {
   }
 
   return (
-    <div className="min-h-screen dashboard-teacher">
+    <div className="min-h-screen dashboard-layout">
       <div className="space-y-6 p-6">
       {/* Header with Status and Search */}
-      <div className="space-y-4">
-        <div className="flex justify-between items-center bg-white rounded-lg p-4 shadow-sm border">
+      <div className="space-y-4 animate-fade-in">
+        <div className="flex justify-between items-center bg-gradient-to-r from-white to-blue-50 rounded-xl p-6 shadow-professional border border-blue-100">
           <div className="flex items-center gap-4">
             <div>
-              <div className="flex items-center gap-2">
-                <User className="h-6 w-6 text-gray-600" />
-                <h1 className="text-3xl font-bold tracking-tight text-gray-900">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-100 rounded-lg">
+                  <User className="h-6 w-6 text-blue-600" />
+                </div>
+                <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
                   Teacher Dashboard - {teacherProfile?.firstName} {teacherProfile?.lastName}
                 </h1>
               </div>
-              <div className="flex items-center gap-2 mt-1">
-                <StatusIcon className={`h-4 w-4 ${statusColor}`} />
-                <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs">
+              <div className="flex items-center gap-3 mt-3">
+                <StatusIcon className={`h-4 w-4 ${statusColor} transition-all duration-300`} />
+                <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs px-3 py-1 shadow-sm">
                   {isPresentToday ? "Active" : "Inactive"}
                 </Badge>
+                <span className="text-sm text-gray-500">•</span>
+                <span className="text-sm text-gray-600 font-medium">Professional Teacher Portal</span>
               </div>
             </div>
           </div>
-        <div className="flex items-center space-x-2">
-          <Button>
+        <div className="flex items-center space-x-3">
+          <Button className="btn-professional shadow-sm">
             <Clock className="h-4 w-4 mr-2" />
             Schedule
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" className="shadow-sm">
             <MessageSquare className="h-4 w-4 mr-2" />
             Messages
           </Button>
           <Button 
             variant="destructive" 
             size="sm"
+            className="shadow-sm"
             onClick={() => window.location.href = '/api/logout'}
           >
             <LogOut className="h-4 w-4 mr-2" />
@@ -249,15 +254,17 @@ export default function TeacherDashboard() {
         </div>
         
         {/* Universal Search Panel */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Search className="h-5 w-5" />
+        <Card className="card-hover shadow-professional animate-slide-in">
+          <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-t-lg">
+            <CardTitle className="flex items-center gap-2 text-gray-800">
+              <div className="p-2 bg-blue-100 rounded-lg">
+                <Search className="h-5 w-5 text-blue-600" />
+              </div>
               Student & Teacher Search
             </CardTitle>
-            <CardDescription>Search by Student ID, Student Name, Teacher ID, or Teacher Name</CardDescription>
+            <CardDescription className="text-gray-600">Search by Student ID, Student Name, Teacher ID, or Teacher Name</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="bg-white">
             <div className="flex gap-2">
               <Input
                 placeholder="Enter Student ID, Name, Teacher ID, or Teacher Name..."
@@ -287,19 +294,35 @@ export default function TeacherDashboard() {
       </div>
 
       {/* Single Class Teacher Overview */}
-      <Card className="mb-6">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+      <Card className="mb-6 card-hover animate-fade-in">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-t-lg">
           <div>
-            <CardTitle className="text-lg font-medium">
-              Class Teacher Dashboard - {teacherClasses?.[0]?.name || 'No Class Assigned'}
+            <CardTitle className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+              <GraduationCap className="h-6 w-6 text-blue-600" />
+              Welcome back, {teacherProfile?.firstName} {teacherProfile?.lastName}
             </CardTitle>
-            <p className="text-sm text-muted-foreground mt-1">
-              Total Students: {teacherClasses?.[0]?.studentsCount || 0} • {attendanceMode === 'daily' ? 'Daily Attendance Mode' : 'Period-wise Attendance Mode'}
+            <p className="text-sm text-gray-600 mt-2 flex items-center gap-4">
+              <span className="flex items-center gap-1">
+                <Users className="h-4 w-4 text-blue-500" />
+                <span className="font-semibold">{teacherClasses?.[0]?.studentsCount || 0}</span> Students
+              </span>
+              <span className="flex items-center gap-1">
+                <BookOpen className="h-4 w-4 text-green-500" />
+                {teacherClasses?.[0]?.name || 'No Class Assigned'}
+              </span>
+              <span className="flex items-center gap-1">
+                <Clock className="h-4 w-4 text-amber-500" />
+                {attendanceMode === 'daily' ? 'Daily Mode' : 'Period Mode'}
+              </span>
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="text-sm">Class Teacher</Badge>
-            <GraduationCap className="h-5 w-5 text-muted-foreground" />
+          <div className="flex items-center gap-3">
+            <Badge className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-3 py-1 text-sm font-medium">
+              Class Teacher
+            </Badge>
+            <div className="h-8 w-8 rounded-full bg-gradient-to-r from-blue-100 to-indigo-100 flex items-center justify-center">
+              <CheckCircle className="h-5 w-5 text-blue-600" />
+            </div>
           </div>
         </CardHeader>
       </Card>
@@ -310,62 +333,76 @@ export default function TeacherDashboard() {
 
 
           {/* Class Stats Cards */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Card>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <Card className="card-hover animate-scale-in border-l-4 border-l-blue-500">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Students</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-medium text-gray-600">Total Students</CardTitle>
+                <div className="p-2 bg-blue-100 rounded-lg">
+                  <Users className="h-4 w-4 text-blue-600" />
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
+                <div className="text-3xl font-bold text-gray-900 mb-1">
                   {teacherClasses && teacherClasses[0]?.studentsCount || 28}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  In {teacherClasses && teacherClasses[0]?.name || '10th Standard'}
+                <p className="text-xs text-gray-500 flex items-center gap-1">
+                  <BookOpen className="h-3 w-3" />
+                  {teacherClasses && teacherClasses[0]?.name || '10th Standard'}
                 </p>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="card-hover animate-scale-in border-l-4 border-l-green-500" style={{animationDelay: '0.1s'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
+                <CardTitle className="text-sm font-medium text-gray-600">
                   {attendanceMode === 'daily' ? "Today's Attendance" : "Current Period Attendance"}
                 </CardTitle>
-                <CheckCircle className="h-4 w-4 text-muted-foreground" />
+                <div className="p-2 bg-green-100 rounded-lg">
+                  <CheckCircle className="h-4 w-4 text-green-600" />
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center gap-2">
-                  <span className="text-xl font-bold text-green-600">25</span>
-                  <span className="text-muted-foreground">/</span>
-                  <span className="text-xl font-bold text-red-600">3</span>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-3xl font-bold text-green-600">25</span>
+                  <span className="text-gray-400 text-lg">/</span>
+                  <span className="text-3xl font-bold text-red-500">3</span>
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-gray-500">
                   Present/Absent
                 </p>
+                <div className="mt-2 w-full bg-gray-200 rounded-full h-1.5">
+                  <div className="bg-green-500 h-1.5 rounded-full transition-all duration-500" style={{width: '89%'}}></div>
+                </div>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="card-hover animate-scale-in border-l-4 border-l-purple-500" style={{animationDelay: '0.2s'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Class Assignments</CardTitle>
-                <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-medium text-gray-600">Class Assignments</CardTitle>
+                <div className="p-2 bg-purple-100 rounded-lg">
+                  <ClipboardCheck className="h-4 w-4 text-purple-600" />
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">5</div>
-                <p className="text-xs text-muted-foreground">
+                <div className="text-3xl font-bold text-gray-900 mb-1">5</div>
+                <p className="text-xs text-gray-500 flex items-center gap-1">
+                  <Calendar className="h-3 w-3" />
                   2 due this week
                 </p>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="card-hover animate-scale-in border-l-4 border-l-amber-500" style={{animationDelay: '0.3s'}}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Class Average</CardTitle>
-                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-medium text-gray-600">Class Average</CardTitle>
+                <div className="p-2 bg-amber-100 rounded-lg">
+                  <TrendingUp className="h-4 w-4 text-amber-600" />
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">89%</div>
-                <p className="text-xs text-muted-foreground">
+                <div className="text-3xl font-bold text-gray-900 mb-1">89%</div>
+                <p className="text-xs text-gray-500 flex items-center gap-1">
+                  <TrendingUp className="h-3 w-3 text-green-500" />
                   +3% from last month
                 </p>
               </CardContent>
@@ -386,13 +423,16 @@ export default function TeacherDashboard() {
       )}
 
       {/* Quick Actions Section - Enhanced */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
-          <CardDescription>Essential teaching tools and classroom management features</CardDescription>
+      <Card className="animate-slide-in card-hover">
+        <CardHeader className="bg-gradient-to-r from-indigo-50 to-blue-50 rounded-t-lg">
+          <CardTitle className="text-xl font-bold text-gray-800 flex items-center gap-2">
+            <Zap className="h-5 w-5 text-blue-600" />
+            Quick Actions
+          </CardTitle>
+          <CardDescription className="text-gray-600">Essential teaching tools and classroom management features</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
+        <CardContent className="p-6">
+          <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
             <Button 
               className="w-full" 
               data-testid="button-create-assignment"
@@ -608,17 +648,67 @@ export default function TeacherDashboard() {
       </Card>
 
       {/* Main Dashboard Tabs */}
-      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-8">
-          <TabsTrigger value="classes">My Classes</TabsTrigger>
-          <TabsTrigger value="assignments">Assignments</TabsTrigger>
-          <TabsTrigger value="attendance">Attendance</TabsTrigger>
-          <TabsTrigger value="homework">Homework</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="lesson-plans">Lesson Plans</TabsTrigger>
-          <TabsTrigger value="parent-messages">Parent Messages</TabsTrigger>
-          <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
-        </TabsList>
+      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6 animate-fade-in">
+        <div className="bg-white rounded-xl border shadow-sm p-2">
+          <TabsList className="grid w-full grid-cols-8 bg-gray-50 rounded-lg p-1">
+            <TabsTrigger 
+              value="classes"
+              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
+            >
+              <GraduationCap className="h-4 w-4 mr-1" />
+              My Classes
+            </TabsTrigger>
+            <TabsTrigger 
+              value="assignments"
+              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
+            >
+              <FileText className="h-4 w-4 mr-1" />
+              Assignments
+            </TabsTrigger>
+            <TabsTrigger 
+              value="attendance"
+              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
+            >
+              <CheckCircle className="h-4 w-4 mr-1" />
+              Attendance
+            </TabsTrigger>
+            <TabsTrigger 
+              value="homework"
+              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
+            >
+              <BookOpen className="h-4 w-4 mr-1" />
+              Homework
+            </TabsTrigger>
+            <TabsTrigger 
+              value="analytics"
+              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
+            >
+              <BarChart3 className="h-4 w-4 mr-1" />
+              Analytics
+            </TabsTrigger>
+            <TabsTrigger 
+              value="lesson-plans"
+              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
+            >
+              <Calendar className="h-4 w-4 mr-1" />
+              Lesson Plans
+            </TabsTrigger>
+            <TabsTrigger 
+              value="parent-messages"
+              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
+            >
+              <MessageSquare className="h-4 w-4 mr-1" />
+              Parent Messages
+            </TabsTrigger>
+            <TabsTrigger 
+              value="dashboard-access"
+              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
+            >
+              <Settings className="h-4 w-4 mr-1" />
+              Dashboard Access
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* Classes Tab */}
         <TabsContent value="classes" className="space-y-4">
