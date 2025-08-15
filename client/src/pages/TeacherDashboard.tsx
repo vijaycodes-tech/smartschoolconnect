@@ -295,156 +295,23 @@ export default function TeacherDashboard() {
 
 
 
-          {/* Class-Specific Tabs */}
-          <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="assignments">Assignments</TabsTrigger>
-              <TabsTrigger value="attendance">Attendance</TabsTrigger>
-            </TabsList>
-
-
-
-            <TabsContent value="assignments">
-              <Card>
-                <CardHeader>
-                  <CardTitle>
-                    {teacherClasses[0]?.name} Assignments
-                  </CardTitle>
-                  <CardDescription>Create and manage assignments for your class</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <Button onClick={() => setCreateAssignmentDialog(true)} size="lg">
-                      Create New Assignment for {teacherClasses[0]?.name}
-                    </Button>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Assignment</TableHead>
-                          <TableHead>Due Date</TableHead>
-                          <TableHead>Submissions</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead>Actions</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        <TableRow>
-                          <TableCell>Math Quiz 1</TableCell>
-                          <TableCell>Jan 20, 2025</TableCell>
-                          <TableCell>25/28</TableCell>
-                          <TableCell><Badge variant="default">Active</Badge></TableCell>
-                          <TableCell><Button variant="outline" size="sm">Review</Button></TableCell>
-                        </TableRow>
-                        <TableRow>
-                          <TableCell>Algebra Homework</TableCell>
-                          <TableCell>Jan 22, 2025</TableCell>
-                          <TableCell>28/28</TableCell>
-                          <TableCell><Badge variant="outline">Completed</Badge></TableCell>
-                          <TableCell><Button variant="outline" size="sm">Grades</Button></TableCell>
-                        </TableRow>
-                        <TableRow>
-                          <TableCell>Chapter 5 Practice</TableCell>
-                          <TableCell>Jan 25, 2025</TableCell>
-                          <TableCell>0/28</TableCell>
-                          <TableCell><Badge variant="secondary">Draft</Badge></TableCell>
-                          <TableCell><Button variant="outline" size="sm">Publish</Button></TableCell>
-                        </TableRow>
-                      </TableBody>
-                    </Table>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="attendance">
-              <Card>
-                <CardHeader>
-                  <CardTitle>
-                    {teacherClasses[0]?.name} Attendance Management
-                  </CardTitle>
-                  <CardDescription>
-                    {attendanceMode === 'daily' ? 
-                      'Daily attendance tracking - Mark once per day for entire class' : 
-                      'Period-wise attendance - Track attendance for each period separately'
-                    }
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {/* Current Class Info */}
-                  <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className="font-medium">Class Information</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {teacherClasses[0]?.name}
-                          {attendanceMode === 'per-class' && selectedPeriod && ` - ${selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1).replace('-', ' ')}`}
-                        </p>
-                      </div>
-                      <Badge variant="outline">
-                        {teacherClasses[0]?.studentsCount || 28} Students
-                      </Badge>
-                    </div>
-                  </div>
-
-
-
-                  {/* Date Selection */}
-                  <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                    <h4 className="font-medium mb-2">Select Date</h4>
-                    <input 
-                      type="date" 
-                      value={selectedDate}
-                      onChange={(e) => setSelectedDate(e.target.value)}
-                      className="border border-gray-300 rounded px-3 py-2"
-                    />
-                    <p className="text-xs text-green-600 mt-1">
-                      Choose the date for attendance marking
-                    </p>
-                  </div>
-
-                  {/* Attendance Action Button */}
-                  <Button 
-                    onClick={() => setMarkAttendanceDialog(true)}
-                    disabled={attendanceMode === 'per-class' && !selectedPeriod}
-                    className="w-full"
-                    size="lg"
-                  >
-                    {attendanceMode === 'daily' ? 
-                      `Mark Daily Attendance for ${teacherClasses[0]?.name}` :
-                      `Mark ${selectedPeriod ? selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1).replace('-', ' ') : 'Period'} Attendance`
-                    }
-                  </Button>
-
-                  {/* Attendance History Preview */}
-                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                    <h4 className="font-medium mb-2">Recent Attendance</h4>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span>Today ({format(new Date(), 'MMM dd, yyyy')}):</span>
-                        <Badge variant="default">25/28 Present</Badge>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Yesterday:</span>
-                        <Badge variant="outline">27/28 Present</Badge>
-                      </div>
-                      {attendanceMode === 'per-class' && (
-                        <div className="mt-3 pt-3 border-t">
-                          <p className="text-xs font-medium mb-1">Today's Periods:</p>
-                          <div className="grid grid-cols-3 gap-2 text-xs">
-                            <Badge variant="default" className="text-center">P1: 28/28</Badge>
-                            <Badge variant="default" className="text-center">P2: 27/28</Badge>
-                            <Badge variant="outline" className="text-center">P3: Pending</Badge>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-
-          </Tabs>
+          {/* Simplified Class View - Show class info card */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Class Management</CardTitle>
+              <CardDescription>
+                Managing {teacherClasses[0]?.name} - Use the main dashboard tabs below for detailed functionality
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-4">
+                <GraduationCap className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                <p className="text-muted-foreground">
+                  Access assignments and attendance management through the main dashboard tabs below.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       )}
 
