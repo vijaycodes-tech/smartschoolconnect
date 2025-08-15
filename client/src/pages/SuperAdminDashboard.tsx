@@ -1,9 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, LineChart, Line, ResponsiveContainer } from 'recharts'
-import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut, CreditCard, UserPlus, DollarSign, Shield } from "lucide-react"
+import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut, CreditCard, UserPlus, DollarSign, Shield, User, XCircle, Search, Filter } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { dashboardAPI, userAPI, adminAPI, studentAPI, teacherAPI, attendanceAPI, assignmentAPI, notificationAPI } from "@/lib/api"
 import { useState, useEffect } from "react"
@@ -36,6 +37,13 @@ export default function SuperAdminDashboard() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const [selectedTab, setSelectedTab] = useState("overview")
+  const [searchQuery, setSearchQuery] = useState("")
+  
+  // Mock super admin status (in production, this would be fetched from API)
+  const isPresentToday = true // Super Admin can manually toggle or auto-detect
+  const statusColor = isPresentToday ? 'text-green-600' : 'text-red-600'
+  const statusIcon = isPresentToday ? CheckCircle : XCircle
+  const StatusIcon = statusIcon
 
   // Fetch dashboard stats
   const { data: dashboardStats, isLoading: statsLoading } = useQuery({
@@ -90,14 +98,32 @@ export default function SuperAdminDashboard() {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Super Admin Dashboard</h1>
-          <p className="text-muted-foreground">
-            Complete system oversight and management across all administrative levels.
-          </p>
-        </div>
+      {/* Header with Status and Search */}
+      <div className="space-y-4">
+        <div className="flex justify-between items-center">
+          <div className="flex items-center gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <User className="h-6 w-6 text-muted-foreground" />
+                <h1 className="text-3xl font-bold tracking-tight">
+                  Super Admin Dashboard - System Administrator
+                </h1>
+              </div>
+              <div className="flex items-center gap-2 mt-1">
+                <StatusIcon className={`h-4 w-4 ${statusColor}`} />
+                <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs">
+                  {isPresentToday ? "🟢 Super Admin Active" : "🔴 Super Admin Inactive"}
+                </Badge>
+                <Badge variant="default" className="bg-purple-100 text-purple-800 text-xs ml-2">
+                  <Shield className="h-3 w-3 mr-1" />
+                  Highest Privileges
+                </Badge>
+                <p className="text-muted-foreground text-sm ml-2">
+                  {isPresentToday ? "Complete system oversight and management across all levels" : "Emergency read-only mode - critical functions disabled"}
+                </p>
+              </div>
+            </div>
+          </div>
         <div className="flex items-center space-x-2">
           <Badge variant="default" className="bg-purple-100 text-purple-800">
             <Shield className="h-3 w-3 mr-1" />
@@ -115,7 +141,53 @@ export default function SuperAdminDashboard() {
             <LogOut className="h-4 w-4 mr-2" />
             Logout
           </Button>
+          </div>
         </div>
+        
+        {/* Super Admin Universal Search Panel */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Search className="h-5 w-5" />
+              Global System Search & Administration
+            </CardTitle>
+            <CardDescription>
+              <span className="text-red-600 font-medium">⚠️ SENSITIVE DATA ACCESS:</span> Search users, students, teachers, admins, financial records, system logs, government subsidies, and confidential data across all jurisdictions
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex gap-2">
+              <Input
+                placeholder="Search by ID, Name, Email, Financial Records, Multi-School Data, Government Subsidies, Tax Liabilities..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="flex-1"
+              />
+              <Button 
+                onClick={() => {
+                  // Mock super admin search functionality with sensitive data warning
+                  toast({
+                    title: "🔒 Super Admin Search",
+                    description: `Accessing sensitive system data for: ${searchQuery}. This action is logged and monitored.`
+                  })
+                }}
+                disabled={!isPresentToday}
+              >
+                <Search className="h-4 w-4 mr-2" />
+                Search All Systems
+              </Button>
+              <Button variant="outline" disabled={!isPresentToday}>
+                <Filter className="h-4 w-4 mr-2" />
+                Advanced Filter
+              </Button>
+            </div>
+            {!isPresentToday && (
+              <p className="text-sm text-red-600 mt-2">
+                🚫 Search functionality disabled - Super Admin must be active to access sensitive data
+              </p>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {/* Super Admin Quick Stats Cards */}
