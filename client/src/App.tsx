@@ -14,6 +14,7 @@ import RoleDemo from "@/pages/RoleDemo";
 import RoleSelector from "@/pages/RoleSelector";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import UserDemo from "@/pages/UserDemo";
+import AuthDemo from "@/pages/AuthDemo";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -32,6 +33,7 @@ function Router() {
         <>
           <Route path="/" component={Landing} />
           <Route path="/demo" component={UserDemo} />
+          <Route path="/auth-demo" component={AuthDemo} />
         </>
       ) : (
         <>
