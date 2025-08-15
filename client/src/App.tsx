@@ -10,6 +10,7 @@ import Home from "@/pages/Home";
 import StudentDashboard from "@/pages/StudentDashboard";
 import TeacherDashboard from "@/pages/TeacherDashboard";
 import AdminDashboard from "@/pages/AdminDashboard";
+import RoleDemo from "@/pages/RoleDemo";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -32,6 +33,7 @@ function Router() {
           <Route path="/student" component={StudentDashboard} />
           <Route path="/teacher" component={TeacherDashboard} />
           <Route path="/admin" component={AdminDashboard} />
+          <Route path="/role-demo" component={RoleDemo} />
         </>
       )}
       <Route component={NotFound} />
