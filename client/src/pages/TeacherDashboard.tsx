@@ -693,7 +693,7 @@ export default function TeacherDashboard() {
                 </div>
               ) : (
                 /* Per-Class Attendance - Single Class with Period Selection */
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid gap-4 md:grid-cols-4">
                   <div className="space-y-2">
                     <Label>Class</Label>
                     <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
@@ -702,6 +702,13 @@ export default function TeacherDashboard() {
                         {teacherClasses[0]?.studentsCount || 25} students
                       </div>
                     </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Period Name</Label>
+                    <Input 
+                      placeholder="e.g., Mathematics, Physics"
+                      className="border border-gray-300"
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label>Time Period</Label>
