@@ -207,77 +207,33 @@ export default function TeacherDashboard() {
         </Card>
       </div>
 
-      {/* Class Teacher Overview */}
+      {/* Single Class Teacher Overview */}
       <Card className="mb-6">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <div>
             <CardTitle className="text-lg font-medium">
-              You are a Class Teacher for: {teacherClasses?.map((cls: any) => cls.name.split(' ')[0]).join(' and ') || 'No Classes'}
+              Class Teacher Dashboard - {teacherClasses?.[0]?.name || 'No Class Assigned'}
             </CardTitle>
             <p className="text-sm text-muted-foreground mt-1">
-              Total Classes: {teacherClasses?.length || 0} • Switch between classes using tabs below
+              Total Students: {teacherClasses?.[0]?.studentsCount || 0} • {attendanceMode === 'daily' ? 'Daily Attendance Mode' : 'Period-wise Attendance Mode'}
             </p>
           </div>
-          <GraduationCap className="h-5 w-5 text-muted-foreground" />
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary" className="text-sm">Class Teacher</Badge>
+            <GraduationCap className="h-5 w-5 text-muted-foreground" />
+          </div>
         </CardHeader>
       </Card>
 
-      {/* Class Selection Tabs */}
-      <div className="mb-6">
-        <div className="flex flex-wrap gap-2 border-b">
-          {teacherClasses && teacherClasses.length > 0 ? (
-            teacherClasses.map((cls: any, index: number) => (
-              <Button
-                key={cls.id}
-                variant={activeClassTab === cls.id.toString() ? "default" : "outline"}
-                className="rounded-b-none border-b-0"
-                onClick={() => {
-                  setActiveClassTab(cls.id.toString())
-                  setSelectedClassDashboard('')
-                }}
-              >
-                <GraduationCap className="h-4 w-4 mr-2" />
-                {cls.name}
-                <Badge variant="secondary" className="ml-2 text-xs">
-                  {cls.studentsCount || 28}
-                </Badge>
-              </Button>
-            ))
-          ) : (
-            <div className="p-4 text-center text-muted-foreground">
-              No classes assigned as class teacher
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Active Class Dashboard */}
-      {activeClassTab && (
+      {/* Single Class Dashboard - Always Active */}
+      {teacherClasses && teacherClasses.length > 0 && (
         <div className="space-y-6">
-          {/* Active Class Header */}
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold">
-                {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name} - Class Teacher Dashboard
-              </h2>
-              <p className="text-muted-foreground">
-                Managing {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.studentsCount || 28} Students
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="text-sm">Class Teacher</Badge>
-              <Badge variant="outline" className="text-sm">
-                {attendanceMode === 'daily' ? 'Daily Attendance' : 'Period-wise Attendance'}
-              </Badge>
-            </div>
-          </div>
-
-          {/* Attendance Mode Selection for Active Class */}
+          {/* Attendance Mode Selection */}
           <Card className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold text-lg">Attendance Mode Settings</h3>
               <Badge variant="outline">
-                {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name}
+                {teacherClasses[0]?.name}
               </Badge>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
@@ -310,7 +266,7 @@ export default function TeacherDashboard() {
             </div>
           </Card>
 
-          {/* Class-Specific Stats Cards */}
+          {/* Class Stats Cards */}
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -319,10 +275,10 @@ export default function TeacherDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.studentsCount || 28}
+                  {teacherClasses[0]?.studentsCount || 28}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  In {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name}
+                  In {teacherClasses[0]?.name}
                 </p>
               </CardContent>
             </Card>
@@ -330,19 +286,15 @@ export default function TeacherDashboard() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
-                  {attendanceMode === 'daily' ? "Today's Attendance" : "Current Period"}
+                  {attendanceMode === 'daily' ? "Today's Attendance" : "Current Period Attendance"}
                 </CardTitle>
                 <CheckCircle className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="flex items-center gap-2">
-                  <span className="text-xl font-bold text-green-600">
-                    {activeClassTab === teacherClasses?.[0]?.id.toString() ? '25' : '40'}
-                  </span>
+                  <span className="text-xl font-bold text-green-600">25</span>
                   <span className="text-muted-foreground">/</span>
-                  <span className="text-xl font-bold text-red-600">
-                    {activeClassTab === teacherClasses?.[0]?.id.toString() ? '3' : '0'}
-                  </span>
+                  <span className="text-xl font-bold text-red-600">3</span>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Present/Absent
@@ -356,11 +308,9 @@ export default function TeacherDashboard() {
                 <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
-                  {activeClassTab === teacherClasses?.[0]?.id.toString() ? '5' : '3'}
-                </div>
+                <div className="text-2xl font-bold">5</div>
                 <p className="text-xs text-muted-foreground">
-                  {activeClassTab === teacherClasses?.[0]?.id.toString() ? '2' : '1'} due this week
+                  2 due this week
                 </p>
               </CardContent>
             </Card>
@@ -371,19 +321,17 @@ export default function TeacherDashboard() {
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
-                  {activeClassTab === teacherClasses?.[0]?.id.toString() ? '89%' : '92%'}
-                </div>
+                <div className="text-2xl font-bold">89%</div>
                 <p className="text-xs text-muted-foreground">
-                  {activeClassTab === teacherClasses?.[0]?.id.toString() ? '+3%' : '+5%'} from last month
+                  +3% from last month
                 </p>
               </CardContent>
             </Card>
           </div>
 
-          {/* Quick Actions for Active Class */}
+          {/* Quick Actions for Class */}
           <Card className="p-4">
-            <h3 className="font-semibold mb-4">Quick Actions for {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name}</h3>
+            <h3 className="font-semibold mb-4">Quick Actions for {teacherClasses[0]?.name}</h3>
             <div className="grid gap-3 md:grid-cols-3">
               <Button 
                 onClick={() => setMarkAttendanceDialog(true)}
@@ -409,7 +357,7 @@ export default function TeacherDashboard() {
                   <div>
                     <div className="font-medium">Create Assignment</div>
                     <div className="text-xs opacity-80">
-                      Specific to {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name}
+                      Specific to {teacherClasses[0]?.name}
                     </div>
                   </div>
                 </div>
@@ -486,14 +434,14 @@ export default function TeacherDashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle>
-                    {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name} Assignments
+                    {teacherClasses[0]?.name} Assignments
                   </CardTitle>
-                  <CardDescription>Create and manage assignments specific to this class</CardDescription>
+                  <CardDescription>Create and manage assignments for your class</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
                     <Button onClick={() => setCreateAssignmentDialog(true)} size="lg">
-                      Create New Assignment for {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name}
+                      Create New Assignment for {teacherClasses[0]?.name}
                     </Button>
                     <Table>
                       <TableHeader>
@@ -506,41 +454,27 @@ export default function TeacherDashboard() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {activeClassTab === teacherClasses?.[0]?.id.toString() ? (
-                          <>
-                            <TableRow>
-                              <TableCell>Math Quiz 1</TableCell>
-                              <TableCell>Jan 20, 2025</TableCell>
-                              <TableCell>25/28</TableCell>
-                              <TableCell><Badge variant="default">Active</Badge></TableCell>
-                              <TableCell><Button variant="outline" size="sm">Review</Button></TableCell>
-                            </TableRow>
-                            <TableRow>
-                              <TableCell>Algebra Homework</TableCell>
-                              <TableCell>Jan 22, 2025</TableCell>
-                              <TableCell>28/28</TableCell>
-                              <TableCell><Badge variant="outline">Completed</Badge></TableCell>
-                              <TableCell><Button variant="outline" size="sm">Grades</Button></TableCell>
-                            </TableRow>
-                          </>
-                        ) : (
-                          <>
-                            <TableRow>
-                              <TableCell>Science Project</TableCell>
-                              <TableCell>Jan 25, 2025</TableCell>
-                              <TableCell>18/18</TableCell>
-                              <TableCell><Badge variant="default">Active</Badge></TableCell>
-                              <TableCell><Button variant="outline" size="sm">Review</Button></TableCell>
-                            </TableRow>
-                            <TableRow>
-                              <TableCell>Lab Report</TableCell>
-                              <TableCell>Jan 18, 2025</TableCell>
-                              <TableCell>18/18</TableCell>
-                              <TableCell><Badge variant="outline">Completed</Badge></TableCell>
-                              <TableCell><Button variant="outline" size="sm">Grades</Button></TableCell>
-                            </TableRow>
-                          </>
-                        )}
+                        <TableRow>
+                          <TableCell>Math Quiz 1</TableCell>
+                          <TableCell>Jan 20, 2025</TableCell>
+                          <TableCell>25/28</TableCell>
+                          <TableCell><Badge variant="default">Active</Badge></TableCell>
+                          <TableCell><Button variant="outline" size="sm">Review</Button></TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell>Algebra Homework</TableCell>
+                          <TableCell>Jan 22, 2025</TableCell>
+                          <TableCell>28/28</TableCell>
+                          <TableCell><Badge variant="outline">Completed</Badge></TableCell>
+                          <TableCell><Button variant="outline" size="sm">Grades</Button></TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell>Chapter 5 Practice</TableCell>
+                          <TableCell>Jan 25, 2025</TableCell>
+                          <TableCell>0/28</TableCell>
+                          <TableCell><Badge variant="secondary">Draft</Badge></TableCell>
+                          <TableCell><Button variant="outline" size="sm">Publish</Button></TableCell>
+                        </TableRow>
                       </TableBody>
                     </Table>
                   </div>
@@ -552,7 +486,7 @@ export default function TeacherDashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle>
-                    {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name} Attendance Management
+                    {teacherClasses[0]?.name} Attendance Management
                   </CardTitle>
                   <CardDescription>
                     {attendanceMode === 'daily' ? 
@@ -566,14 +500,14 @@ export default function TeacherDashboard() {
                   <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h4 className="font-medium">Active Class</h4>
+                        <h4 className="font-medium">Class Information</h4>
                         <p className="text-sm text-muted-foreground">
-                          {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name}
+                          {teacherClasses[0]?.name}
                           {attendanceMode === 'per-class' && selectedPeriod && ` - ${selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1).replace('-', ' ')}`}
                         </p>
                       </div>
                       <Badge variant="outline">
-                        {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.studentsCount || 28} Students
+                        {teacherClasses[0]?.studentsCount || 28} Students
                       </Badge>
                     </div>
                   </div>
@@ -623,7 +557,7 @@ export default function TeacherDashboard() {
                     size="lg"
                   >
                     {attendanceMode === 'daily' ? 
-                      `Mark Daily Attendance for ${teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name}` :
+                      `Mark Daily Attendance for ${teacherClasses[0]?.name}` :
                       `Mark ${selectedPeriod ? selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1).replace('-', ' ') : 'Period'} Attendance`
                     }
                   </Button>
@@ -634,16 +568,22 @@ export default function TeacherDashboard() {
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
                         <span>Today ({format(new Date(), 'MMM dd, yyyy')}):</span>
-                        <Badge variant="default">
-                          {activeClassTab === teacherClasses?.[0]?.id.toString() ? '25/28 Present' : '40/40 Present'}
-                        </Badge>
+                        <Badge variant="default">25/28 Present</Badge>
                       </div>
                       <div className="flex justify-between">
                         <span>Yesterday:</span>
-                        <Badge variant="outline">
-                          {activeClassTab === teacherClasses?.[0]?.id.toString() ? '27/28 Present' : '38/40 Present'}
-                        </Badge>
+                        <Badge variant="outline">27/28 Present</Badge>
                       </div>
+                      {attendanceMode === 'per-class' && (
+                        <div className="mt-3 pt-3 border-t">
+                          <p className="text-xs font-medium mb-1">Today's Periods:</p>
+                          <div className="grid grid-cols-3 gap-2 text-xs">
+                            <Badge variant="default" className="text-center">P1: 28/28</Badge>
+                            <Badge variant="default" className="text-center">P2: 27/28</Badge>
+                            <Badge variant="outline" className="text-center">P3: Pending</Badge>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </CardContent>
@@ -707,26 +647,14 @@ export default function TeacherDashboard() {
         </div>
       )}
 
-      {/* Default state when no class tab is selected */}
-      {!activeClassTab && (
+      {/* No Class Assigned State */}
+      {(!teacherClasses || teacherClasses.length === 0) && (
         <Card className="p-8 text-center">
           <GraduationCap className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-          <h3 className="text-xl font-semibold mb-2">Select a Class to Get Started</h3>
+          <h3 className="text-xl font-semibold mb-2">No Class Assigned</h3>
           <p className="text-muted-foreground mb-4">
-            Choose one of your classes from the tabs above to access attendance, assignments, and class management features.
+            You are not currently assigned as a class teacher. Please contact the administrator to get assigned to a class.
           </p>
-          <div className="grid gap-2 md:grid-cols-2 max-w-md mx-auto">
-            {teacherClasses?.map((cls: any) => (
-              <Button
-                key={cls.id}
-                variant="outline"
-                onClick={() => setActiveClassTab(cls.id.toString())}
-              >
-                <GraduationCap className="h-4 w-4 mr-2" />
-                {cls.name}
-              </Button>
-            ))}
-          </div>
         </Card>
       )}
 
