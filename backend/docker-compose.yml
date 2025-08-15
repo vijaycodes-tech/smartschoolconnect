@@ -36,7 +36,7 @@ services:
   # API Gateway
   api-gateway:
     build:
-      context: .
+      context: ./api-gateway
       dockerfile: Dockerfile
     container_name: smartschool-gateway
     ports:
@@ -67,6 +67,24 @@ services:
     networks:
       - smartschool-network
 
+  # Teacher Service
+  teacher-service:
+    build:
+      context: ./microservices/teacher-service
+      dockerfile: Dockerfile
+    container_name: teacher-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      - postgres
+      - eureka-server
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_teacher_db
+      - EUREKA_URL=http://eureka-server:8761/eureka/
+      - SPRING_PROFILES_ACTIVE=docker
+    networks:
+      - smartschool-network
+
   # Student Service
   student-service:
     build:
@@ -74,12 +92,13 @@ services:
       dockerfile: Dockerfile
     container_name: student-service
     ports:
-      - "8082:8082"
+      - "8086:8086"
     depends_on:
       - postgres
       - eureka-server
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ssc_student_db
+      - SERVER_PORT=8086
       - EUREKA_URL=http://eureka-server:8761/eureka/
       - SPRING_PROFILES_ACTIVE=docker
     networks:
