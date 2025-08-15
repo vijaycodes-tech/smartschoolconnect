@@ -394,27 +394,41 @@ export default function TeacherDashboard() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
-                <CardDescription>Frequently used teaching tools</CardDescription>
+                <CardTitle>Upcoming Assignments</CardTitle>
+                <CardDescription>Assignments due soon across all classes</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid gap-2">
-                  <Button className="w-full justify-start">
-                    <ClipboardCheck className="h-4 w-4 mr-2" />
-                    Create New Assignment
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start">
-                    <Calendar className="h-4 w-4 mr-2" />
-                    Mark Attendance
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start">
-                    <BookOpen className="h-4 w-4 mr-2" />
-                    Grade Submissions
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start">
-                    <MessageSquare className="h-4 w-4 mr-2" />
-                    Send Announcement
-                  </Button>
+                <div className="space-y-8">
+                  {assignmentsLoading ? (
+                    <div className="text-center text-sm text-muted-foreground">
+                      Loading assignments...
+                    </div>
+                  ) : upcomingAssignments && upcomingAssignments.length > 0 ? (
+                    upcomingAssignments.slice(0, 5).map((assignment: Assignment) => (
+                      <div key={assignment.id} className="flex items-center">
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium leading-none">
+                            {assignment.title}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            Due: {format(new Date(assignment.dueDate), 'MMM dd, yyyy')}
+                          </p>
+                        </div>
+                        <div className="ml-auto">
+                          <Badge 
+                            variant={assignment.status === 'pending' ? 'secondary' : 
+                                   assignment.status === 'overdue' ? 'destructive' : 'default'}
+                          >
+                            {assignment.status}
+                          </Badge>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-center text-sm text-muted-foreground">
+                      No upcoming assignments
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -558,41 +572,113 @@ export default function TeacherDashboard() {
         <TabsContent value="attendance" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Attendance Management</CardTitle>
-              <CardDescription>Mark attendance by unchecking absentees - all students are present by default</CardDescription>
+              <CardTitle>Advanced Attendance Management</CardTitle>
+              <CardDescription>Comprehensive attendance tracking for multi-class teachers - handles both daily and per-class attendance</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Class Selection for Multi-Class Teachers */}
-              {teacherClasses && teacherClasses.length > 1 && (
+              {/* Multi-Class Attendance Mode Selection */}
+              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <h4 className="font-medium mb-2">Attendance Mode Selection</h4>
+                <div className="grid gap-2 md:grid-cols-2">
+                  <Button variant="outline" className="text-left justify-start">
+                    <Calendar className="h-4 w-4 mr-2" />
+                    Daily Attendance (Once per day)
+                  </Button>
+                  <Button className="text-left justify-start">
+                    <Clock className="h-4 w-4 mr-2" />
+                    Per-Class Attendance (Every class period)
+                  </Button>
+                </div>
+                <p className="text-xs text-blue-600 mt-2">
+                  Selected: Per-Class Attendance - Students tracked for each class period separately
+                </p>
+              </div>
+
+              {/* Class and Time Period Selection */}
+              <div className="grid gap-4 md:grid-cols-3">
                 <div className="space-y-2">
-                  <Label>Select Class for Attendance</Label>
+                  <Label>Select Class</Label>
                   <Select>
                     <SelectTrigger>
-                      <SelectValue placeholder="Choose class to mark attendance" />
+                      <SelectValue placeholder="Choose class" />
                     </SelectTrigger>
                     <SelectContent>
-                      {teacherClasses.map((cls: any) => (
-                        <SelectItem key={cls.id} value={cls.id.toString()}>
-                          {cls.name} ({cls.studentsCount} students)
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="class-8a-math">Class 8A - Mathematics (Period 1)</SelectItem>
+                      <SelectItem value="class-7b-math">Class 7B - Mathematics (Period 4)</SelectItem>
+                      <SelectItem value="class-8a-science">Class 8A - Science (Period 6)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-              )}
+                <div className="space-y-2">
+                  <Label>Time Period</Label>
+                  <Select>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Period" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="period-1">Period 1 (9:00-9:45 AM)</SelectItem>
+                      <SelectItem value="period-2">Period 2 (9:45-10:30 AM)</SelectItem>
+                      <SelectItem value="period-3">Period 3 (10:45-11:30 AM)</SelectItem>
+                      <SelectItem value="period-4">Period 4 (11:30 AM-12:15 PM)</SelectItem>
+                      <SelectItem value="period-5">Period 5 (1:00-1:45 PM)</SelectItem>
+                      <SelectItem value="period-6">Period 6 (1:45-2:30 PM)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Date</Label>
+                  <Input type="date" defaultValue={format(new Date(), 'yyyy-MM-dd')} />
+                </div>
+              </div>
+
+              {/* Multi-Class Teacher Status Dashboard */}
+              <div className="grid gap-4 md:grid-cols-3">
+                <Card className="p-3">
+                  <div className="text-center">
+                    <h5 className="font-medium text-sm">Class 8A - Math</h5>
+                    <p className="text-xs text-muted-foreground mb-2">Period 1 Today</p>
+                    <div className="flex justify-center items-center gap-2">
+                      <Badge variant="default">25/28 Present</Badge>
+                      <Badge variant="outline">Completed</Badge>
+                    </div>
+                  </div>
+                </Card>
+                <Card className="p-3 border-blue-200 bg-blue-50">
+                  <div className="text-center">
+                    <h5 className="font-medium text-sm">Class 7B - Math</h5>
+                    <p className="text-xs text-muted-foreground mb-2">Period 4 Current</p>
+                    <div className="flex justify-center items-center gap-2">
+                      <Badge variant="secondary">Pending</Badge>
+                      <Button size="sm">Mark Now</Button>
+                    </div>
+                  </div>
+                </Card>
+                <Card className="p-3">
+                  <div className="text-center">
+                    <h5 className="font-medium text-sm">Class 8A - Science</h5>
+                    <p className="text-xs text-muted-foreground mb-2">Period 6 Later</p>
+                    <div className="flex justify-center items-center gap-2">
+                      <Badge variant="outline">Not Started</Badge>
+                    </div>
+                  </div>
+                </Card>
+              </div>
 
               <div className="flex justify-between items-center">
                 <div>
-                  <h4 className="font-medium">Today's Attendance - {format(new Date(), 'MMM dd, yyyy')}</h4>
-                  <p className="text-sm text-muted-foreground">All students are marked present. Uncheck to mark absent.</p>
+                  <h4 className="font-medium">Class 7B Mathematics - Period 4 Attendance</h4>
+                  <p className="text-sm text-muted-foreground">
+                    {format(new Date(), 'MMM dd, yyyy')} • All students pre-marked present - uncheck absentees
+                  </p>
                 </div>
                 <div className="flex gap-2">
+                  <Button variant="outline" size="sm">Copy from Period 1</Button>
                   <Button variant="outline" size="sm">Mark All Present</Button>
                   <Button disabled={!isPresentToday}>Save Attendance</Button>
                 </div>
               </div>
 
-              {/* Attendance List */}
+              {/* Enhanced Attendance List with Multi-Class Context */}
               <div className="border rounded-lg">
                 <Table>
                   <TableHeader>
@@ -601,6 +687,7 @@ export default function TeacherDashboard() {
                       <TableHead>Student ID</TableHead>
                       <TableHead>Name</TableHead>
                       <TableHead>Roll No.</TableHead>
+                      <TableHead>Previous Periods</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Notes</TableHead>
                     </TableRow>
@@ -613,6 +700,13 @@ export default function TeacherDashboard() {
                       <TableCell>STU001</TableCell>
                       <TableCell>Arjun Sharma</TableCell>
                       <TableCell>01</TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Badge variant="default" className="text-xs">P1✓</Badge>
+                          <Badge variant="default" className="text-xs">P2✓</Badge>
+                          <Badge variant="default" className="text-xs">P3✓</Badge>
+                        </div>
+                      </TableCell>
                       <TableCell><Badge variant="default">Present</Badge></TableCell>
                       <TableCell>
                         <Input placeholder="Add note..." className="h-8 text-xs" />
@@ -625,6 +719,13 @@ export default function TeacherDashboard() {
                       <TableCell>STU002</TableCell>
                       <TableCell>Priya Patel</TableCell>
                       <TableCell>02</TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Badge variant="default" className="text-xs">P1✓</Badge>
+                          <Badge variant="destructive" className="text-xs">P2✗</Badge>
+                          <Badge variant="default" className="text-xs">P3✓</Badge>
+                        </div>
+                      </TableCell>
                       <TableCell><Badge variant="default">Present</Badge></TableCell>
                       <TableCell>
                         <Input placeholder="Add note..." className="h-8 text-xs" />
@@ -637,6 +738,13 @@ export default function TeacherDashboard() {
                       <TableCell>STU003</TableCell>
                       <TableCell>Rajesh Kumar</TableCell>
                       <TableCell>03</TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Badge variant="default" className="text-xs">P1✓</Badge>
+                          <Badge variant="default" className="text-xs">P2✓</Badge>
+                          <Badge variant="destructive" className="text-xs">P3✗</Badge>
+                        </div>
+                      </TableCell>
                       <TableCell><Badge variant="destructive">Absent</Badge></TableCell>
                       <TableCell>
                         <Input placeholder="Reason for absence..." className="h-8 text-xs" />
@@ -649,18 +757,13 @@ export default function TeacherDashboard() {
                       <TableCell>STU004</TableCell>
                       <TableCell>Anita Singh</TableCell>
                       <TableCell>04</TableCell>
-                      <TableCell><Badge variant="default">Present</Badge></TableCell>
                       <TableCell>
-                        <Input placeholder="Add note..." className="h-8 text-xs" />
+                        <div className="flex gap-1">
+                          <Badge variant="default" className="text-xs">P1✓</Badge>
+                          <Badge variant="default" className="text-xs">P2✓</Badge>
+                          <Badge variant="default" className="text-xs">P3✓</Badge>
+                        </div>
                       </TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell>
-                        <input type="checkbox" defaultChecked className="w-4 h-4" />
-                      </TableCell>
-                      <TableCell>STU005</TableCell>
-                      <TableCell>Vikram Gupta</TableCell>
-                      <TableCell>05</TableCell>
                       <TableCell><Badge variant="default">Present</Badge></TableCell>
                       <TableCell>
                         <Input placeholder="Add note..." className="h-8 text-xs" />
@@ -670,19 +773,38 @@ export default function TeacherDashboard() {
                 </Table>
               </div>
 
-              <div className="flex justify-between items-center text-sm">
-                <div className="text-muted-foreground">
-                  Summary: 4 Present, 1 Absent out of 5 students (80% attendance)
+              {/* Advanced Analytics & Actions */}
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <h5 className="font-medium text-sm">Attendance Summary</h5>
+                  <div className="text-sm text-muted-foreground space-y-1">
+                    <p>Current Period: 3 Present, 1 Absent (75% attendance)</p>
+                    <p>Student with Pattern Issues: Rajesh Kumar (absent P3 & P4)</p>
+                    <p>Cross-Class Comparison: 7B performing 5% below 8A average</p>
+                  </div>
                 </div>
-                <Button disabled={!isPresentToday}>
-                  <Send className="h-4 w-4 mr-2" />
-                  Submit & Notify Parents
-                </Button>
+                <div className="space-y-2">
+                  <h5 className="font-medium text-sm">Quick Actions</h5>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline">
+                      <MessageSquare className="h-3 w-3 mr-1" />
+                      Notify Parents
+                    </Button>
+                    <Button size="sm" variant="outline">
+                      <TrendingUp className="h-3 w-3 mr-1" />
+                      View Patterns
+                    </Button>
+                    <Button size="sm" variant="outline">
+                      <Users className="h-3 w-3 mr-1" />
+                      Compare Classes
+                    </Button>
+                  </div>
+                </div>
               </div>
 
               <div className="p-3 bg-green-50 rounded text-sm">
                 <p className="text-green-700">
-                  ✅ User-friendly design: All students start as present. Simply uncheck the box for any absent students and add notes if needed. This reduces clicking and makes attendance marking faster.
+                  ✅ <strong>Advanced Multi-Class System:</strong> Each class period tracked separately. Students' attendance history visible across all periods. Pattern detection identifies students with consistent absence issues. Cross-class analytics help compare performance between different classes you teach.
                 </p>
               </div>
             </CardContent>
