@@ -499,7 +499,7 @@ export default function TeacherDashboard() {
                 "Create and schedule exams for your students.",
                 () => {
                   toast({ title: "Exam Scheduler", description: "Opening exam scheduling system..." })
-                  showUndoToast("Exam scheduling")
+                  showUndoToast({ message: "Exam scheduling", onUndo: () => toast({ title: "Undone", description: "Exam was cancelled." }) })
                 }
               )}
             >
@@ -516,7 +516,7 @@ export default function TeacherDashboard() {
                 "Generate individual student progress reports.",
                 () => {
                   toast({ title: "Progress Reports", description: "Generating student progress reports..." })
-                  showUndoToast("Progress report generation")
+                  showUndoToast({ message: "Progress report generation", onUndo: () => toast({ title: "Undone", description: "Report generation was cancelled." }) })
                 }
               )}
             >
@@ -567,7 +567,7 @@ export default function TeacherDashboard() {
                 "Access teaching materials and resource library.",
                 () => {
                   toast({ title: "Resource Library", description: "Opening teaching resources..." })
-                  showUndoToast("Resource access")
+                  showUndoToast({ message: "Resource access", onUndo: () => toast({ title: "Undone", description: "Resource access was closed." }) })
                 }
               )}
             >
@@ -584,7 +584,7 @@ export default function TeacherDashboard() {
                 "Access classroom management tools and seating arrangements.",
                 () => {
                   toast({ title: "Classroom Management", description: "Loading classroom tools..." })
-                  showUndoToast("Classroom management access")
+                  showUndoToast({ message: "Classroom management access", onUndo: () => toast({ title: "Undone", description: "Classroom tools were closed." }) })
                 }
               )}
             >

@@ -299,7 +299,7 @@ export default function StudentDashboard() {
                     "Submit your completed assignment for review.",
                     () => {
                       toast({ title: "Assignment Submitted", description: "Your assignment has been submitted successfully." })
-                      showUndoToast("Assignment submission")
+                      showUndoToast({ message: "Assignment submission", onUndo: () => toast({ title: "Undone", description: "Assignment submission was undone." }) })
                     }
                   )}
                 >
@@ -336,7 +336,7 @@ export default function StudentDashboard() {
                     "Add a new study session to your planner.",
                     () => {
                       toast({ title: "Study Session", description: "Study session added to your schedule." })
-                      showUndoToast("Study session scheduling")
+                      showUndoToast({ message: "Study session scheduling", onUndo: () => toast({ title: "Undone", description: "Study session was removed." }) })
                     }
                   )}
                 >
@@ -363,7 +363,7 @@ export default function StudentDashboard() {
                     "Access your school's digital library and resources.",
                     () => {
                       toast({ title: "Library Access", description: "Opening digital library resources..." })
-                      showUndoToast("Library access")
+                      showUndoToast({ message: "Library access", onUndo: () => toast({ title: "Undone", description: "Library access was cancelled." }) })
                     }
                   )}
                 >
@@ -380,7 +380,7 @@ export default function StudentDashboard() {
                     "Check your upcoming exams and test dates.",
                     () => {
                       toast({ title: "Exam Schedule", description: "Displaying upcoming exams..." })
-                      showUndoToast("Exam schedule viewing")
+                      showUndoToast({ message: "Exam schedule viewing", onUndo: () => toast({ title: "Undone", description: "Exam schedule was closed." }) })
                     }
                   )}
                 >
@@ -397,7 +397,7 @@ export default function StudentDashboard() {
                     "Create a detailed academic progress report.",
                     () => {
                       toast({ title: "Progress Report", description: "Generating your progress report..." })
-                      showUndoToast("Progress report generation")
+                      showUndoToast({ message: "Progress report generation", onUndo: () => toast({ title: "Undone", description: "Progress report generation was cancelled." }) })
                     }
                   )}
                 >
@@ -414,7 +414,7 @@ export default function StudentDashboard() {
                     "Request a meeting with your parents and teachers.",
                     () => {
                       toast({ title: "Meeting Request", description: "Parent-teacher meeting request sent." })
-                      showUndoToast("Meeting request")
+                      showUndoToast({ message: "Meeting request", onUndo: () => toast({ title: "Undone", description: "Meeting request was cancelled." }) })
                     }
                   )}
                 >
@@ -431,7 +431,7 @@ export default function StudentDashboard() {
                     "Pay your school fees online securely.",
                     () => {
                       toast({ title: "Fee Payment", description: "Redirecting to payment portal..." })
-                      showUndoToast("Fee payment initiation")
+                      showUndoToast({ message: "Fee payment initiation", onUndo: () => toast({ title: "Undone", description: "Fee payment was cancelled." }) })
                     }
                   )}
                 >
@@ -448,7 +448,7 @@ export default function StudentDashboard() {
                     "Check your bus route and timing information.",
                     () => {
                       toast({ title: "Transport Info", description: "Displaying transport details..." })
-                      showUndoToast("Transport information access")
+                      showUndoToast({ message: "Transport information access", onUndo: () => toast({ title: "Undone", description: "Transport info was closed." }) })
                     }
                   )}
                 >
@@ -465,7 +465,7 @@ export default function StudentDashboard() {
                     "View and register for extracurricular activities.",
                     () => {
                       toast({ title: "Activities", description: "Loading extracurricular activities..." })
-                      showUndoToast("Extracurricular activities access")
+                      showUndoToast({ message: "Extracurricular activities access", onUndo: () => toast({ title: "Undone", description: "Activities page was closed." }) })
                     }
                   )}
                 >
@@ -582,66 +582,6 @@ export default function StudentDashboard() {
               </CardContent>
             </Card>
           </div>
-
-          {/* Quick Actions - Moved to bottom */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
-              <CardDescription>Frequently used student tools</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-5">
-                <Button 
-                  className="justify-start" 
-                  disabled={!isPresentToday}
-                  variant={isPresentToday ? "default" : "outline"}
-                >
-                  <ClipboardCheck className="h-4 w-4 mr-2" />
-                  {isPresentToday ? "Submit Assignment" : "Unavailable (Absent)"}
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="justify-start"
-                  disabled={!isPresentToday}
-                >
-                  <BookOpen className="h-4 w-4 mr-2" />
-                  {isPresentToday ? "Study Materials" : "Not Applicable"}
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="justify-start"
-                  onClick={() => window.location.href = '/my-fees'}
-                >
-                  <CreditCard className="h-4 w-4 mr-2" />
-                  View Fee Status
-                </Button>
-                <Button variant="outline" className="justify-start">
-                  <Award className="h-4 w-4 mr-2" />
-                  Grade Report
-                </Button>
-                <Button variant="outline" className="justify-start">
-                  <Trophy className="h-4 w-4 mr-2" />
-                  View Achievements
-                </Button>
-              </div>
-              
-              {/* Additional Student Tools */}
-              <div className="grid gap-2 md:grid-cols-3 mt-4">
-                <Button variant="outline" size="sm" className="justify-start">
-                  <Calendar className="h-4 w-4 mr-2" />
-                  Study Planner
-                </Button>
-                <Button variant="outline" size="sm" className="justify-start">
-                  <Clock className="h-4 w-4 mr-2" />
-                  Progress Tracker
-                </Button>
-                <Button variant="outline" size="sm" className="justify-start">
-                  <MessageSquare className="h-4 w-4 mr-2" />
-                  Ask Question
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
         </TabsContent>
 
         {/* Assignments Tab */}
