@@ -383,7 +383,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const classes = [
         { 
           id: 1, 
-          name: 'Mathematics 101', 
+          name: '10th Standard', 
           subject: 'Mathematics', 
           studentsCount: 25, 
           attendanceRate: 92,

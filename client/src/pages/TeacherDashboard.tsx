@@ -321,7 +321,7 @@ export default function TeacherDashboard() {
                   {teacherClasses && teacherClasses[0]?.studentsCount || 28}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  In {teacherClasses && teacherClasses[0]?.name || 'Mathematics 101'}
+                  In {teacherClasses && teacherClasses[0]?.name || '10th Standard'}
                 </p>
               </CardContent>
             </Card>
@@ -1035,7 +1035,7 @@ export default function TeacherDashboard() {
                   <div className="space-y-2">
                     <Label>Class</Label>
                     <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <div className="font-medium">{teacherClasses && teacherClasses[0]?.name || 'Mathematics 101'}</div>
+                      <div className="font-medium">{teacherClasses && teacherClasses[0]?.name || '10th Standard'}</div>
                       <div className="text-sm text-muted-foreground">
                         {teacherClasses && teacherClasses[0]?.studentsCount || 25} students
                       </div>
@@ -1056,7 +1056,7 @@ export default function TeacherDashboard() {
                   <div className="space-y-2">
                     <Label>Class</Label>
                     <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <div className="font-medium">{teacherClasses && teacherClasses[0]?.name || 'Mathematics 101'}</div>
+                      <div className="font-medium">{teacherClasses && teacherClasses[0]?.name || '10th Standard'}</div>
                       <div className="text-sm text-muted-foreground">
                         {teacherClasses && teacherClasses[0]?.studentsCount || 25} students
                       </div>
