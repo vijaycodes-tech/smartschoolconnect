@@ -342,43 +342,27 @@ export default function TeacherDashboard() {
             </TabsList>
 
             <TabsContent value="overview">
-              <div className="grid gap-4 md:grid-cols-2">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Class Performance</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2">
-                      <div className="flex justify-between">
-                        <span>Average Grade:</span>
-                        <Badge variant="default">89%</Badge>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Attendance Rate:</span>
-                        <Badge variant="default">92%</Badge>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Assignment Completion:</span>
-                        <Badge variant="default">85%</Badge>
-                      </div>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Class Overview</CardTitle>
+                  <CardDescription>Welcome to your class management dashboard</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-center py-8">
+                    <GraduationCap className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                    <h3 className="text-xl font-semibold mb-2">Welcome to Your Class Dashboard</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Use the tabs above to manage your class: {teacherClasses[0]?.name}
+                    </p>
+                    <div className="grid gap-2 text-sm text-muted-foreground max-w-md mx-auto">
+                      <p>📊 <strong>Assignments:</strong> Create and manage homework and tests</p>
+                      <p>✅ <strong>Attendance:</strong> Mark daily or period-wise attendance</p>
+                      <p>👥 <strong>Students:</strong> View and manage student information</p>
+                      <p>📈 <strong>Reports:</strong> Generate performance and attendance reports</p>
                     </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Recent Activities</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2 text-sm">
-                      <p>• Math Quiz submitted by 25 students</p>
-                      <p>• Attendance marked for today</p>
-                      <p>• Parent meeting scheduled for tomorrow</p>
-                      <p>• 3 assignments graded this week</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
+                  </div>
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="assignments">
