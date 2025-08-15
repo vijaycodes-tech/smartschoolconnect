@@ -292,8 +292,200 @@ export default function TeacherDashboard() {
               </CardContent>
             </Card>
           </div>
+        </div>
+      )}
 
+      {/* No Class Assigned State */}
+      {(!teacherClasses || teacherClasses.length === 0) && (
+        <Card className="p-8 text-center">
+          <GraduationCap className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+          <h3 className="text-xl font-semibold mb-2">No Class Assigned</h3>
+          <p className="text-muted-foreground mb-4">
+            You are not currently assigned as a class teacher. Please contact the administrator to get assigned to a class.
+          </p>
+        </Card>
+      )}
 
+      {/* Main Dashboard Tabs */}
+      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
+        <TabsList className="grid w-full grid-cols-9">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="classes">My Classes</TabsTrigger>
+          <TabsTrigger value="assignments">Assignments</TabsTrigger>
+          <TabsTrigger value="attendance">Attendance</TabsTrigger>
+          <TabsTrigger value="homework">Homework</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="lesson-plans">Lesson Plans</TabsTrigger>
+          <TabsTrigger value="parent-messages">Parent Messages</TabsTrigger>
+          <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
+        </TabsList>
+
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-4">
+          {/* Quick Actions Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick Actions</CardTitle>
+              <CardDescription>Frequently used teaching tools and dashboard navigation</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-6">
+                <Button 
+                  className="justify-start" 
+                  disabled={!isPresentToday}
+                  onClick={() => setSelectedTab("assignments")}
+                >
+                  <ClipboardCheck className="h-4 w-4 mr-2" />
+                  Assignments
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
+                  disabled={!isPresentToday}
+                  onClick={() => setSelectedTab("attendance")}
+                >
+                  <Calendar className="h-4 w-4 mr-2" />
+                  Attendance
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
+                  disabled={!isPresentToday}
+                  onClick={() => setSelectedTab("homework")}
+                >
+                  <BookOpen className="h-4 w-4 mr-2" />
+                  Homework
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
+                  disabled={!isPresentToday}
+                  onClick={() => setSelectedTab("analytics")}
+                >
+                  <TrendingUp className="h-4 w-4 mr-2" />
+                  Analytics
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
+                  disabled={!isPresentToday}
+                  onClick={() => setSelectedTab("lesson-plans")}
+                >
+                  <BookOpen className="h-4 w-4 mr-2" />
+                  Lesson Plans
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
+                  disabled={!isPresentToday}
+                  onClick={() => setSelectedTab("parent-messages")}
+                >
+                  <MessageSquare className="h-4 w-4 mr-2" />
+                  Parent Messages
+                </Button>
+              </div>
+              {!isPresentToday && (
+                <p className="text-sm text-red-600">
+                  🚫 Actions disabled - Teacher must be active to perform tasks
+                </p>
+              )}
+              
+              {/* Class Teacher Status */}
+              {teacherClasses && teacherClasses.length > 1 && (
+                <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+                  <h4 className="font-medium text-sm mb-2">Class Teacher Status</h4>
+                  <p className="text-xs text-blue-700">
+                    You are the class teacher for {teacherClasses.length} classes. 
+                    Use the tabs above to manage all your classes efficiently.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Professional Development & Goals */}
+          <div className="grid gap-4 md:grid-cols-3">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-blue-500" />
+                  Professional Development
+                </CardTitle>
+                <CardDescription>Your teaching growth journey</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm">Classroom Management Course</span>
+                  <Badge className="bg-green-100 text-green-800">Completed</Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm">Digital Teaching Methods</span>
+                  <Badge className="bg-blue-100 text-blue-800">In Progress</Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm">Assessment Strategies</span>
+                  <Badge variant="outline">Upcoming</Badge>
+                </div>
+                <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+                  <p className="text-sm text-blue-700">
+                    <strong>Next Goal:</strong> Complete 2 more courses to earn Master Teacher certification
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-green-500" />
+                  Teaching Impact
+                </CardTitle>
+                <CardDescription>Your influence on student success</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-green-600">92%</div>
+                  <p className="text-sm text-muted-foreground">Student Pass Rate</p>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-blue-600">+15%</div>
+                  <p className="text-sm text-muted-foreground">Improvement This Year</p>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-purple-600">28</div>
+                  <p className="text-sm text-muted-foreground">Students Mentored</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Clock className="h-5 w-5 text-orange-500" />
+                  This Week's Goals
+                </CardTitle>
+                <CardDescription>Track your weekly objectives</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="h-4 w-4 text-green-500" />
+                  <span className="text-sm">Grade all math assignments</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="h-4 w-4 text-green-500" />
+                  <span className="text-sm">Conduct parent meetings</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <XCircle className="h-4 w-4 text-gray-400" />
+                  <span className="text-sm">Plan science experiments</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <XCircle className="h-4 w-4 text-gray-400" />
+                  <span className="text-sm">Update lesson plans</span>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
 
           {/* Teacher Profile & Recognition Section */}
           <div className="grid gap-4 md:grid-cols-2">
@@ -384,219 +576,6 @@ export default function TeacherDashboard() {
                     <strong>Recent Feedback:</strong> "Excellent teacher! My child loves mathematics now." - Parent
                   </p>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      )}
-
-      {/* No Class Assigned State */}
-      {(!teacherClasses || teacherClasses.length === 0) && (
-        <Card className="p-8 text-center">
-          <GraduationCap className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-          <h3 className="text-xl font-semibold mb-2">No Class Assigned</h3>
-          <p className="text-muted-foreground mb-4">
-            You are not currently assigned as a class teacher. Please contact the administrator to get assigned to a class.
-          </p>
-        </Card>
-      )}
-
-      {/* Main Dashboard Tabs */}
-      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-9">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="classes">My Classes</TabsTrigger>
-          <TabsTrigger value="assignments">Assignments</TabsTrigger>
-          <TabsTrigger value="attendance">Attendance</TabsTrigger>
-          <TabsTrigger value="homework">Homework</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="lesson-plans">Lesson Plans</TabsTrigger>
-          <TabsTrigger value="parent-messages">Parent Messages</TabsTrigger>
-          <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
-        </TabsList>
-
-        {/* Overview Tab */}
-        <TabsContent value="overview" className="space-y-4">
-          {/* Professional Development & Goals */}
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BookOpen className="h-5 w-5 text-blue-500" />
-                  Professional Development
-                </CardTitle>
-                <CardDescription>Your teaching growth journey</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm">Classroom Management Course</span>
-                  <Badge className="bg-green-100 text-green-800">Completed</Badge>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm">Digital Teaching Methods</span>
-                  <Badge className="bg-blue-100 text-blue-800">In Progress</Badge>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm">Assessment Strategies</span>
-                  <Badge variant="outline">Upcoming</Badge>
-                </div>
-                <div className="mt-4 p-3 bg-blue-50 rounded-lg">
-                  <p className="text-sm text-blue-700">
-                    <strong>Next Goal:</strong> Complete 2 more courses to earn Master Teacher certification
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-green-500" />
-                  Teaching Impact
-                </CardTitle>
-                <CardDescription>Your influence on student success</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">92%</div>
-                  <p className="text-sm text-muted-foreground">Student Pass Rate</p>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-blue-600">+15%</div>
-                  <p className="text-sm text-muted-foreground">Improvement This Year</p>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-purple-600">28</div>
-                  <p className="text-sm text-muted-foreground">Students Mentored</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Clock className="h-5 w-5 text-orange-500" />
-                  This Week's Goals
-                </CardTitle>
-                <CardDescription>Track your weekly objectives</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-green-500" />
-                  <span className="text-sm">Grade all math assignments</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-green-500" />
-                  <span className="text-sm">Conduct parent meetings</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <XCircle className="h-4 w-4 text-gray-400" />
-                  <span className="text-sm">Plan science experiments</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <XCircle className="h-4 w-4 text-gray-400" />
-                  <span className="text-sm">Update lesson plans</span>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-            {/* Quick Actions (Moved to left) */}
-            <Card className="col-span-4">
-              <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
-                <CardDescription>Frequently used teaching tools</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
-                  <Button 
-                    className="justify-start" 
-                    disabled={!isPresentToday}
-                    onClick={() => setCreateAssignmentDialog(true)}
-                  >
-                    <ClipboardCheck className="h-4 w-4 mr-2" />
-                    Create Assignment
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="justify-start"
-                    disabled={!isPresentToday}
-                    onClick={() => setMarkAttendanceDialog(true)}
-                  >
-                    <Calendar className="h-4 w-4 mr-2" />
-                    Mark Attendance
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="justify-start"
-                    disabled={!isPresentToday}
-                  >
-                    <BookOpen className="h-4 w-4 mr-2" />
-                    Grade Submissions
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="justify-start"
-                    disabled={!isPresentToday}
-                  >
-                    <MessageSquare className="h-4 w-4 mr-2" />
-                    Send Announcement
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="justify-start"
-                    disabled={!isPresentToday}
-                  >
-                    <Upload className="h-4 w-4 mr-2" />
-                    Upload Materials
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="justify-start"
-                    disabled={!isPresentToday}
-                  >
-                    <Send className="h-4 w-4 mr-2" />
-                    Post Homework
-                  </Button>
-                </div>
-                {!isPresentToday && (
-                  <p className="text-sm text-red-600">
-                    🚫 Actions disabled - Teacher must be active to perform tasks
-                  </p>
-                )}
-                
-                {/* Class Teacher Status */}
-                {teacherClasses && teacherClasses.length > 1 && (
-                  <div className="mt-4 p-3 bg-blue-50 rounded-lg">
-                    <h4 className="font-medium text-sm mb-2">Class Teacher Status</h4>
-                    <p className="text-xs text-blue-700">
-                      You are the class teacher for {teacherClasses.length} classes. 
-                      Use attendance and homework features to manage all your classes efficiently.
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Weekly Attendance Overview (Moved to right) */}
-            <Card className="col-span-3">
-              <CardHeader>
-                <CardTitle>Weekly Attendance Overview</CardTitle>
-                <CardDescription>
-                  Student attendance across your classes this week
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pl-2">
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={weeklyAttendance}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="day" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="attendance" fill="#8884d8" />
-                  </BarChart>
-                </ResponsiveContainer>
               </CardContent>
             </Card>
           </div>
