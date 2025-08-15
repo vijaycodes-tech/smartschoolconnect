@@ -10,6 +10,7 @@ import { dashboardAPI, userAPI, adminAPI, studentAPI, teacherAPI, attendanceAPI,
 import { useState, useEffect } from "react"
 import { useToast } from "@/hooks/use-toast"
 import { format } from "date-fns"
+import { useLocation } from "wouter"
 
 interface DashboardStats {
   totalUsers: number;
@@ -46,6 +47,7 @@ export default function AdminDashboard() {
   const queryClient = useQueryClient()
   const [selectedTab, setSelectedTab] = useState("overview")
   const [searchQuery, setSearchQuery] = useState("")
+  const [location, setLocation] = useLocation()
   
   // Mock admin status (in production, this would be fetched from API)
   const isPresentToday = true // Admin can manually toggle or auto-detect
@@ -554,7 +556,7 @@ export default function AdminDashboard() {
             <Button
               variant="outline"
               className="h-auto p-4 flex flex-col items-center gap-2"
-              onClick={() => window.location.href = '/student-dashboard'}
+              onClick={() => setLocation('/student-dashboard')}
             >
               <GraduationCap className="h-8 w-8" />
               <div className="text-center">
@@ -568,7 +570,7 @@ export default function AdminDashboard() {
             <Button
               variant="outline"
               className="h-auto p-4 flex flex-col items-center gap-2"
-              onClick={() => window.location.href = '/teacher-dashboard'}
+              onClick={() => setLocation('/teacher-dashboard')}
             >
               <Users className="h-8 w-8" />
               <div className="text-center">

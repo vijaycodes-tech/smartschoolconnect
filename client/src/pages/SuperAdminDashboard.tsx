@@ -10,6 +10,7 @@ import { dashboardAPI, userAPI, adminAPI, studentAPI, teacherAPI, attendanceAPI,
 import { useState, useEffect } from "react"
 import { useToast } from "@/hooks/use-toast"
 import { format } from "date-fns"
+import { useLocation } from "wouter"
 
 interface DashboardStats {
   totalUsers: number;
@@ -38,6 +39,7 @@ export default function SuperAdminDashboard() {
   const queryClient = useQueryClient()
   const [selectedTab, setSelectedTab] = useState("overview")
   const [searchQuery, setSearchQuery] = useState("")
+  const [location, setLocation] = useLocation()
   
   // Mock super admin status (in production, this would be fetched from API)
   const isPresentToday = true // Super Admin can manually toggle or auto-detect
@@ -245,7 +247,6 @@ export default function SuperAdminDashboard() {
           <TabsTrigger value="system">System & Compliance</TabsTrigger>
           <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
           <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
-          <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
@@ -530,7 +531,7 @@ export default function SuperAdminDashboard() {
             <Button
               variant="outline"
               className="h-auto p-4 flex flex-col items-center gap-2"
-              onClick={() => window.location.href = '/student-dashboard'}
+              onClick={() => setLocation('/student-dashboard')}
             >
               <GraduationCap className="h-8 w-8" />
               <div className="text-center">
@@ -544,7 +545,7 @@ export default function SuperAdminDashboard() {
             <Button
               variant="outline"
               className="h-auto p-4 flex flex-col items-center gap-2"
-              onClick={() => window.location.href = '/teacher-dashboard'}
+              onClick={() => setLocation('/teacher-dashboard')}
             >
               <Users className="h-8 w-8" />
               <div className="text-center">
@@ -558,7 +559,7 @@ export default function SuperAdminDashboard() {
             <Button
               variant="outline"
               className="h-auto p-4 flex flex-col items-center gap-2"
-              onClick={() => window.location.href = '/admin-dashboard'}
+              onClick={() => setLocation('/admin-dashboard')}
             >
               <ShieldCheck className="h-8 w-8" />
               <div className="text-center">

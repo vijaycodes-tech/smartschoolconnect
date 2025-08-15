@@ -16,6 +16,7 @@ import { useState } from "react"
 import { useAuth } from "@/hooks/useAuth"
 import { useToast } from "@/hooks/use-toast"
 import { format } from "date-fns"
+import { useLocation } from "wouter"
 
 interface Assignment {
   id: number;
@@ -40,6 +41,7 @@ export default function TeacherDashboard() {
   const queryClient = useQueryClient()
   const [selectedTab, setSelectedTab] = useState("overview")
   const [searchQuery, setSearchQuery] = useState("")
+  const [location, setLocation] = useLocation()
   const [searchResults, setSearchResults] = useState(null)
   const [createAssignmentDialog, setCreateAssignmentDialog] = useState(false)
   const [markAttendanceDialog, setMarkAttendanceDialog] = useState(false)
@@ -553,7 +555,7 @@ export default function TeacherDashboard() {
             <Button
               variant="outline"
               className="h-auto p-4 flex flex-col items-center gap-2"
-              onClick={() => window.location.href = '/student-dashboard'}
+              onClick={() => setLocation('/student-dashboard')}
             >
               <GraduationCap className="h-8 w-8" />
               <div className="text-center">
