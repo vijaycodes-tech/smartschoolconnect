@@ -206,30 +206,30 @@ export default function TeacherDashboard() {
     <div className="min-h-screen dashboard-teacher">
       <div className="space-y-6 p-6">
       {/* Header with Status and Search */}
-      <div className="space-y-4 animate-slide-down">
-        <div className="flex justify-between items-center bg-white/30 backdrop-blur-sm rounded-xl p-4 shadow-lg border border-white/20">
+      <div className="space-y-4">
+        <div className="flex justify-between items-center bg-white rounded-lg p-4 shadow-sm border">
           <div className="flex items-center gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <User className="h-6 w-6 text-emerald-600 animate-float" />
-                <h1 className="text-3xl font-bold tracking-tight gradient-teacher bg-clip-text text-transparent">
+                <User className="h-6 w-6 text-gray-600" />
+                <h1 className="text-3xl font-bold tracking-tight text-gray-900">
                   Teacher Dashboard - {teacherProfile?.firstName} {teacherProfile?.lastName}
                 </h1>
               </div>
               <div className="flex items-center gap-2 mt-1">
-                <StatusIcon className={`h-4 w-4 ${statusColor} animate-pulse-soft`} />
-                <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs animate-bounce-subtle">
+                <StatusIcon className={`h-4 w-4 ${statusColor}`} />
+                <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs">
                   {isPresentToday ? "Active" : "Inactive"}
                 </Badge>
               </div>
             </div>
           </div>
-        <div className="flex items-center space-x-2 animate-slide-down animate-delay-100">
-          <Button className="button-success hover-lift">
+        <div className="flex items-center space-x-2">
+          <Button>
             <Clock className="h-4 w-4 mr-2" />
             Schedule
           </Button>
-          <Button variant="outline" className="hover-lift bg-white/50 backdrop-blur-sm hover:bg-white/70">
+          <Button variant="outline">
             <MessageSquare className="h-4 w-4 mr-2" />
             Messages
           </Button>
@@ -237,7 +237,6 @@ export default function TeacherDashboard() {
             variant="destructive" 
             size="sm"
             onClick={() => window.location.href = '/api/logout'}
-            className="button-danger hover-lift"
           >
             <LogOut className="h-4 w-4 mr-2" />
             Logout

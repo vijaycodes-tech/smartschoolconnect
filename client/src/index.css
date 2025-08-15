@@ -2,24 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Enhanced Color System & Animations */
+/* Clean Professional Design */
 :root {
-  /* Primary Brand Colors */
-  --primary-blue: #2563eb;
-  --primary-blue-light: #3b82f6;
-  --primary-blue-dark: #1d4ed8;
-  --secondary-blue: #1e40af;
-  --accent-purple: #7c3aed;
-  
-  /* Success & Status Colors */
-  --success-green: #10b981;
-  --success-green-light: #34d399;
-  --warning-orange: #f59e0b;
-  --warning-orange-light: #fbbf24;
-  --error-red: #ef4444;
-  --error-red-light: #f87171;
-  
-  /* Neutral Colors */
+  /* Neutral Professional Colors */
   --background-primary: #ffffff;
   --background-secondary: #f8fafc;
   --background-tertiary: #f1f5f9;
@@ -31,24 +16,10 @@
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --text-tertiary: #64748b;
-  --text-accent: var(--primary-blue);
   
-  /* Dashboard Specific Colors */
-  --teacher-primary: #059669;
-  --teacher-secondary: #d1fae5;
-  --student-primary: #7c3aed;
-  --student-secondary: #ede9fe;
-  --admin-primary: #dc2626;
-  --admin-secondary: #fee2e2;
-  --superadmin-primary: #ea580c;
-  --superadmin-secondary: #fed7aa;
-  
-  /* Animation Variables */
-  --animation-fast: 0.15s;
-  --animation-normal: 0.3s;
-  --animation-slow: 0.5s;
-  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  /* Simple transitions only */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
 }
 
 /* Dark Mode Support */
@@ -366,92 +337,49 @@
   }
 }
 
-/* Enhanced Component Styles */
+/* Clean Professional Components */
 @layer components {
-  /* Dashboard Role-Specific Themes */
-  .dashboard-teacher {
-    @apply bg-gradient-to-br from-emerald-50 to-green-100 dark:from-emerald-900/20 dark:to-green-900/30;
-  }
-  
-  .dashboard-student {
-    @apply bg-gradient-to-br from-purple-50 to-violet-100 dark:from-purple-900/20 dark:to-violet-900/30;
-  }
-  
-  .dashboard-admin {
-    @apply bg-gradient-to-br from-red-50 to-rose-100 dark:from-red-900/20 dark:to-rose-900/30;
-  }
-  
+  /* Clean Dashboard Backgrounds */
+  .dashboard-teacher,
+  .dashboard-student,
+  .dashboard-admin,
   .dashboard-superadmin {
-    @apply bg-gradient-to-br from-orange-50 to-amber-100 dark:from-orange-900/20 dark:to-amber-900/30;
+    @apply bg-gray-50 dark:bg-gray-900;
   }
   
-  /* Interactive Cards */
+  /* Simple Cards */
   .card-interactive {
-    @apply transition-all duration-300 hover:shadow-lg hover:scale-105 hover:-translate-y-1 cursor-pointer;
+    @apply transition-shadow duration-200 hover:shadow-md cursor-pointer;
   }
   
-  .card-interactive:hover {
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-  }
-  
-  /* Enhanced Buttons */
-  .button-primary {
-    @apply bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105 active:scale-95;
-  }
-  
-  .button-success {
-    @apply bg-gradient-to-r from-green-600 to-emerald-700 hover:from-green-700 hover:to-emerald-800 text-white shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105 active:scale-95;
-  }
-  
-  .button-warning {
-    @apply bg-gradient-to-r from-yellow-500 to-orange-600 hover:from-yellow-600 hover:to-orange-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105 active:scale-95;
-  }
-  
+  /* Clean Buttons */
+  .button-primary,
+  .button-success,
+  .button-warning,
   .button-danger {
-    @apply bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-700 hover:to-rose-800 text-white shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105 active:scale-95;
+    @apply transition-colors duration-150;
   }
   
-  /* Status Indicators with Animations */
+  /* Simple Status Indicators */
   .status-success {
-    @apply bg-green-100 text-green-800 border border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800 animate-pulse-soft;
+    @apply bg-green-100 text-green-800 border border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800;
   }
   
   .status-warning {
-    @apply bg-yellow-100 text-yellow-800 border border-yellow-200 dark:bg-yellow-900/20 dark:text-yellow-400 dark:border-yellow-800 animate-pulse-soft;
+    @apply bg-yellow-100 text-yellow-800 border border-yellow-200 dark:bg-yellow-900/20 dark:text-yellow-400 dark:border-yellow-800;
   }
   
   .status-error {
-    @apply bg-red-100 text-red-800 border border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800 animate-pulse-soft;
+    @apply bg-red-100 text-red-800 border border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800;
   }
   
   .status-info {
     @apply bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800;
   }
   
-  /* Animated Stats Cards */
+  /* Clean Stats Cards */
   .stat-card {
-    @apply bg-white dark:bg-gray-800 rounded-xl p-6 shadow-lg border border-gray-200 dark:border-gray-700 transition-all duration-300 hover:shadow-xl hover:scale-105;
-  }
-  
-  .stat-card:hover {
-    transform: translateY(-5px) scale(1.02);
-  }
-  
-  /* Loading Shimmer Effect */
-  .shimmer {
-    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-    background-size: 200px 100%;
-    animation: shimmer 1.5s infinite;
-  }
-  
-  /* Tab Animations */
-  .tab-content {
-    @apply animate-fade-in;
-  }
-  
-  /* Notification Badges */
-  .notification-badge {
-    @apply absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-6 w-6 flex items-center justify-center animate-bounce-subtle;
+    @apply bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700 transition-shadow duration-200 hover:shadow-md;
   }
   
   /* Progress Bars */
@@ -460,80 +388,48 @@
   }
   
   .progress-fill {
-    @apply h-2.5 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-500 ease-out;
+    @apply h-2.5 bg-blue-500 rounded-full transition-all duration-200;
   }
 }
 
-/* Enhanced Utility Classes */
+/* Simple Utility Classes */
 @layer utilities {
-  .animate-slide-down {
-    animation: slideDown 0.3s ease-out;
-  }
-  
-  .animate-scale-in {
-    animation: scaleIn 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-  }
-  
-  .animate-bounce-subtle {
-    animation: bounceSubtle 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-  }
-  
-  .animate-pulse-soft {
-    animation: pulseSoft 2s infinite;
-  }
-  
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
-  }
-  
+  /* Remove all animations and gradients */
+  .animate-slide-down,
+  .animate-scale-in,
+  .animate-bounce-subtle,
+  .animate-pulse-soft,
+  .animate-float,
   .animate-glow {
-    animation: glow 2s ease-in-out infinite alternate;
+    /* No animations */
   }
   
-  /* Staggered Animation Delays */
-  .animate-delay-100 {
-    animation-delay: 0.1s;
-  }
-  
-  .animate-delay-200 {
-    animation-delay: 0.2s;
-  }
-  
-  .animate-delay-300 {
-    animation-delay: 0.3s;
-  }
-  
+  /* Remove animation delays */
+  .animate-delay-100,
+  .animate-delay-200,
+  .animate-delay-300,
   .animate-delay-500 {
-    animation-delay: 0.5s;
+    /* No delays */
   }
   
-  /* Gradient Backgrounds */
-  .gradient-teacher {
-    background: linear-gradient(135deg, #059669 0%, #34d399 100%);
-  }
-  
-  .gradient-student {
-    background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
-  }
-  
-  .gradient-admin {
-    background: linear-gradient(135deg, #dc2626 0%, #f87171 100%);
-  }
-  
+  /* Remove gradients */
+  .gradient-teacher,
+  .gradient-student,
+  .gradient-admin,
   .gradient-superadmin {
-    background: linear-gradient(135deg, #ea580c 0%, #fb923c 100%);
+    background: transparent;
   }
   
-  /* Hover Effects */
+  /* Simple hover effects only */
   .hover-lift {
-    @apply transition-transform duration-200 hover:-translate-y-1;
+    @apply transition-shadow duration-200 hover:shadow-sm;
   }
   
   .hover-grow {
-    @apply transition-transform duration-200 hover:scale-105;
+    /* No scaling */
   }
   
   .hover-glow {
-    @apply transition-shadow duration-200 hover:shadow-lg hover:shadow-blue-500/25;
+    @apply transition-shadow duration-200 hover:shadow-sm;
   }
 }
