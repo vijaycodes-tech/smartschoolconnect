@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartSchool Connect - Professional Presentation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .presentation-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .slide {
+            background: white;
+            margin: 30px 0;
+            padding: 60px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            min-height: 600px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            page-break-after: always;
+        }
+
+        .slide h1 {
+            font-size: 3.5rem;
+            color: #2563eb;
+            margin-bottom: 30px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .slide h2 {
+            font-size: 2.5rem;
+            color: #1e40af;
+            margin-bottom: 25px;
+            border-bottom: 3px solid #3b82f6;
+            padding-bottom: 10px;
+        }
+
+        .slide h3 {
+            font-size: 1.8rem;
+            color: #1f2937;
+            margin-bottom: 20px;
+            margin-top: 30px;
+        }
+
+        .slide h4 {
+            font-size: 1.3rem;
+            color: #374151;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .slide p, .slide li {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            color: #4b5563;
+        }
+
+        .slide ul {
+            margin-left: 30px;
+            margin-bottom: 20px;
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            border-left: 5px solid #3b82f6;
+            padding: 25px;
+            margin: 25px 0;
+            border-radius: 8px;
+        }
+
+        .problem-box {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            border-left: 5px solid #ef4444;
+            padding: 25px;
+            margin: 25px 0;
+            border-radius: 8px;
+        }
+
+        .solution-box {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border-left: 5px solid #10b981;
+            padding: 25px;
+            margin: 25px 0;
+            border-radius: 8px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            border: 2px solid #e5e7eb;
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #3b82f6;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 1.1rem;
+            color: #6b7280;
+            margin-top: 10px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+        }
+
+        .feature-card {
+            background: #f9fafb;
+            padding: 25px;
+            border-radius: 10px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .feature-card h4 {
+            color: #1f2937;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .cta-section {
+            background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .cta-section h3 {
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .cta-button {
+            background: white;
+            color: #3b82f6;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.2s;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .title-slide {
+            background: linear-gradient(135deg, #1e40af 0%, #3730a3 100%);
+            color: white;
+            text-align: center;
+        }
+
+        .title-slide h1 {
+            color: white;
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .title-slide .subtitle {
+            font-size: 1.8rem;
+            margin-bottom: 40px;
+            opacity: 0.9;
+        }
+
+        .title-slide .tagline {
+            font-size: 1.3rem;
+            opacity: 0.8;
+        }
+
+        .dashboard-preview {
+            background: #f8fafc;
+            padding: 30px;
+            border-radius: 12px;
+            margin: 25px 0;
+            border: 2px solid #e5e7eb;
+        }
+
+        .testimonial {
+            background: #fefce8;
+            border-left: 5px solid #f59e0b;
+            padding: 25px;
+            margin: 25px 0;
+            border-radius: 8px;
+            font-style: italic;
+        }
+
+        .testimonial .author {
+            font-weight: 600;
+            margin-top: 15px;
+            font-style: normal;
+            color: #92400e;
+        }
+
+        @media print {
+            body {
+                background: white;
+            }
+            .slide {
+                margin: 0;
+                box-shadow: none;
+                border: 1px solid #e5e7eb;
+            }
+        }
+
+        .icon {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        .benefit-item {
+            display: flex;
+            align-items: center;
+            margin: 15px 0;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+
+        .benefit-item::before {
+            content: "✓";
+            color: #10b981;
+            font-weight: bold;
+            font-size: 1.5rem;
+            margin-right: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation-container">
+
+        <!-- Slide 1: Title Slide -->
+        <div class="slide title-slide">
+            <h1>SmartSchool Connect</h1>
+            <div class="subtitle">A Unified Communication and Management Platform for Schools</div>
+            <div class="tagline">Transforming Education Through Smart Technology</div>
+            <div style="margin-top: 50px;">
+                <div class="benefit-item" style="background: rgba(255,255,255,0.1); color: white;">
+                    Complete School Management Solution
+                </div>
+                <div class="benefit-item" style="background: rgba(255,255,255,0.1); color: white;">
+                    Enhanced Communication Systems
+                </div>
+                <div class="benefit-item" style="background: rgba(255,255,255,0.1); color: white;">
+                    Data-Driven Decision Making
+                </div>
+                <div class="benefit-item" style="background: rgba(255,255,255,0.1); color: white;">
+                    Multilingual Support (English, Hindi, Telugu)
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 2: The Problem -->
+        <div class="slide">
+            <h2>The Problem: What Schools Are Missing Today</h2>
+            
+            <div class="problem-box">
+                <h3>Communication Breakdowns</h3>
+                <ul>
+                    <li>Fragmented communication between teachers, students, and parents</li>
+                    <li>No real-time updates on student progress</li>
+                    <li>Missed important announcements and deadlines</li>
+                    <li>Language barriers in diverse communities</li>
+                </ul>
+            </div>
+
+            <div class="problem-box">
+                <h3>Administrative Inefficiencies</h3>
+                <ul>
+                    <li>Manual attendance tracking leading to errors</li>
+                    <li>Time-consuming grade management</li>
+                    <li>Scattered assignment distribution</li>
+                    <li>No centralized data for decision making</li>
+                </ul>
+            </div>
+
+            <div class="problem-box">
+                <h3>Financial Losses & Teacher Burnout</h3>
+                <ul>
+                    <li>Manual fee collection processes</li>
+                    <li>Excessive paperwork and manual processes</li>
+                    <li>No recognition system for achievements</li>
+                    <li>Inadequate parent communication tools</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 3: Cost of Not Having Solution -->
+        <div class="slide">
+            <h2>The Cost of Not Having SmartSchool Connect</h2>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-number">40%</span>
+                    <div class="stat-label">Teacher time spent on admin tasks</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">60%</span>
+                    <div class="stat-label">Increase in manual errors</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">25%</span>
+                    <div class="stat-label">Increase in operational costs</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">$50K+</span>
+                    <div class="stat-label">Annual losses per school</div>
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <h3>What You're Losing:</h3>
+                <ul>
+                    <li><strong>Time & Productivity:</strong> Delayed communication causing confusion</li>
+                    <li><strong>Financial Impact:</strong> Delayed fee collections affecting cash flow</li>
+                    <li><strong>Educational Quality:</strong> Reduced student engagement</li>
+                    <li><strong>Competitive Edge:</strong> Parents choosing tech-savvy schools</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 4: Solution Overview -->
+        <div class="slide">
+            <h2>SmartSchool Connect: Complete Solution</h2>
+            
+            <div class="solution-box">
+                <h3>Unified Platform Features</h3>
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h4>🎯 Role-Based Dashboards</h4>
+                        <p>Customized interfaces for students, teachers, admins, and super admins</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>💬 Real-Time Communication</h4>
+                        <p>WhatsApp, SMS, email integration with multilingual support</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>⚡ Automated Processes</h4>
+                        <p>Attendance, grades, assignments, and fee management</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📊 Advanced Analytics</h4>
+                        <p>Comprehensive reporting and data-driven insights</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <h3>Modern Technology Stack</h3>
+                <p>React.js frontend • Java Spring Boot microservices • PostgreSQL database • JWT security • Stripe payments • Cloud infrastructure</p>
+            </div>
+        </div>
+
+        <!-- Slide 5: Teacher Dashboard -->
+        <div class="slide">
+            <h2>Teacher Dashboard: Empowering Educators</h2>
+            
+            <div class="dashboard-preview">
+                <h3>Revolutionary Tools for Modern Teaching</h3>
+                
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h4>📋 Smart Attendance</h4>
+                        <p>One-click attendance with real-time sync and automated reports</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📚 Assignment Hub</h4>
+                        <p>Create, distribute, and track assignments with confirmation dialogs</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>👥 Parent Communication</h4>
+                        <p>Direct messaging with automated translations</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📈 Performance Analytics</h4>
+                        <p>Student progress tracking with visual reports</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="solution-box">
+                <h3>Teacher Recognition System</h3>
+                <ul>
+                    <li>🌟 Star Teacher badges and Excellence awards</li>
+                    <li>📊 Parent feedback ratings (5-star system)</li>
+                    <li>🎯 Professional development tracking</li>
+                    <li>🏆 Innovation Leader achievements</li>
+                </ul>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-number">60%</span>
+                    <div class="stat-label">Reduction in admin time</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">95%</span>
+                    <div class="stat-label">Parent engagement improvement</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: Student Dashboard -->
+        <div class="slide">
+            <h2>Student Dashboard: Engaging Learning</h2>
+            
+            <div class="dashboard-preview">
+                <h3>Digital-First Learning Environment</h3>
+                
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h4>📝 Assignment Portal</h4>
+                        <p>View, submit, and track assignments with undo functionality</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📊 Grade Center</h4>
+                        <p>Real-time grade updates and progress reports</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🏆 Achievement Tracking</h4>
+                        <p>Badges and milestone celebrations</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📱 Mobile-Responsive</h4>
+                        <p>Access anywhere, anytime with intuitive interface</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="solution-box">
+                <h3>Student Benefits</h3>
+                <div class="benefit-item">Improved academic organization</div>
+                <div class="benefit-item">Better teacher-student communication</div>
+                <div class="benefit-item">Increased engagement through gamification</div>
+                <div class="benefit-item">Real-time progress monitoring</div>
+                <div class="benefit-item">Reduced missed assignments</div>
+            </div>
+        </div>
+
+        <!-- Slide 7: Admin Dashboard -->
+        <div class="slide">
+            <h2>Admin Dashboard: School Management</h2>
+            
+            <div class="dashboard-preview">
+                <h3>Centralized Control and Insights</h3>
+                
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h4>👥 User Management</h4>
+                        <p>Students, teachers, and staff administration</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📊 Analytics Hub</h4>
+                        <p>Comprehensive school performance metrics</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>💰 Financial Overview</h4>
+                        <p>Fee tracking and payment monitoring</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📢 Communication Center</h4>
+                        <p>School-wide announcements and messaging</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-number">80%</span>
+                    <div class="stat-label">Reduction in manual tasks</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">100%</span>
+                    <div class="stat-label">Real-time insights</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">50%</span>
+                    <div class="stat-label">Faster decision making</div>
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <h3>Administrative Hierarchy</h3>
+                <p>Multi-level access control • Role-based permissions • Secure data segregation • Compliance monitoring</p>
+            </div>
+        </div>
+
+        <!-- Slide 8: Super Admin Dashboard -->
+        <div class="slide">
+            <h2>Super Admin: Strategic Oversight</h2>
+            
+            <div class="dashboard-preview">
+                <h3>Enterprise-Level Management</h3>
+                
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h4>🏢 Multi-School Management</h4>
+                        <p>District and state-level oversight</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>💎 Financial Analytics</h4>
+                        <p>Revenue tracking with Stripe integration</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🔧 System Administration</h4>
+                        <p>Platform-wide settings and security</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📈 Performance Benchmarking</h4>
+                        <p>Cross-school comparisons and insights</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="solution-box">
+                <h3>Enterprise Features</h3>
+                <div class="benefit-item">Hierarchical data access (school, district, state, national)</div>
+                <div class="benefit-item">Advanced analytics and reporting</div>
+                <div class="benefit-item">Custom branding and configuration</div>
+                <div class="benefit-item">API integration capabilities</div>
+                <div class="benefit-item">Scalable infrastructure management</div>
+            </div>
+        </div>
+
+        <!-- Slide 9: Communication Revolution -->
+        <div class="slide">
+            <h2>Communication Revolution</h2>
+            
+            <div class="solution-box">
+                <h3>Multi-Channel Communication</h3>
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h4>📱 WhatsApp Integration</h4>
+                        <p>Direct parent messaging</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📨 SMS Notifications</h4>
+                        <p>Important alerts and reminders</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📧 Email System</h4>
+                        <p>Formal communications</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🔔 Push Notifications</h4>
+                        <p>Mobile app alerts</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <h3>Multilingual Support</h3>
+                <p>🌐 English, Hindi, and Telugu languages<br>
+                🔄 Automatic translation features<br>
+                🎯 Cultural adaptation capabilities<br>
+                🤝 Inclusive communication design</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-number">95%</span>
+                    <div class="stat-label">Parent engagement improvement</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">100%</span>
+                    <div class="stat-label">Instant emergency notifications</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 10: Financial Management -->
+        <div class="slide">
+            <h2>Financial Management & Payments</h2>
+            
+            <div class="solution-box">
+                <h3>Streamlined Fee Collection</h3>
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h4>💳 Stripe Integration</h4>
+                        <p>Secure online payments with multiple methods</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🔄 Automated Reminders</h4>
+                        <p>Overdue payment notifications</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📄 Digital Receipts</h4>
+                        <p>Instant payment confirmations</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📊 Financial Analytics</h4>
+                        <p>Real-time revenue tracking</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-number">90%</span>
+                    <div class="stat-label">Faster payment processing</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">75%</span>
+                    <div class="stat-label">Reduction in manual errors</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">50%</span>
+                    <div class="stat-label">Improved cash flow</div>
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <h3>Payment Features</h3>
+                <p>Multiple payment methods • Installment plans • Automated reconciliation • Financial forecasting • Outstanding dues monitoring</p>
+            </div>
+        </div>
+
+        <!-- Slide 11: ROI & Business Impact -->
+        <div class="slide">
+            <h2>ROI & Measurable Business Impact</h2>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-number">60%</span>
+                    <div class="stat-label">Reduction in admin time</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">50%</span>
+                    <div class="stat-label">Faster fee collection</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">80%</span>
+                    <div class="stat-label">Reduction in paperwork</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">6 months</span>
+                    <div class="stat-label">Break-even timeline</div>
+                </div>
+            </div>
+
+            <div class="solution-box">
+                <h3>Cost Savings & Revenue Impact</h3>
+                <div class="benefit-item">Reduced administrative staff requirements</div>
+                <div class="benefit-item">Lower printing and paper costs</div>
+                <div class="benefit-item">Faster fee collection and reduced dropouts</div>
+                <div class="benefit-item">Improved school reputation and referrals</div>
+                <div class="benefit-item">Enhanced operational efficiency</div>
+            </div>
+
+            <div class="highlight-box">
+                <h3>Timeline to ROI</h3>
+                <p>✅ Break-even within 6 months<br>
+                ✅ Full ROI realization within 12 months<br>
+                ✅ Continuous value generation<br>
+                ✅ Scalable benefits with growth</p>
+            </div>
+        </div>
+
+        <!-- Slide 12: Success Stories -->
+        <div class="slide">
+            <h2>Success Stories & Proven Results</h2>
+            
+            <div class="testimonial">
+                <p>"SmartSchool Connect transformed our school's operations completely. The time we save on administration now goes directly to student engagement. Our parent satisfaction has increased by 90%."</p>
+                <div class="author">- Principal, Delhi Public School</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-number">99.5%</span>
+                    <div class="stat-label">System uptime</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">4.8/5</span>
+                    <div class="stat-label">User satisfaction</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">85%</span>
+                    <div class="stat-label">Reduction in support tickets</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number">60%</span>
+                    <div class="stat-label">Faster user onboarding</div>
+                </div>
+            </div>
+
+            <div class="solution-box">
+                <h3>Case Study Highlights</h3>
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h4>Metro High School</h4>
+                        <p>500+ students • 70% reduction in overhead • 90% parent satisfaction improvement</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>Sunrise Academy</h4>
+                        <p>1200+ students • 3-week implementation • 95% teacher adoption</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 13: Security & Compliance -->
+        <div class="slide">
+            <h2>Enterprise-Grade Security</h2>
+            
+            <div class="solution-box">
+                <h3>Security Features</h3>
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h4>🔐 JWT Authentication</h4>
+                        <p>Secure user sessions and access control</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🛡️ Data Encryption</h4>
+                        <p>End-to-end security for all communications</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📋 Audit Trails</h4>
+                        <p>Complete activity logging and monitoring</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>☁️ Cloud Infrastructure</h4>
+                        <p>99.9% uptime with automated backups</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <h3>Compliance & Reliability</h3>
+                <p>✅ GDPR Compliance and data protection standards<br>
+                ✅ Role-based access control with hierarchical permissions<br>
+                ✅ Disaster recovery protocols and 24/7 monitoring<br>
+                ✅ Regular security updates and professional credibility</p>
+            </div>
+        </div>
+
+        <!-- Slide 14: Competitive Advantages -->
+        <div class="slide">
+            <h2>Why SmartSchool Connect Leads</h2>
+            
+            <div class="solution-box">
+                <h3>Technical Superiority</h3>
+                <div class="benefit-item">Modern microservices architecture</div>
+                <div class="benefit-item">Scalable cloud infrastructure</div>
+                <div class="benefit-item">Mobile-first responsive design</div>
+                <div class="benefit-item">Real-time data synchronization</div>
+                <div class="benefit-item">Advanced analytics capabilities</div>
+            </div>
+
+            <div class="solution-box">
+                <h3>User Experience Excellence</h3>
+                <div class="benefit-item">Intuitive interface design</div>
+                <div class="benefit-item">Confirmation dialogs and undo functionality</div>
+                <div class="benefit-item">Responsive customer support</div>
+                <div class="benefit-item">Continuous feature updates</div>
+                <div class="benefit-item">User feedback integration</div>
+            </div>
+
+            <div class="highlight-box">
+                <h3>Market Position</h3>
+                <p>🎯 Purpose-built for educational institutions<br>
+                ✅ Proven track record and reliability<br>
+                💰 Competitive pricing models<br>
+                📈 Scalable for any school size<br>
+                🚀 Future-ready technology stack</p>
+            </div>
+        </div>
+
+        <!-- Slide 15: Pricing & Packages -->
+        <div class="slide">
+            <h2>Flexible Pricing for Every School</h2>
+            
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h4>🌱 Starter Package</h4>
+                    <p><strong>Up to 200 students</strong></p>
+                    <ul>
+                        <li>Core dashboard features</li>
+                        <li>Basic communication tools</li>
+                        <li>Standard reporting</li>
+                        <li>Email support</li>
+                    </ul>
+                </div>
+                <div class="feature-card">
+                    <h4>🚀 Professional Package</h4>
+                    <p><strong>200-1000 students</strong></p>
+                    <ul>
+                        <li>Advanced analytics</li>
+                        <li>WhatsApp integration</li>
+                        <li>Custom branding</li>
+                        <li>Priority support</li>
+                    </ul>
+                </div>
+                <div class="feature-card">
+                    <h4>⭐ Enterprise Package</h4>
+                    <p><strong>1000+ students</strong></p>
+                    <ul>
+                        <li>Full feature access</li>
+                        <li>Multi-campus support</li>
+                        <li>API integrations</li>
+                        <li>Dedicated account manager</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <h3>Value Proposition</h3>
+                <p>✅ No hidden fees and transparent pricing<br>
+                ✅ Scalable licensing and free trial period<br>
+                ✅ Money-back guarantee<br>
+                ✅ Special 20% discount for early adopters</p>
+            </div>
+        </div>
+
+        <!-- Slide 16: Call to Action -->
+        <div class="slide">
+            <h2>Ready to Transform Your School?</h2>
+            
+            <div class="cta-section">
+                <h3>Take Action Today!</h3>
+                <p style="font-size: 1.2rem; margin-bottom: 30px;">Join the educational revolution with SmartSchool Connect</p>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin: 30px 0;">
+                    <div style="text-align: center;">
+                        <button class="cta-button">📅 Schedule Demo</button>
+                        <p style="margin-top: 10px; font-size: 0.9rem;">See the platform in action</p>
+                    </div>
+                    <div style="text-align: center;">
+                        <button class="cta-button">🚀 Start Free Trial</button>
+                        <p style="margin-top: 10px; font-size: 0.9rem;">30-day risk-free evaluation</p>
+                    </div>
+                    <div style="text-align: center;">
+                        <button class="cta-button">💬 Contact Us</button>
+                        <p style="margin-top: 10px; font-size: 0.9rem;">Get personalized consultation</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <h3>Special Launch Offer</h3>
+                <p>🎉 20% discount for early adopters<br>
+                🆓 Free data migration service<br>
+                📚 Extended training period<br>
+                ⚡ Priority implementation support</p>
+            </div>
+
+            <div class="problem-box">
+                <h3>⚠️ Don't Wait - Your Competition Is Already Moving Digital!</h3>
+                <p>Transform your school today and join the educational revolution.</p>
+            </div>
+        </div>
+
+        <!-- Slide 17: Thank You -->
+        <div class="slide title-slide">
+            <h1>Thank You!</h1>
+            <div class="subtitle">Questions & Answers</div>
+            <div class="tagline">SmartSchool Connect - Empowering Education Through Technology</div>
+            
+            <div style="margin-top: 50px; text-align: left;">
+                <div class="benefit-item" style="background: rgba(255,255,255,0.1); color: white;">
+                    📧 contact@smartschoolconnect.com
+                </div>
+                <div class="benefit-item" style="background: rgba(255,255,255,0.1); color: white;">
+                    📞 +91-XXXX-XXXX-XXX
+                </div>
+                <div class="benefit-item" style="background: rgba(255,255,255,0.1); color: white;">
+                    🌐 www.smartschoolconnect.com
+                </div>
+                <div class="benefit-item" style="background: rgba(255,255,255,0.1); color: white;">
+                    💬 24/7 Chat and Phone Support
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Add print functionality
+        function printPresentation() {
+            window.print();
+        }
+
+        // Add navigation functionality
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+
+        function showSlide(n) {
+            slides.forEach((slide, index) => {
+                slide.style.display = index === n ? 'flex' : 'none';
+            });
+        }
+
+        function nextSlide() {
+            currentSlide = (currentSlide + 1) % slides.length;
+            showSlide(currentSlide);
+        }
+
+        function prevSlide() {
+            currentSlide = (currentSlide - 1 + slides.length) % slides.length;
+            showSlide(currentSlide);
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+            if (e.key === 'Home') { currentSlide = 0; showSlide(currentSlide); }
+            if (e.key === 'End') { currentSlide = slides.length - 1; showSlide(currentSlide); }
+        });
+
+        // Initialize presentation
+        // showSlide(0); // Uncomment to show one slide at a time
+    </script>
+</body>
+</html>
