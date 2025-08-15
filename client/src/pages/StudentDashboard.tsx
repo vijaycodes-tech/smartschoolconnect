@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
-import { BookOpen, ClipboardCheck, Calendar, TrendingUp, Clock, CheckCircle, Award, MessageSquare, LogOut, User, XCircle, CreditCard, GraduationCap } from "lucide-react"
+import { BookOpen, ClipboardCheck, Calendar, TrendingUp, Clock, CheckCircle, Award, MessageSquare, LogOut, User, XCircle, CreditCard, GraduationCap, Camera, Trophy, Heart, MessageCircle } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { studentAPI, assignmentAPI, attendanceAPI } from "@/lib/api"
 import { useState } from "react"
@@ -110,9 +110,21 @@ export default function StudentDashboard() {
       {/* Header with User Status */}
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-4">
+          <div className="relative">
+            <div className="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center text-white font-semibold cursor-pointer hover:bg-blue-700 transition-colors">
+              {studentProfile?.firstName?.[0] || 'S'}
+            </div>
+            <Button 
+              size="sm" 
+              variant="outline" 
+              className="absolute -bottom-2 -right-2 p-1 h-6 w-6 rounded-full"
+              title="Upload Profile Picture"
+            >
+              <Camera className="h-3 w-3" />
+            </Button>
+          </div>
           <div>
             <div className="flex items-center gap-2">
-              <User className="h-6 w-6 text-muted-foreground" />
               <h1 className="text-3xl font-bold tracking-tight">
                 Student Dashboard - {studentProfile?.firstName} {studentProfile?.lastName}
               </h1>
@@ -122,18 +134,19 @@ export default function StudentDashboard() {
               <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs">
                 {isPresentToday ? "Present" : "Absent"}
               </Badge>
+              {/* R&R Badges */}
+              <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-300">
+                <Award className="h-3 w-3 mr-1" />
+                Star Student
+              </Badge>
+              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-300">
+                <Trophy className="h-3 w-3 mr-1" />
+                Perfect Attendance
+              </Badge>
             </div>
           </div>
         </div>
         <div className="flex items-center space-x-2">
-          <Button>
-            <Calendar className="h-4 w-4 mr-2" />
-            Schedule
-          </Button>
-          <Button variant="outline">
-            <MessageSquare className="h-4 w-4 mr-2" />
-            Messages
-          </Button>
           <Button 
             variant="destructive" 
             size="sm"
@@ -207,70 +220,90 @@ export default function StudentDashboard() {
           <TabsTrigger value="assignments">Assignments</TabsTrigger>
           <TabsTrigger value="grades">Grades</TabsTrigger>
           <TabsTrigger value="attendance">Attendance</TabsTrigger>
-          <TabsTrigger value="schedule">Schedule</TabsTrigger>
+          <TabsTrigger value="messages">Messages</TabsTrigger>
+          <TabsTrigger value="parent-feedback">Parent Feedback</TabsTrigger>
           <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-            {/* Upcoming Assignments */}
+            {/* Weekly Goals & Study Planner */}
             <Card className="col-span-3">
               <CardHeader>
-                <CardTitle>Upcoming Assignments</CardTitle>
+                <CardTitle>Weekly Goals & Study Planner</CardTitle>
                 <CardDescription>
-                  Assignments due soon
+                  Track your learning objectives and study schedule
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-8">
-                  {assignmentsLoading ? (
-                    <div className="text-center text-sm text-muted-foreground">
-                      Loading assignments...
+                <div className="space-y-4">
+                  <div className="border rounded-lg p-3 bg-blue-50">
+                    <div className="flex items-center justify-between mb-2">
+                      <h5 className="text-sm font-medium">Math Quiz Preparation</h5>
+                      <Badge variant="secondary">75% Complete</Badge>
                     </div>
-                  ) : assignments && assignments.length > 0 ? (
-                    assignments
-                      .filter((assignment: Assignment) => assignment.status === 'pending')
-                      .slice(0, 5)
-                      .map((assignment: Assignment) => (
-                        <div key={assignment.id} className="flex items-center">
-                          <div className="space-y-1">
-                            <p className="text-sm font-medium leading-none">
-                              {assignment.title}
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {assignment.subject} • Due: {format(new Date(assignment.dueDate), 'MMM dd')}
-                            </p>
-                          </div>
-                          <div className="ml-auto">
-                            <Badge 
-                              variant={assignment.status === 'pending' ? 'secondary' : 
-                                     assignment.status === 'overdue' ? 'destructive' : 'default'}
-                            >
-                              {assignment.status}
-                            </Badge>
-                          </div>
-                        </div>
-                      ))
-                  ) : (
-                    <div className="text-center text-sm text-muted-foreground">
-                      No pending assignments
+                    <p className="text-xs text-muted-foreground">Due: Aug 23</p>
+                  </div>
+                  <div className="border rounded-lg p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <h5 className="text-sm font-medium">Science Project Research</h5>
+                      <Badge variant="outline">Not Started</Badge>
                     </div>
-                  )}
+                    <p className="text-xs text-muted-foreground">Due: Aug 30</p>
+                  </div>
+                  <Button variant="outline" className="w-full text-xs">
+                    <Calendar className="h-3 w-3 mr-2" />
+                    Add New Goal
+                  </Button>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Grades Trend Chart */}
+            {/* Achievement Tracker */}
             <Card className="col-span-4">
               <CardHeader>
-                <CardTitle>Academic Performance Trend</CardTitle>
+                <CardTitle>Achievement Tracker</CardTitle>
                 <CardDescription>
-                  Your grade average over the past 6 months
+                  Your progress towards academic milestones
                 </CardDescription>
               </CardHeader>
-              <CardContent className="pl-2">
-                <ResponsiveContainer width="100%" height={350}>
+              <CardContent>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="text-center p-4 border rounded-lg">
+                    <Trophy className="h-8 w-8 mx-auto text-yellow-500 mb-2" />
+                    <h6 className="font-medium">Perfect Attendance</h6>
+                    <p className="text-xs text-muted-foreground">15 consecutive days</p>
+                  </div>
+                  <div className="text-center p-4 border rounded-lg">
+                    <Award className="h-8 w-8 mx-auto text-blue-500 mb-2" />
+                    <h6 className="font-medium">Honor Roll</h6>
+                    <p className="text-xs text-muted-foreground">3.7+ GPA maintained</p>
+                  </div>
+                  <div className="text-center p-4 border rounded-lg">
+                    <BookOpen className="h-8 w-8 mx-auto text-green-500 mb-2" />
+                    <h6 className="font-medium">Study Streak</h6>
+                    <p className="text-xs text-muted-foreground">7 days in a row</p>
+                  </div>
+                  <div className="text-center p-4 border rounded-lg">
+                    <ClipboardCheck className="h-8 w-8 mx-auto text-purple-500 mb-2" />
+                    <h6 className="font-medium">All Assignments</h6>
+                    <p className="text-xs text-muted-foreground">On time submissions</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Academic Performance Trend & Quick Actions */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Academic Performance Trend</CardTitle>
+                <CardDescription>Your grade average over the past 6 months</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
                   <LineChart data={gradesTrend}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="month" />
@@ -279,56 +312,6 @@ export default function StudentDashboard() {
                     <Line type="monotone" dataKey="average" stroke="#8884d8" strokeWidth={2} />
                   </LineChart>
                 </ResponsiveContainer>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Quick Actions & Subject Performance */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
-                <CardDescription>Frequently used student tools</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid gap-2">
-                  <Button 
-                    className="w-full justify-start" 
-                    disabled={!isPresentToday}
-                    variant={isPresentToday ? "default" : "outline"}
-                  >
-                    <ClipboardCheck className="h-4 w-4 mr-2" />
-                    {isPresentToday ? "Submit Assignment" : "Unavailable (Absent)"}
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start"
-                    disabled={!isPresentToday}
-                  >
-                    <BookOpen className="h-4 w-4 mr-2" />
-                    {isPresentToday ? "Study Materials" : "Not Applicable"}
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start"
-                    disabled={!isPresentToday}
-                  >
-                    <Calendar className="h-4 w-4 mr-2" />
-                    {isPresentToday ? "View Schedule" : "Schedule Unavailable"}
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start"
-                    onClick={() => window.location.href = '/my-fees'}
-                  >
-                    <CreditCard className="h-4 w-4 mr-2" />
-                    View Fee Status
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start">
-                    <Award className="h-4 w-4 mr-2" />
-                    Grade Report
-                  </Button>
-                </div>
               </CardContent>
             </Card>
 
@@ -350,6 +333,66 @@ export default function StudentDashboard() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Quick Actions - Moved to bottom */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick Actions</CardTitle>
+              <CardDescription>Frequently used student tools</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-5">
+                <Button 
+                  className="justify-start" 
+                  disabled={!isPresentToday}
+                  variant={isPresentToday ? "default" : "outline"}
+                >
+                  <ClipboardCheck className="h-4 w-4 mr-2" />
+                  {isPresentToday ? "Submit Assignment" : "Unavailable (Absent)"}
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
+                  disabled={!isPresentToday}
+                >
+                  <BookOpen className="h-4 w-4 mr-2" />
+                  {isPresentToday ? "Study Materials" : "Not Applicable"}
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="justify-start"
+                  onClick={() => window.location.href = '/my-fees'}
+                >
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  View Fee Status
+                </Button>
+                <Button variant="outline" className="justify-start">
+                  <Award className="h-4 w-4 mr-2" />
+                  Grade Report
+                </Button>
+                <Button variant="outline" className="justify-start">
+                  <Trophy className="h-4 w-4 mr-2" />
+                  View Achievements
+                </Button>
+              </div>
+              
+              {/* Additional Student Tools */}
+              <div className="grid gap-2 md:grid-cols-3 mt-4">
+                <Button variant="outline" size="sm" className="justify-start">
+                  <Calendar className="h-4 w-4 mr-2" />
+                  Study Planner
+                </Button>
+                <Button variant="outline" size="sm" className="justify-start">
+                  <Clock className="h-4 w-4 mr-2" />
+                  Progress Tracker
+                </Button>
+                <Button variant="outline" size="sm" className="justify-start">
+                  <MessageSquare className="h-4 w-4 mr-2" />
+                  Ask Question
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Assignments Tab */}
@@ -489,19 +532,95 @@ export default function StudentDashboard() {
           </Card>
         </TabsContent>
 
-        {/* Schedule Tab */}
-        <TabsContent value="schedule" className="space-y-4">
+        {/* Messages Tab */}
+        <TabsContent value="messages" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Class Schedule</CardTitle>
-              <CardDescription>Your daily class timetable</CardDescription>
+              <CardTitle>Messages</CardTitle>
+              <CardDescription>Teacher messages and school announcements</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-center text-muted-foreground">
-                Class schedule interface will be available here.
+              <div className="space-y-4">
+                <div className="border rounded-lg p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <h5 className="font-medium">Math Assignment Reminder</h5>
+                    <Badge variant="secondary">Teacher</Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Don't forget to submit your algebra assignment by tomorrow 5 PM.
+                  </p>
+                  <p className="text-xs text-muted-foreground">2 hours ago</p>
+                </div>
+                <div className="border rounded-lg p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <h5 className="font-medium">School Event - Science Fair</h5>
+                    <Badge variant="outline">Announcement</Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Annual Science Fair will be held next Friday. Please prepare your projects.
+                  </p>
+                  <p className="text-xs text-muted-foreground">1 day ago</p>
+                </div>
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Parent Feedback Tab */}
+        <TabsContent value="parent-feedback" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Request Parent Feedback</CardTitle>
+                <CardDescription>Ask your parents to share their thoughts</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <Button className="w-full">
+                    <Heart className="h-4 w-4 mr-2" />
+                    Request Academic Feedback
+                  </Button>
+                  <Button variant="outline" className="w-full">
+                    <MessageCircle className="h-4 w-4 mr-2" />
+                    Request Behavior Feedback
+                  </Button>
+                  <Button variant="outline" className="w-full">
+                    <Calendar className="h-4 w-4 mr-2" />
+                    Request Parent-Teacher Meeting
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Parent Concerns</CardTitle>
+                <CardDescription>Issues raised by your parents</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="border rounded-lg p-3">
+                    <div className="flex items-center justify-between mb-1">
+                      <h6 className="text-sm font-medium">Study Schedule</h6>
+                      <Badge variant="secondary">Pending</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Parent wants to discuss study schedule improvements
+                    </p>
+                  </div>
+                  <div className="border rounded-lg p-3">
+                    <div className="flex items-center justify-between mb-1">
+                      <h6 className="text-sm font-medium">Homework Support</h6>
+                      <Badge variant="outline">Resolved</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Discussion about additional homework support completed
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="dashboard-access" className="space-y-4">
