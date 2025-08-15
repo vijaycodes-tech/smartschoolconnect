@@ -1,0 +1,155 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "view": "View",
+    "viewAll": "View All",
+    "new": "New",
+    "classes": "Classes",
+    "last7Days": "Last 7 Days",
+    "last30Days": "Last 30 Days",
+    "last90Days": "Last 90 Days",
+    "lastYear": "Last Year",
+    "thisWeek": "This Week",
+    "thisMonth": "This Month"
+  },
+  "navigation": {
+    "dashboard": "Dashboard",
+    "profile": "Profile",
+    "assignments": "Assignments",
+    "attendance": "Attendance",
+    "grades": "Grades",
+    "classes": "Classes",
+    "gradebook": "Gradebook",
+    "users": "Users",
+    "reports": "Reports",
+    "settings": "Settings",
+    "logout": "Logout"
+  },
+  "login": {
+    "title": "Sign In",
+    "subtitle": "Access your school dashboard",
+    "language": "Language",
+    "username": "Username",
+    "password": "Password",
+    "usernameRequired": "Username is required",
+    "passwordRequired": "Password is required",
+    "usernameMinLength": "Username must be at least 3 characters",
+    "passwordMinLength": "Password must be at least 6 characters",
+    "usernamePlaceholder": "Enter your username",
+    "passwordPlaceholder": "Enter your password",
+    "signIn": "Sign In",
+    "signingIn": "Signing in...",
+    "success": "Login successful!",
+    "demoCredentials": "Demo Credentials",
+    "student": "Student",
+    "teacher": "Teacher",
+    "admin": "Admin",
+    "noAccount": "Don't have an account?",
+    "signUp": "Sign up"
+  },
+  "student": {
+    "dashboard": {
+      "title": "Student Dashboard",
+      "welcome": "Welcome back, {{name}}!",
+      "totalClasses": "Total Classes",
+      "attendanceRate": "Attendance Rate",
+      "pendingAssignments": "Pending Assignments",
+      "averageGrade": "Average Grade",
+      "attendanceOverview": "Attendance Overview",
+      "recentAssignments": "Recent Assignments",
+      "quickActions": "Quick Actions",
+      "announcements": "Announcements",
+      "upcomingEvents": "Upcoming Events"
+    },
+    "actions": {
+      "viewSchedule": "View Schedule",
+      "submitAssignment": "Submit Assignment",
+      "viewGrades": "View Grades",
+      "contactTeacher": "Contact Teacher"
+    }
+  },
+  "teacher": {
+    "dashboard": {
+      "title": "Teacher Dashboard",
+      "welcome": "Welcome back, {{name}}!",
+      "totalStudents": "Total Students",
+      "totalClasses": "Total Classes",
+      "activeAssignments": "Active Assignments",
+      "pendingGrading": "Pending Grading",
+      "todaysAttendance": "Today's Attendance",
+      "recentAssignments": "Recent Assignments",
+      "subjectOverview": "Subject Overview",
+      "todaysSchedule": "Today's Schedule",
+      "quickStats": "Quick Stats"
+    },
+    "actions": {
+      "createAssignment": "Create Assignment",
+      "markAttendance": "Mark Attendance",
+      "createNew": "Create New"
+    },
+    "attendance": {
+      "markedSuccessfully": "Attendance marked successfully",
+      "markFailed": "Failed to mark attendance"
+    },
+    "stats": {
+      "averageAttendance": "Average Attendance",
+      "assignmentsGraded": "Assignments Graded",
+      "classAverage": "Class Average",
+      "parentContacts": "Parent Contacts"
+    }
+  },
+  "admin": {
+    "dashboard": {
+      "title": "Admin Dashboard",
+      "welcome": "Welcome back, {{name}}!",
+      "totalUsers": "Total Users",
+      "totalStudents": "Total Students",
+      "totalTeachers": "Total Teachers",
+      "systemHealth": "System Health",
+      "systemOverview": "System Overview",
+      "performanceMetrics": "Performance Metrics",
+      "userManagement": "User Management",
+      "quickStats": "Quick Stats",
+      "recentActivities": "Recent Activities",
+      "quickActions": "Quick Actions"
+    },
+    "actions": {
+      "createAnnouncement": "Create Announcement",
+      "manageUsers": "Manage Users",
+      "systemSettings": "System Settings",
+      "manageClasses": "Manage Classes",
+      "viewReports": "View Reports"
+    },
+    "metrics": {
+      "users": "Users",
+      "attendance": "Attendance",
+      "assignments": "Assignments"
+    },
+    "health": {
+      "database": "Database",
+      "apiServices": "API Services",
+      "notifications": "Notifications",
+      "storage": "Storage"
+    },
+    "stats": {
+      "activeClasses": "Active Classes",
+      "todayAttendance": "Today's Attendance",
+      "pendingSubmissions": "Pending Submissions",
+      "systemUptime": "System Uptime"
+    },
+    "users": {
+      "roleUpdated": "User role updated successfully",
+      "roleUpdateFailed": "Failed to update user role",
+      "statusUpdated": "User status updated successfully",
+      "statusUpdateFailed": "Failed to update user status",
+      "searchPlaceholder": "Search users...",
+      "addNew": "Add New User"
+    }
+  }
+}
