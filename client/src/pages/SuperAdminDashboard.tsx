@@ -134,51 +134,7 @@ export default function SuperAdminDashboard() {
           </Button>
           </div>
         </div>
-        
-        {/* Super Admin Universal Search Panel */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Search className="h-5 w-5" />
-              Global System Search & Administration
-            </CardTitle>
-            <CardDescription>
-              <span className="text-red-600 font-medium">⚠️ SENSITIVE DATA ACCESS:</span> Search users, students, teachers, admins, financial records, system logs, government subsidies, and confidential data across all jurisdictions
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-2">
-              <Input
-                placeholder="Search by ID, Name, Email, Financial Records, Multi-School Data, Government Subsidies, Tax Liabilities..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex-1"
-              />
-              <Button 
-                onClick={() => {
-                  // Mock super admin search functionality with sensitive data warning
-                  toast({
-                    title: "🔒 Super Admin Search",
-                    description: `Accessing sensitive system data for: ${searchQuery}. This action is logged and monitored.`
-                  })
-                }}
-                disabled={!isPresentToday}
-              >
-                <Search className="h-4 w-4 mr-2" />
-                Search All Systems
-              </Button>
-              <Button variant="outline" disabled={!isPresentToday}>
-                <Filter className="h-4 w-4 mr-2" />
-                Advanced Filter
-              </Button>
-            </div>
-            {!isPresentToday && (
-              <p className="text-sm text-red-600 mt-2">
-                🚫 Search functionality disabled - Super Admin must be active to access sensitive data
-              </p>
-            )}
-          </CardContent>
-        </Card>
+
       </div>
 
       {/* Super Admin Quick Stats Cards */}
