@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
-import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle } from "lucide-react"
+import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle, LogOut } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { teacherAPI, assignmentAPI, attendanceAPI, studentAPI } from "@/lib/api"
 import { useState } from "react"
@@ -37,7 +37,7 @@ export default function TeacherDashboard() {
   // Fetch teacher data
   const { data: teacherProfile, isLoading: profileLoading } = useQuery({
     queryKey: ['/api/teachers/user', user?.id],
-    queryFn: () => teacherAPI.getTeacherByUserId(user?.id),
+    queryFn: () => teacherAPI.getTeacherByUserId(user!.id),
     enabled: !!user?.id
   })
 
@@ -121,6 +121,14 @@ export default function TeacherDashboard() {
           <Button variant="outline">
             <MessageSquare className="h-4 w-4 mr-2" />
             Messages
+          </Button>
+          <Button 
+            variant="destructive" 
+            size="sm"
+            onClick={() => window.location.href = '/api/logout'}
+          >
+            <LogOut className="h-4 w-4 mr-2" />
+            Logout
           </Button>
         </div>
       </div>
