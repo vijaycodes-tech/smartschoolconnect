@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
-import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle, LogOut, User, XCircle, Search, Filter, Upload, Send, GraduationCap, ShieldCheck, Star, ThumbsUp, Plus, FileText, Bell } from "lucide-react"
+import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle, LogOut, User, XCircle, Search, Filter, Upload, Send, GraduationCap, ShieldCheck, Star, ThumbsUp, Plus, FileText, Bell, Zap, BarChart3, Award, Settings } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { teacherAPI, assignmentAPI, attendanceAPI, studentAPI } from "@/lib/api"
 import { useState } from "react"
