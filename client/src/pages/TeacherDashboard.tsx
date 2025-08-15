@@ -49,6 +49,10 @@ export default function TeacherDashboard() {
   const [createAssignmentDialog, setCreateAssignmentDialog] = useState(false)
   const [markAttendanceDialog, setMarkAttendanceDialog] = useState(false)
   const [communicationDialog, setCommunicationDialog] = useState(false)
+  const [createExamDialog, setCreateExamDialog] = useState(false)
+  const [progressReportDialog, setProgressReportDialog] = useState(false)
+  const [parentMeetingDialog, setParentMeetingDialog] = useState(false)
+  const [resourceLibraryDialog, setResourceLibraryDialog] = useState(false)
   const [attendanceMode, setAttendanceMode] = useState<'daily' | 'per-class'>('per-class')
   const [selectedClass, setSelectedClass] = useState<string>('')
   const [selectedPeriod, setSelectedPeriod] = useState<string>('')
@@ -464,6 +468,7 @@ export default function TeacherDashboard() {
                 "Parent Communication",
                 "Send messages and updates to parents.",
                 () => {
+                  setSelectedTab("parent-messages")
                   setCommunicationDialog(true)
                   toast({ title: "Parent Communication", description: "Opening messaging system..." })
                 }
@@ -498,6 +503,8 @@ export default function TeacherDashboard() {
                 "Schedule Exam",
                 "Create and schedule exams for your students.",
                 () => {
+                  setSelectedTab("assignments")
+                  setCreateExamDialog(true)
                   toast({ title: "Exam Scheduler", description: "Opening exam scheduling system..." })
                   showUndoToast({ message: "Exam scheduling", onUndo: () => toast({ title: "Undone", description: "Exam was cancelled." }) })
                 }
@@ -515,6 +522,8 @@ export default function TeacherDashboard() {
                 "Student Progress Reports",
                 "Generate individual student progress reports.",
                 () => {
+                  setSelectedTab("analytics")
+                  setProgressReportDialog(true)
                   toast({ title: "Progress Reports", description: "Generating student progress reports..." })
                   showUndoToast({ message: "Progress report generation", onUndo: () => toast({ title: "Undone", description: "Report generation was cancelled." }) })
                 }
@@ -549,7 +558,8 @@ export default function TeacherDashboard() {
                 "Schedule Parent Meetings",
                 "Organize parent-teacher conference meetings.",
                 () => {
-                  setSelectedTab("parent-meetings")
+                  setSelectedTab("parent-messages")
+                  setParentMeetingDialog(true)
                   toast({ title: "Parent Meetings", description: "Opening meeting scheduler..." })
                 }
               )}
@@ -566,6 +576,8 @@ export default function TeacherDashboard() {
                 "Teaching Resources",
                 "Access teaching materials and resource library.",
                 () => {
+                  setSelectedTab("lesson-plans")
+                  setResourceLibraryDialog(true)
                   toast({ title: "Resource Library", description: "Opening teaching resources..." })
                   showUndoToast({ message: "Resource access", onUndo: () => toast({ title: "Undone", description: "Resource access was closed." }) })
                 }
