@@ -46,6 +46,10 @@ export default function TeacherDashboard() {
   const [createAssignmentDialog, setCreateAssignmentDialog] = useState(false)
   const [markAttendanceDialog, setMarkAttendanceDialog] = useState(false)
   const [communicationDialog, setCommunicationDialog] = useState(false)
+  const [attendanceMode, setAttendanceMode] = useState<'daily' | 'per-class'>('per-class')
+  const [selectedClass, setSelectedClass] = useState<string>('')
+  const [selectedPeriod, setSelectedPeriod] = useState<string>('')
+  const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'))
   
   // Mock teacher status (in production, this would be fetched from API)
   const isPresentToday = true // Teacher can manually toggle or auto-detect
@@ -211,7 +215,9 @@ export default function TeacherDashboard() {
           <CardContent>
             <div className="text-2xl font-bold">{teacherClasses?.length || 0}</div>
             <p className="text-xs text-muted-foreground">
-              Active classes this semester
+              {teacherClasses && teacherClasses.length > 0 
+                ? teacherClasses.map(cls => cls.name).join(", ")
+                : "No classes assigned"}
             </p>
           </CardContent>
         </Card>
@@ -580,17 +586,25 @@ export default function TeacherDashboard() {
               <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
                 <h4 className="font-medium mb-2">Attendance Mode Selection</h4>
                 <div className="grid gap-2 md:grid-cols-2">
-                  <Button variant="outline" className="text-left justify-start">
+                  <Button 
+                    variant={attendanceMode === 'daily' ? "default" : "outline"} 
+                    className="text-left justify-start"
+                    onClick={() => setAttendanceMode('daily')}
+                  >
                     <Calendar className="h-4 w-4 mr-2" />
                     Daily Attendance (Once per day)
                   </Button>
-                  <Button className="text-left justify-start">
+                  <Button 
+                    variant={attendanceMode === 'per-class' ? "default" : "outline"}
+                    className="text-left justify-start"
+                    onClick={() => setAttendanceMode('per-class')}
+                  >
                     <Clock className="h-4 w-4 mr-2" />
                     Per-Class Attendance (Every class period)
                   </Button>
                 </div>
                 <p className="text-xs text-blue-600 mt-2">
-                  Selected: Per-Class Attendance - Students tracked for each class period separately
+                  Selected: {attendanceMode === 'daily' ? 'Daily Attendance - One attendance record per day across all classes' : 'Per-Class Attendance - Students tracked for each class period separately'}
                 </p>
               </div>
 
@@ -598,36 +612,44 @@ export default function TeacherDashboard() {
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="space-y-2">
                   <Label>Select Class</Label>
-                  <Select>
+                  <Select value={selectedClass} onValueChange={setSelectedClass}>
                     <SelectTrigger>
                       <SelectValue placeholder="Choose class" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="class-8a-math">Class 8A - Mathematics (Period 1)</SelectItem>
-                      <SelectItem value="class-7b-math">Class 7B - Mathematics (Period 4)</SelectItem>
-                      <SelectItem value="class-8a-science">Class 8A - Science (Period 6)</SelectItem>
+                      {teacherClasses?.map((cls: any) => (
+                        <SelectItem key={cls.id} value={cls.id.toString()}>
+                          {cls.name} - {cls.subject} ({cls.studentsCount} students)
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label>Time Period</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Period" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="period-1">Period 1 (9:00-9:45 AM)</SelectItem>
-                      <SelectItem value="period-2">Period 2 (9:45-10:30 AM)</SelectItem>
-                      <SelectItem value="period-3">Period 3 (10:45-11:30 AM)</SelectItem>
-                      <SelectItem value="period-4">Period 4 (11:30 AM-12:15 PM)</SelectItem>
-                      <SelectItem value="period-5">Period 5 (1:00-1:45 PM)</SelectItem>
-                      <SelectItem value="period-6">Period 6 (1:45-2:30 PM)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                {attendanceMode === 'per-class' && (
+                  <div className="space-y-2">
+                    <Label>Time Period</Label>
+                    <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Period" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="period-1">Period 1 (9:00-9:45 AM)</SelectItem>
+                        <SelectItem value="period-2">Period 2 (9:45-10:30 AM)</SelectItem>
+                        <SelectItem value="period-3">Period 3 (10:45-11:30 AM)</SelectItem>
+                        <SelectItem value="period-4">Period 4 (11:30 AM-12:15 PM)</SelectItem>
+                        <SelectItem value="period-5">Period 5 (1:00-1:45 PM)</SelectItem>
+                        <SelectItem value="period-6">Period 6 (1:45-2:30 PM)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
                 <div className="space-y-2">
                   <Label>Date</Label>
-                  <Input type="date" defaultValue={format(new Date(), 'yyyy-MM-dd')} />
+                  <Input 
+                    type="date" 
+                    value={selectedDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                  />
                 </div>
               </div>
 
@@ -666,15 +688,37 @@ export default function TeacherDashboard() {
 
               <div className="flex justify-between items-center">
                 <div>
-                  <h4 className="font-medium">Class 7B Mathematics - Period 4 Attendance</h4>
+                  <h4 className="font-medium">
+                    {selectedClass ? 
+                      `${teacherClasses?.find(c => c.id.toString() === selectedClass)?.name} - ${teacherClasses?.find(c => c.id.toString() === selectedClass)?.subject}` : 
+                      'Select a class'} 
+                    {attendanceMode === 'per-class' && selectedPeriod ? 
+                      ` - ${selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1).replace('-', ' ')} Attendance` : 
+                      attendanceMode === 'daily' ? ' - Daily Attendance' : ''}
+                  </h4>
                   <p className="text-sm text-muted-foreground">
-                    {format(new Date(), 'MMM dd, yyyy')} • All students pre-marked present - uncheck absentees
+                    {format(new Date(selectedDate), 'MMM dd, yyyy')} • 
+                    {attendanceMode === 'daily' ? 
+                      ' One attendance record for entire day across all subjects' :
+                      ' All students pre-marked present - uncheck absentees for this specific period'}
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="outline" size="sm">Copy from Period 1</Button>
+                  {attendanceMode === 'per-class' && (
+                    <Button variant="outline" size="sm">Copy from Previous Period</Button>
+                  )}
                   <Button variant="outline" size="sm">Mark All Present</Button>
-                  <Button disabled={!isPresentToday}>Save Attendance</Button>
+                  <Button 
+                    disabled={!selectedClass || (attendanceMode === 'per-class' && !selectedPeriod)}
+                    onClick={() => {
+                      toast({
+                        title: "Attendance Saved",
+                        description: `${attendanceMode === 'daily' ? 'Daily' : 'Period-specific'} attendance saved successfully. Parents will be notified of absences.`,
+                      })
+                    }}
+                  >
+                    Save Attendance
+                  </Button>
                 </div>
               </div>
 
@@ -687,7 +731,8 @@ export default function TeacherDashboard() {
                       <TableHead>Student ID</TableHead>
                       <TableHead>Name</TableHead>
                       <TableHead>Roll No.</TableHead>
-                      <TableHead>Previous Periods</TableHead>
+                      {attendanceMode === 'per-class' && <TableHead>Previous Periods</TableHead>}
+                      {attendanceMode === 'daily' && <TableHead>Daily Status</TableHead>}
                       <TableHead>Status</TableHead>
                       <TableHead>Notes</TableHead>
                     </TableRow>
@@ -700,13 +745,20 @@ export default function TeacherDashboard() {
                       <TableCell>STU001</TableCell>
                       <TableCell>Arjun Sharma</TableCell>
                       <TableCell>01</TableCell>
-                      <TableCell>
-                        <div className="flex gap-1">
-                          <Badge variant="default" className="text-xs">P1✓</Badge>
-                          <Badge variant="default" className="text-xs">P2✓</Badge>
-                          <Badge variant="default" className="text-xs">P3✓</Badge>
-                        </div>
-                      </TableCell>
+                      {attendanceMode === 'per-class' && (
+                        <TableCell>
+                          <div className="flex gap-1">
+                            <Badge variant="default" className="text-xs">P1✓</Badge>
+                            <Badge variant="default" className="text-xs">P2✓</Badge>
+                            <Badge variant="default" className="text-xs">P3✓</Badge>
+                          </div>
+                        </TableCell>
+                      )}
+                      {attendanceMode === 'daily' && (
+                        <TableCell>
+                          <Badge variant="default" className="text-xs">Present All Day</Badge>
+                        </TableCell>
+                      )}
                       <TableCell><Badge variant="default">Present</Badge></TableCell>
                       <TableCell>
                         <Input placeholder="Add note..." className="h-8 text-xs" />
@@ -719,13 +771,20 @@ export default function TeacherDashboard() {
                       <TableCell>STU002</TableCell>
                       <TableCell>Priya Patel</TableCell>
                       <TableCell>02</TableCell>
-                      <TableCell>
-                        <div className="flex gap-1">
-                          <Badge variant="default" className="text-xs">P1✓</Badge>
-                          <Badge variant="destructive" className="text-xs">P2✗</Badge>
-                          <Badge variant="default" className="text-xs">P3✓</Badge>
-                        </div>
-                      </TableCell>
+                      {attendanceMode === 'per-class' && (
+                        <TableCell>
+                          <div className="flex gap-1">
+                            <Badge variant="default" className="text-xs">P1✓</Badge>
+                            <Badge variant="destructive" className="text-xs">P2✗</Badge>
+                            <Badge variant="default" className="text-xs">P3✓</Badge>
+                          </div>
+                        </TableCell>
+                      )}
+                      {attendanceMode === 'daily' && (
+                        <TableCell>
+                          <Badge variant="default" className="text-xs">Present All Day</Badge>
+                        </TableCell>
+                      )}
                       <TableCell><Badge variant="default">Present</Badge></TableCell>
                       <TableCell>
                         <Input placeholder="Add note..." className="h-8 text-xs" />
@@ -738,13 +797,20 @@ export default function TeacherDashboard() {
                       <TableCell>STU003</TableCell>
                       <TableCell>Rajesh Kumar</TableCell>
                       <TableCell>03</TableCell>
-                      <TableCell>
-                        <div className="flex gap-1">
-                          <Badge variant="default" className="text-xs">P1✓</Badge>
-                          <Badge variant="default" className="text-xs">P2✓</Badge>
-                          <Badge variant="destructive" className="text-xs">P3✗</Badge>
-                        </div>
-                      </TableCell>
+                      {attendanceMode === 'per-class' && (
+                        <TableCell>
+                          <div className="flex gap-1">
+                            <Badge variant="default" className="text-xs">P1✓</Badge>
+                            <Badge variant="default" className="text-xs">P2✓</Badge>
+                            <Badge variant="destructive" className="text-xs">P3✗</Badge>
+                          </div>
+                        </TableCell>
+                      )}
+                      {attendanceMode === 'daily' && (
+                        <TableCell>
+                          <Badge variant="destructive" className="text-xs">Absent Today</Badge>
+                        </TableCell>
+                      )}
                       <TableCell><Badge variant="destructive">Absent</Badge></TableCell>
                       <TableCell>
                         <Input placeholder="Reason for absence..." className="h-8 text-xs" />
@@ -757,13 +823,20 @@ export default function TeacherDashboard() {
                       <TableCell>STU004</TableCell>
                       <TableCell>Anita Singh</TableCell>
                       <TableCell>04</TableCell>
-                      <TableCell>
-                        <div className="flex gap-1">
-                          <Badge variant="default" className="text-xs">P1✓</Badge>
-                          <Badge variant="default" className="text-xs">P2✓</Badge>
-                          <Badge variant="default" className="text-xs">P3✓</Badge>
-                        </div>
-                      </TableCell>
+                      {attendanceMode === 'per-class' && (
+                        <TableCell>
+                          <div className="flex gap-1">
+                            <Badge variant="default" className="text-xs">P1✓</Badge>
+                            <Badge variant="default" className="text-xs">P2✓</Badge>
+                            <Badge variant="default" className="text-xs">P3✓</Badge>
+                          </div>
+                        </TableCell>
+                      )}
+                      {attendanceMode === 'daily' && (
+                        <TableCell>
+                          <Badge variant="default" className="text-xs">Present All Day</Badge>
+                        </TableCell>
+                      )}
                       <TableCell><Badge variant="default">Present</Badge></TableCell>
                       <TableCell>
                         <Input placeholder="Add note..." className="h-8 text-xs" />
@@ -778,9 +851,19 @@ export default function TeacherDashboard() {
                 <div className="space-y-2">
                   <h5 className="font-medium text-sm">Attendance Summary</h5>
                   <div className="text-sm text-muted-foreground space-y-1">
-                    <p>Current Period: 3 Present, 1 Absent (75% attendance)</p>
-                    <p>Student with Pattern Issues: Rajesh Kumar (absent P3 & P4)</p>
-                    <p>Cross-Class Comparison: 7B performing 5% below 8A average</p>
+                    {attendanceMode === 'per-class' ? (
+                      <>
+                        <p>Current Period: 3 Present, 1 Absent (75% attendance)</p>
+                        <p>Student with Pattern Issues: Rajesh Kumar (absent P3 & P4)</p>
+                        <p>Cross-Class Comparison: This class performing 5% below average</p>
+                      </>
+                    ) : (
+                      <>
+                        <p>Daily Attendance: 3 Present, 1 Absent (75% attendance)</p>
+                        <p>Absent Students: Will be marked absent for all classes today</p>
+                        <p>Daily Summary: Single attendance record applies to all subjects</p>
+                      </>
+                    )}
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -804,7 +887,11 @@ export default function TeacherDashboard() {
 
               <div className="p-3 bg-green-50 rounded text-sm">
                 <p className="text-green-700">
-                  ✅ <strong>Advanced Multi-Class System:</strong> Each class period tracked separately. Students' attendance history visible across all periods. Pattern detection identifies students with consistent absence issues. Cross-class analytics help compare performance between different classes you teach.
+                  ✅ <strong>Flexible Attendance System:</strong> 
+                  {attendanceMode === 'per-class' ? 
+                    'Each class period tracked separately. Students\' attendance history visible across all periods. Pattern detection identifies students with consistent absence issues. Cross-class analytics help compare performance between different classes you teach.' :
+                    'Daily attendance mode - one record per day applies to all classes. Efficient for schools that don\'t track per-period attendance. Absent students marked for entire day across all subjects.'
+                  }
                 </p>
               </div>
             </CardContent>
