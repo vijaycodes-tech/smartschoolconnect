@@ -135,8 +135,16 @@ export async function setupAuth(app: Express) {
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
 
-  if (!req.isAuthenticated() || !user.expires_at) {
+  // First check if user is authenticated via session
+  if (!req.isAuthenticated() || !user) {
+    console.log(`Authentication failed for ${req.path}: No session or user`);
     return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  // If expires_at is not set, allow the request (for initial setup)
+  if (!user.expires_at) {
+    console.log(`No expiration set for user, allowing request to ${req.path}`);
+    return next();
   }
 
   const now = Math.floor(Date.now() / 1000);
@@ -146,6 +154,7 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
 
   const refreshToken = user.refresh_token;
   if (!refreshToken) {
+    console.log(`No refresh token available for ${req.path}`);
     res.status(401).json({ message: "Unauthorized" });
     return;
   }
@@ -156,6 +165,7 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     updateUserSession(user, tokenResponse);
     return next();
   } catch (error) {
+    console.log(`Token refresh failed for ${req.path}:`, error);
     res.status(401).json({ message: "Unauthorized" });
     return;
   }

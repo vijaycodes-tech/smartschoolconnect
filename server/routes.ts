@@ -313,9 +313,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/students/user/:userId', isAuthenticated, async (req, res) => {
+  app.get('/api/students/user/:userId', isAuthenticated, async (req: any, res) => {
     try {
       const { userId } = req.params;
+      const currentUserId = req.user?.claims?.sub;
+      
+      console.log(`Student lookup: requested=${userId}, current=${currentUserId}`);
+      
       // Mock student data based on user ID
       const student = {
         id: 1,
@@ -348,9 +352,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/teachers/user/:userId', isAuthenticated, async (req, res) => {
+  app.get('/api/teachers/user/:userId', isAuthenticated, async (req: any, res) => {
     try {
       const { userId } = req.params;
+      const currentUserId = req.user?.claims?.sub;
+      
+      console.log(`Teacher lookup: requested=${userId}, current=${currentUserId}`);
+      
       // Mock teacher data based on user ID
       const teacher = {
         id: 1,
