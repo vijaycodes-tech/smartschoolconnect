@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
+import type { DashboardStats } from "@/types/auth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import Navigation from "@/components/Navigation";
@@ -28,7 +29,7 @@ export default function StudentDashboard() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: stats } = useQuery({
+  const { data: stats } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
     retry: false,
     enabled: !!user,
@@ -209,7 +210,7 @@ export default function StudentDashboard() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4" data-testid="assignments-list">
-                    {assignments && assignments.length > 0 ? (
+                    {assignments && Array.isArray(assignments) && assignments.length > 0 ? (
                       assignments.slice(0, 3).map((assignment: any, index: number) => (
                         <div
                           key={assignment.id}
@@ -245,7 +246,7 @@ export default function StudentDashboard() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4" data-testid="announcements-list">
-                    {announcements && announcements.length > 0 ? (
+                    {announcements && Array.isArray(announcements) && announcements.length > 0 ? (
                       announcements.slice(0, 2).map((announcement: any) => (
                         <div key={announcement.id} className="flex items-start space-x-4 p-4 bg-blue-50 rounded-lg">
                           <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">

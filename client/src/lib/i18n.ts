@@ -72,7 +72,9 @@ export const translations = {
 };
 
 export function getTranslation(key: string, language: string = 'en'): string {
-  return translations[language as keyof typeof translations]?.[key] || translations.en[key] || key;
+  const langTranslations = translations[language as keyof typeof translations] as Record<string, string> || {};
+  const enTranslations = translations.en as Record<string, string>;
+  return langTranslations[key] || enTranslations[key] || key;
 }
 
 export function getCurrentLanguage(): string {

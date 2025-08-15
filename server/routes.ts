@@ -88,7 +88,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      let assignments = [];
+      let assignments: any[] = [];
 
       if (user.role === 'student') {
         const student = await storage.getStudentProfile(userId);
@@ -146,7 +146,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      let attendance = [];
+      let attendance: any[] = [];
 
       if (user.role === 'student') {
         const student = await storage.getStudentProfile(userId);

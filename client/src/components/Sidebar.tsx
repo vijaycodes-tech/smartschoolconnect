@@ -17,6 +17,7 @@ import {
   Plus
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import type { ExtendedUser } from "@/types/auth";
 import { useLocation } from "wouter";
 
 interface NavigationItem {

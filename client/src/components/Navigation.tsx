@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { GraduationCap, Bell, Menu, LogOut } from "lucide-react";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { useAuth } from "@/hooks/useAuth";
+import type { ExtendedUser } from "@/types/auth";
 
 export default function Navigation() {
   const [sidebarOpen, setSidebarOpen] = useState(false);

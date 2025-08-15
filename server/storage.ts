@@ -174,11 +174,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTeacherClasses(teacherId: string): Promise<Class[]> {
-    return await db
-      .select()
+    const result = await db
+      .select({
+        id: classes.id,
+        name: classes.name,
+        grade: classes.grade,
+        section: classes.section,
+        classTeacherId: classes.classTeacherId,
+        academicYear: classes.academicYear,
+        isActive: classes.isActive,
+        createdAt: classes.createdAt,
+      })
       .from(classes)
-      .innerJoin(teachers, eq(classes.classTeacherId, teachers.userId))
-      .where(eq(teachers.id, teacherId));
+      .where(eq(classes.classTeacherId, teacherId));
+    
+    return result;
   }
 
   async createTeacher(teacher: InsertTeacher): Promise<Teacher> {
@@ -245,16 +255,20 @@ export class DatabaseStorage implements IStorage {
 
   // Attendance operations
   async getAttendanceByStudent(studentId: string, startDate?: Date, endDate?: Date): Promise<Attendance[]> {
-    let query = db.select().from(attendance).where(eq(attendance.studentId, studentId));
+    const conditions = [eq(attendance.studentId, studentId)];
     
     if (startDate) {
-      query = query.where(gte(attendance.date, startDate.toISOString().split('T')[0]));
+      conditions.push(gte(attendance.date, startDate.toISOString().split('T')[0]));
     }
     if (endDate) {
-      query = query.where(lte(attendance.date, endDate.toISOString().split('T')[0]));
+      conditions.push(lte(attendance.date, endDate.toISOString().split('T')[0]));
     }
     
-    return await query.orderBy(desc(attendance.date));
+    return await db
+      .select()
+      .from(attendance)
+      .where(and(...conditions))
+      .orderBy(desc(attendance.date));
   }
 
   async getAttendanceByClass(classId: string, date: Date): Promise<(Attendance & { student: Student & { user: User } })[]> {
@@ -279,8 +293,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async markAttendance(attendanceData: InsertAttendance): Promise<Attendance> {
-    const [attendance] = await db.insert(attendance).values(attendanceData).returning();
-    return attendance;
+    const [attendanceRecord] = await db.insert(attendance).values(attendanceData).returning();
+    return attendanceRecord;
   }
 
   // Grade operations
@@ -294,17 +308,18 @@ export class DatabaseStorage implements IStorage {
 
   // Announcement operations
   async getAnnouncements(classId?: string): Promise<(Announcement & { author: User })[]> {
-    let query = db
+    const conditions = [eq(announcements.isActive, true)];
+    
+    if (classId) {
+      conditions.push(eq(announcements.classId, classId));
+    }
+    
+    const result = await db
       .select()
       .from(announcements)
       .innerJoin(users, eq(announcements.authorId, users.id))
-      .where(eq(announcements.isActive, true));
-    
-    if (classId) {
-      query = query.where(eq(announcements.classId, classId));
-    }
-    
-    const result = await query.orderBy(desc(announcements.publishedAt));
+      .where(and(...conditions))
+      .orderBy(desc(announcements.publishedAt));
     
     return result.map(row => ({
       ...row.announcements,
