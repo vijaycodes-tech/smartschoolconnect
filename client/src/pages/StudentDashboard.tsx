@@ -129,6 +129,12 @@ export default function StudentDashboard() {
           </div>
         </div>
         <div className="flex items-center space-x-2">
+          <Button 
+            variant="default"
+            onClick={() => window.location.href = '/dashboards'}
+          >
+            📊 Multi-Dashboard Access
+          </Button>
           <Button>
             <Calendar className="h-4 w-4 mr-2" />
             Schedule

@@ -18,6 +18,7 @@ import RoleSelector from "@/pages/RoleSelector";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import UserDemo from "@/pages/UserDemo";
 import AuthDemo from "@/pages/AuthDemo";
+import MultiDashboardAccess from "@/pages/MultiDashboardAccess";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -41,13 +42,22 @@ function Router() {
       ) : (
         <>
           <Route path="/" component={Home} />
+          
+          {/* Multi-Dashboard Access - Hierarchical Role Access */}
+          <Route path="/dashboards">
+            <ProtectedRoute allowedRoles={["student", "teacher", "admin", "super_admin"]}>
+              <MultiDashboardAccess />
+            </ProtectedRoute>
+          </Route>
+          
+          {/* Individual Dashboard Routes with Hierarchical Access */}
           <Route path="/student">
-            <ProtectedRoute allowedRoles={["student"]}>
+            <ProtectedRoute allowedRoles={["student", "teacher", "admin", "super_admin"]}>
               <StudentDashboard />
             </ProtectedRoute>
           </Route>
           <Route path="/teacher">
-            <ProtectedRoute allowedRoles={["teacher", "admin"]}>
+            <ProtectedRoute allowedRoles={["teacher", "admin", "super_admin"]}>
               <TeacherDashboard />
             </ProtectedRoute>
           </Route>

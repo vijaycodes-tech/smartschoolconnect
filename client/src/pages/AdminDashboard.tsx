@@ -156,6 +156,12 @@ export default function AdminDashboard() {
             </div>
           </div>
         <div className="flex items-center space-x-2">
+          <Button 
+            variant="default"
+            onClick={() => window.location.href = '/dashboards'}
+          >
+            📊 Multi-Dashboard Access
+          </Button>
           <Badge variant={systemHealth?.status === 'healthy' ? 'default' : 'destructive'}>
             {systemHealth?.status === 'healthy' ? '🟢 System Healthy' : '🔴 System Issues'}
           </Badge>

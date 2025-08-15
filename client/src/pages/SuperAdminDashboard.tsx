@@ -125,6 +125,12 @@ export default function SuperAdminDashboard() {
             </div>
           </div>
         <div className="flex items-center space-x-2">
+          <Button 
+            variant="default"
+            onClick={() => window.location.href = '/dashboards'}
+          >
+            📊 Multi-Dashboard Access
+          </Button>
           <Badge variant="default" className="bg-purple-100 text-purple-800">
             <Shield className="h-3 w-3 mr-1" />
             Super Admin
