@@ -12,6 +12,8 @@ import TeacherDashboard from "@/pages/TeacherDashboard";
 import AdminDashboard from "@/pages/AdminDashboard";
 import RoleDemo from "@/pages/RoleDemo";
 import RoleSelector from "@/pages/RoleSelector";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import UserDemo from "@/pages/UserDemo";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -27,14 +29,33 @@ function Router() {
   return (
     <Switch>
       {!isAuthenticated ? (
-        <Route path="/" component={Landing} />
+        <>
+          <Route path="/" component={Landing} />
+          <Route path="/demo" component={UserDemo} />
+        </>
       ) : (
         <>
           <Route path="/" component={Home} />
-          <Route path="/student" component={StudentDashboard} />
-          <Route path="/teacher" component={TeacherDashboard} />
-          <Route path="/admin" component={AdminDashboard} />
-          <Route path="/admin/role-management" component={RoleSelector} />
+          <Route path="/student">
+            <ProtectedRoute allowedRoles={["student"]}>
+              <StudentDashboard />
+            </ProtectedRoute>
+          </Route>
+          <Route path="/teacher">
+            <ProtectedRoute allowedRoles={["teacher", "admin"]}>
+              <TeacherDashboard />
+            </ProtectedRoute>
+          </Route>
+          <Route path="/admin">
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminDashboard />
+            </ProtectedRoute>
+          </Route>
+          <Route path="/admin/role-management">
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <RoleSelector />
+            </ProtectedRoute>
+          </Route>
         </>
       )}
       <Route component={NotFound} />
