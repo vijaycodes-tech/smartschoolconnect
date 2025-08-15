@@ -266,49 +266,10 @@ export default function TeacherDashboard() {
             </div>
             <div className="flex items-center gap-2">
               <Badge variant="secondary" className="text-sm">Class Teacher</Badge>
-              <Badge variant="outline" className="text-sm">
-                {attendanceMode === 'daily' ? 'Daily Attendance' : 'Period-wise Attendance'}
-              </Badge>
             </div>
           </div>
 
-          {/* Attendance Mode Selection for Active Class */}
-          <Card className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-lg">Attendance Mode Settings</h3>
-              <Badge variant="outline">
-                {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name}
-              </Badge>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <Button 
-                variant={attendanceMode === 'daily' ? "default" : "outline"} 
-                className="text-left justify-start h-auto p-4"
-                onClick={() => setAttendanceMode('daily')}
-              >
-                <div className="flex items-start gap-3">
-                  <Calendar className="h-5 w-5 mt-1" />
-                  <div>
-                    <div className="font-medium">Daily Attendance</div>
-                    <div className="text-xs opacity-80">Mark attendance once per day for the entire class</div>
-                  </div>
-                </div>
-              </Button>
-              <Button 
-                variant={attendanceMode === 'per-class' ? "default" : "outline"}
-                className="text-left justify-start h-auto p-4"
-                onClick={() => setAttendanceMode('per-class')}
-              >
-                <div className="flex items-start gap-3">
-                  <Clock className="h-5 w-5 mt-1" />
-                  <div>
-                    <div className="font-medium">Period-wise Attendance</div>
-                    <div className="text-xs opacity-80">Mark attendance for each period separately (6 periods/day)</div>
-                  </div>
-                </div>
-              </Button>
-            </div>
-          </Card>
+
 
           {/* Class-Specific Stats Cards */}
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -329,9 +290,7 @@ export default function TeacherDashboard() {
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  {attendanceMode === 'daily' ? "Today's Attendance" : "Current Period"}
-                </CardTitle>
+                <CardTitle className="text-sm font-medium">Today's Attendance</CardTitle>
                 <CheckCircle className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
@@ -394,7 +353,7 @@ export default function TeacherDashboard() {
                   <div>
                     <div className="font-medium">Mark Attendance</div>
                     <div className="text-xs opacity-80">
-                      {attendanceMode === 'daily' ? 'Daily attendance for class' : 'Period-wise attendance'}
+                      Mark daily attendance for class
                     </div>
                   </div>
                 </div>
@@ -552,24 +511,18 @@ export default function TeacherDashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle>
-                    {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name} Attendance Management
+                    {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name} Attendance
                   </CardTitle>
-                  <CardDescription>
-                    {attendanceMode === 'daily' ? 
-                      'Daily attendance tracking - Mark once per day for entire class' : 
-                      'Period-wise attendance - Track attendance for each period separately'
-                    }
-                  </CardDescription>
+                  <CardDescription>Mark daily attendance for this class</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Current Class Info */}
+                  {/* Simple Attendance Interface */}
                   <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
                     <div className="flex items-center justify-between">
                       <div>
                         <h4 className="font-medium">Active Class</h4>
                         <p className="text-sm text-muted-foreground">
                           {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name}
-                          {attendanceMode === 'per-class' && selectedPeriod && ` - ${selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1).replace('-', ' ')}`}
                         </p>
                       </div>
                       <Badge variant="outline">
@@ -578,31 +531,8 @@ export default function TeacherDashboard() {
                     </div>
                   </div>
 
-                  {/* Period Selection for Per-Class Mode */}
-                  {attendanceMode === 'per-class' && (
-                    <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                      <h4 className="font-medium mb-2">Select Period</h4>
-                      <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Choose period" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="period-1">Period 1 (9:00 AM - 9:45 AM)</SelectItem>
-                          <SelectItem value="period-2">Period 2 (9:45 AM - 10:30 AM)</SelectItem>
-                          <SelectItem value="period-3">Period 3 (10:45 AM - 11:30 AM)</SelectItem>
-                          <SelectItem value="period-4">Period 4 (11:30 AM - 12:15 PM)</SelectItem>
-                          <SelectItem value="period-5">Period 5 (1:00 PM - 1:45 PM)</SelectItem>
-                          <SelectItem value="period-6">Period 6 (1:45 PM - 2:30 PM)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <p className="text-xs text-yellow-600 mt-1">
-                        Select the specific period for attendance marking
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Date Selection */}
-                  <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                  {/* Simple Date Selection */}
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
                     <h4 className="font-medium mb-2">Select Date</h4>
                     <input 
                       type="date" 
@@ -610,26 +540,19 @@ export default function TeacherDashboard() {
                       onChange={(e) => setSelectedDate(e.target.value)}
                       className="border border-gray-300 rounded px-3 py-2"
                     />
-                    <p className="text-xs text-green-600 mt-1">
-                      Choose the date for attendance marking
-                    </p>
                   </div>
 
-                  {/* Attendance Action Button */}
+                  {/* Simple Attendance Button */}
                   <Button 
                     onClick={() => setMarkAttendanceDialog(true)}
-                    disabled={attendanceMode === 'per-class' && !selectedPeriod}
                     className="w-full"
                     size="lg"
                   >
-                    {attendanceMode === 'daily' ? 
-                      `Mark Daily Attendance for ${teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name}` :
-                      `Mark ${selectedPeriod ? selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1).replace('-', ' ') : 'Period'} Attendance`
-                    }
+                    Mark Attendance for {teacherClasses?.find((c: any) => c.id.toString() === activeClassTab)?.name}
                   </Button>
 
-                  {/* Attendance History Preview */}
-                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                  {/* Recent Attendance */}
+                  <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
                     <h4 className="font-medium mb-2">Recent Attendance</h4>
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
