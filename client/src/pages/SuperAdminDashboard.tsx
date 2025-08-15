@@ -95,7 +95,7 @@ export default function SuperAdminDashboard() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Super Admin Dashboard</h1>
           <p className="text-muted-foreground">
-            Welcome, Principal! Complete system oversight and management.
+            Complete system oversight and management across all administrative levels.
           </p>
         </div>
         <div className="flex items-center space-x-2">
@@ -179,9 +179,10 @@ export default function SuperAdminDashboard() {
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="payments">Payment Management</TabsTrigger>
-          <TabsTrigger value="users">User Management</TabsTrigger>
-          <TabsTrigger value="system">System Controls</TabsTrigger>
+          <TabsTrigger value="payments">Financial Management</TabsTrigger>
+          <TabsTrigger value="users">Multi-Level Administration</TabsTrigger>
+          <TabsTrigger value="system">System & Compliance</TabsTrigger>
+          <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
@@ -272,38 +273,38 @@ export default function SuperAdminDashboard() {
         </TabsContent>
 
         <TabsContent value="users" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
                   <UserPlus className="h-5 w-5 mr-2" />
-                  Add New Users
+                  Create Administrators
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                <Button className="w-full">Add Student</Button>
-                <Button className="w-full" variant="outline">Add Teacher</Button>
-                <Button className="w-full" variant="outline">Add Admin</Button>
+                <Button className="w-full">School Admin</Button>
+                <Button className="w-full" variant="outline">District Admin</Button>
+                <Button className="w-full" variant="outline">State Admin</Button>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>User Statistics</CardTitle>
+                <CardTitle>Administrative Levels</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-2">
                   <div className="flex justify-between">
-                    <span>Students:</span>
-                    <Badge>{userStats?.students || 132}</Badge>
+                    <span>Schools:</span>
+                    <Badge>{userStats?.schools || 1}</Badge>
                   </div>
                   <div className="flex justify-between">
-                    <span>Teachers:</span>
-                    <Badge>{userStats?.teachers || 15}</Badge>
+                    <span>Districts:</span>
+                    <Badge>{userStats?.districts || 0}</Badge>
                   </div>
                   <div className="flex justify-between">
-                    <span>Admins:</span>
-                    <Badge>{userStats?.admins || 3}</Badge>
+                    <span>Admin Level:</span>
+                    <Badge variant="secondary">{userStats?.adminLevel || 'school'}</Badge>
                   </div>
                 </div>
               </CardContent>
@@ -311,18 +312,52 @@ export default function SuperAdminDashboard() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Role Management</CardTitle>
+                <CardTitle>User Management</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <Button className="w-full">Add Student</Button>
+                <Button className="w-full" variant="outline">Add Teacher</Button>
+                <Button className="w-full" variant="outline">Add Staff</Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Permission Management</CardTitle>
               </CardHeader>
               <CardContent>
                 <Button className="w-full" variant="outline">
-                  Manage User Roles
+                  Manage Permissions
                 </Button>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Assign and modify user permissions
+                  Grant and revoke administrative privileges
                 </p>
               </CardContent>
             </Card>
           </div>
+          
+          <Card>
+            <CardHeader>
+              <CardTitle>Jurisdiction Overview</CardTitle>
+              <CardDescription>{userStats?.jurisdiction || 'SmartSchool Connect Academy'}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="text-center">
+                  <div className="text-2xl font-bold">{userStats?.totalUsers?.toLocaleString() || '150'}</div>
+                  <p className="text-sm text-muted-foreground">Total Users</p>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold">{userStats?.students?.toLocaleString() || '132'}</div>
+                  <p className="text-sm text-muted-foreground">Students</p>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold">{userStats?.teachers?.toLocaleString() || '15'}</div>
+                  <p className="text-sm text-muted-foreground">Teachers</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="system" className="space-y-4">
@@ -336,29 +371,92 @@ export default function SuperAdminDashboard() {
                   <div className="h-3 w-3 bg-green-500 rounded-full"></div>
                   <span>All Systems Operational</span>
                 </div>
+                <div className="mt-2 text-sm text-muted-foreground">
+                  Uptime: 99.8% | Last Check: 2 min ago
+                </div>
                 <Button size="sm" variant="outline" className="mt-2">View Details</Button>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Backup & Security</CardTitle>
+                <CardTitle>Compliance Dashboard</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                <Button size="sm" variant="outline" className="w-full">Create Backup</Button>
-                <Button size="sm" variant="outline" className="w-full">Security Audit</Button>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm">Data Privacy</span>
+                  <Badge variant="default" className="bg-green-100 text-green-800">Compliant</Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm">Financial Reporting</span>
+                  <Badge variant="default" className="bg-green-100 text-green-800">Up-to-date</Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm">Academic Standards</span>
+                  <Badge variant="default" className="bg-green-100 text-green-800">Meeting</Badge>
+                </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>System Settings</CardTitle>
+                <CardTitle>Advanced Controls</CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-2">
+                <Button size="sm" variant="outline" className="w-full">Multi-School Sync</Button>
+                <Button size="sm" variant="outline" className="w-full">Generate Reports</Button>
                 <Button size="sm" variant="outline" className="w-full">
                   <Settings className="h-4 w-4 mr-2" />
-                  Configure System
+                  System Configuration
                 </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Multi-Level Performance</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={350}>
+                  <LineChart data={revenueData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis />
+                    <Tooltip />
+                    <Line type="monotone" dataKey="revenue" stroke="#8884d8" strokeWidth={2} />
+                    <Line type="monotone" dataKey="expenses" stroke="#82ca9d" strokeWidth={2} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>Administrative Insights</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <h4 className="font-medium mb-2">Key Metrics</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span>Administrative Efficiency</span>
+                      <span className="text-green-600 font-medium">94%</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Policy Compliance</span>
+                      <span className="text-green-600 font-medium">98%</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>User Satisfaction</span>
+                      <span className="text-blue-600 font-medium">91%</span>
+                    </div>
+                  </div>
+                </div>
+                <Button variant="outline" className="w-full">Generate Detailed Report</Button>
               </CardContent>
             </Card>
           </div>

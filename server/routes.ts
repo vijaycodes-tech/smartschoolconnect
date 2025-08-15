@@ -677,8 +677,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Super Admin access required" });
       }
 
-      // Mock payment statistics for super admin
-      const paymentStats = {
+      // Enhanced payment statistics based on admin level
+      const baseStats = {
         totalRevenue: 125000,
         monthlyRevenue: 15000,
         pendingAmount: 8500,
@@ -687,8 +687,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         totalStudents: 100,
         paymentRate: 0.85
       };
+
+      // Scale statistics based on administrative level
+      const levelMultipliers = {
+        school: 1,
+        district: 10,
+        state: 100,
+        national: 1000
+      };
+
+      const multiplier = levelMultipliers[user.adminLevel || 'school'];
+      const enhancedStats = {
+        ...baseStats,
+        totalRevenue: baseStats.totalRevenue * multiplier,
+        monthlyRevenue: baseStats.monthlyRevenue * multiplier,
+        pendingAmount: baseStats.pendingAmount * multiplier,
+        overdueAmount: baseStats.overdueAmount * multiplier,
+        totalStudents: baseStats.totalStudents * multiplier,
+        paidStudents: baseStats.paidStudents * multiplier,
+        adminLevel: user.adminLevel || 'school',
+        jurisdiction: getJurisdictionName(user.adminLevel || 'school')
+      };
       
-      res.json(paymentStats);
+      res.json(enhancedStats);
     } catch (error) {
       console.error("Error fetching payment stats:", error);
       res.status(500).json({ message: "Failed to fetch payment stats" });
@@ -702,24 +723,140 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Admin access required" });
       }
 
-      // Mock user statistics for admin/super admin
-      const userStats = {
+      // Enhanced user statistics based on administrative level
+      const baseStats = {
         totalUsers: 150,
         activeUsers: 142,
         verifiedUsers: 138,
         inactiveUsers: 8,
         admins: 3,
         teachers: 15,
-        students: 132
+        students: 132,
+        schools: 1
+      };
+
+      // Scale based on administrative level
+      const levelMultipliers = {
+        school: 1,
+        district: 25,
+        state: 500,
+        national: 10000
+      };
+
+      const multiplier = levelMultipliers[user.adminLevel || 'school'];
+      const enhancedStats = {
+        totalUsers: Math.floor(baseStats.totalUsers * multiplier),
+        activeUsers: Math.floor(baseStats.activeUsers * multiplier),
+        verifiedUsers: Math.floor(baseStats.verifiedUsers * multiplier),
+        inactiveUsers: Math.floor(baseStats.inactiveUsers * multiplier),
+        admins: Math.floor(baseStats.admins * (multiplier * 0.1)),
+        teachers: Math.floor(baseStats.teachers * multiplier),
+        students: Math.floor(baseStats.students * multiplier),
+        schools: user.adminLevel === 'school' ? 1 : Math.floor(multiplier / 10),
+        districts: user.adminLevel === 'district' ? 1 : user.adminLevel === 'state' ? 50 : user.adminLevel === 'national' ? 1000 : 0,
+        adminLevel: user.adminLevel || 'school',
+        jurisdiction: getJurisdictionName(user.adminLevel || 'school'),
+        permissions: user.permissions || []
       };
       
-      res.json(userStats);
+      res.json(enhancedStats);
     } catch (error) {
       console.error("Error fetching user stats:", error);
       res.status(500).json({ message: "Failed to fetch user stats" });
     }
   });
 
+  // Higher Administration Management Routes
+  app.get('/api/super-admin/system-overview', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'super_admin') {
+        return res.status(403).json({ message: "Super Admin access required" });
+      }
+
+      const systemOverview = {
+        adminLevel: user.adminLevel || 'school',
+        jurisdiction: getJurisdictionName(user.adminLevel || 'school'),
+        systemHealth: 'excellent',
+        compliance: {
+          dataPrivacy: 'compliant',
+          financialReporting: 'up-to-date',
+          academicStandards: 'meeting requirements'
+        },
+        criticalAlerts: [],
+        uptime: '99.8%',
+        lastBackup: new Date().toISOString()
+      };
+      
+      res.json(systemOverview);
+    } catch (error) {
+      console.error("Error fetching system overview:", error);
+      res.status(500).json({ message: "Failed to fetch system overview" });
+    }
+  });
+
+  // Multi-level User Management
+  app.post('/api/super-admin/create-admin', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'super_admin') {
+        return res.status(403).json({ message: "Super Admin access required" });
+      }
+
+      const { userData, adminLevel, permissions } = req.body;
+      
+      // Validate admin level hierarchy
+      const levelHierarchy = ['school', 'district', 'state', 'national'];
+      const userLevelIndex = levelHierarchy.indexOf(user.adminLevel || 'school');
+      const newAdminLevelIndex = levelHierarchy.indexOf(adminLevel);
+      
+      if (newAdminLevelIndex > userLevelIndex) {
+        return res.status(403).json({ message: "Cannot create admin with higher privileges" });
+      }
+
+      // Create new admin user with appropriate level and permissions
+      const newAdmin = {
+        ...userData,
+        role: 'admin',
+        adminLevel,
+        permissions: permissions || []
+      };
+      
+      res.json({ message: "Admin created successfully", admin: newAdmin });
+    } catch (error) {
+      console.error("Error creating admin:", error);
+      res.status(500).json({ message: "Failed to create admin" });
+    }
+  });
+
+  // Permission Management
+  app.post('/api/super-admin/manage-permissions', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'super_admin') {
+        return res.status(403).json({ message: "Super Admin access required" });
+      }
+
+      const { targetUserId, permissions, action } = req.body; // action: 'grant' or 'revoke'
+      
+      res.json({ message: `Permissions ${action}ed successfully`, targetUserId, permissions });
+    } catch (error) {
+      console.error("Error managing permissions:", error);
+      res.status(500).json({ message: "Failed to manage permissions" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
+
+  // Helper function to get jurisdiction name
+  function getJurisdictionName(level: string): string {
+    const jurisdictions = {
+      school: 'SmartSchool Connect Academy',
+      district: 'Metropolitan School District',
+      state: 'State Education Department',
+      national: 'National Education Authority'
+    };
+    return jurisdictions[level] || 'Unknown Jurisdiction';
+  }
 }

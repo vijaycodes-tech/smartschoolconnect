@@ -34,6 +34,8 @@ export const users = pgTable("users", {
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   role: varchar("role", { enum: ["student", "teacher", "admin", "super_admin"] }).notNull().default("student"),
+  adminLevel: varchar("admin_level", { enum: ["school", "district", "state", "national"] }).default("school"), // For admin hierarchy
+  permissions: text("permissions").array().default([]), // Specific permissions array
   isActive: boolean("is_active").default(true),
   preferredLanguage: varchar("preferred_language", { enum: ["en", "hi", "te"] }).default("en"),
   createdAt: timestamp("created_at").defaultNow(),
