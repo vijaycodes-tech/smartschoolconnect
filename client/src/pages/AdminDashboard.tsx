@@ -657,13 +657,13 @@ export default function AdminDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle>Communication Center</CardTitle>
-                <CardDescription>Messages from teachers only</CardDescription>
+                <CardDescription>Messages from teachers and upper administrative roles</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid gap-4 md:grid-cols-3">
                   <div className="text-center">
                     <div className="text-2xl font-bold">8</div>
-                    <p className="text-sm text-muted-foreground">Unread Teacher Messages</p>
+                    <p className="text-sm text-muted-foreground">Unread Messages</p>
                   </div>
                   <div className="text-center">
                     <div className="text-2xl font-bold">156</div>
@@ -675,8 +675,15 @@ export default function AdminDashboard() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <h4 className="font-medium">Recent Teacher Messages</h4>
+                  <h4 className="font-medium">Recent Messages (Teachers & Upper Roles Only)</h4>
                   <div className="space-y-2">
+                    <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                      <div>
+                        <span className="text-sm font-medium">Super Admin - District Office</span>
+                        <p className="text-xs text-muted-foreground">Budget approval required for new computer lab equipment</p>
+                      </div>
+                      <Badge>New</Badge>
+                    </div>
                     <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
                       <div>
                         <span className="text-sm font-medium">Teacher - Alice Johnson</span>
@@ -686,18 +693,21 @@ export default function AdminDashboard() {
                     </div>
                     <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
                       <div>
-                        <span className="text-sm font-medium">Teacher - Michael Brown</span>
-                        <p className="text-xs text-muted-foreground">Request for extended deadline for Class 7B math assignment</p>
+                        <span className="text-sm font-medium">Admin - John Wilson</span>
+                        <p className="text-xs text-muted-foreground">Coordination needed for upcoming parent-teacher meeting</p>
                       </div>
                       <Badge variant="outline">Read</Badge>
                     </div>
                     <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
                       <div>
-                        <span className="text-sm font-medium">Teacher - Sarah Davis</span>
-                        <p className="text-xs text-muted-foreground">Class 9C showing excellent progress in English literature</p>
+                        <span className="text-sm font-medium">Teacher - Michael Brown</span>
+                        <p className="text-xs text-muted-foreground">Request for extended deadline for Class 7B math assignment</p>
                       </div>
                       <Badge variant="outline">Read</Badge>
                     </div>
+                  </div>
+                  <div className="mt-3 p-2 bg-blue-50 rounded text-sm">
+                    <p className="text-blue-700">ℹ️ Note: Admin only receives messages from Teachers, Admins, and Super Admins. Student and parent communications are handled through appropriate channels.</p>
                   </div>
                 </div>
                 <div className="flex gap-2">
