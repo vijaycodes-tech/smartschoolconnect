@@ -11,6 +11,8 @@ import { useState, useEffect } from "react"
 import { useToast } from "@/hooks/use-toast"
 import { format } from "date-fns"
 import { useLocation } from "wouter"
+import { ConfirmationDialog } from "@/components/ConfirmationDialog"
+import { useUndoToast } from "@/components/UndoToast"
 
 interface DashboardStats {
   totalUsers: number;
@@ -36,10 +38,61 @@ interface PaymentStats {
 
 export default function SuperAdminDashboard() {
   const { toast } = useToast()
+  const { showUndoToast } = useUndoToast()
   const queryClient = useQueryClient()
   const [selectedTab, setSelectedTab] = useState("overview")
   const [searchQuery, setSearchQuery] = useState("")
   const [location, setLocation] = useLocation()
+  
+  // Confirmation dialog state
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean
+    title: string
+    description: string
+    action: () => void
+    isLoading: boolean
+    variant?: "default" | "destructive"
+  }>({
+    open: false,
+    title: "",
+    description: "",
+    action: () => {},
+    isLoading: false
+  })
+  
+  // Helper functions
+  const showConfirmation = (title: string, description: string, action: () => void, variant?: "default" | "destructive") => {
+    setConfirmDialog({
+      open: true,
+      title,
+      description,
+      action,
+      isLoading: false,
+      variant
+    })
+  }
+
+  const executeAction = async () => {
+    setConfirmDialog(prev => ({ ...prev, isLoading: true }))
+    try {
+      await confirmDialog.action()
+      setConfirmDialog(prev => ({ ...prev, open: false, isLoading: false }))
+    } catch (error) {
+      setConfirmDialog(prev => ({ ...prev, isLoading: false }))
+      toast({
+        title: "Error",
+        description: "Action failed. Please try again.",
+        variant: "destructive"
+      })
+    }
+  }
+
+  const saveWithUndo = (actionType: string, data: any, undoAction: () => void, successMessage: string) => {
+    showUndoToast({
+      message: successMessage,
+      onUndo: undoAction
+    })
+  }
   
   // Mock super admin status (in production, this would be fetched from API)
   const isPresentToday = true // Super Admin can manually toggle or auto-detect
@@ -541,6 +594,17 @@ export default function SuperAdminDashboard() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Confirmation Dialog */}
+      <ConfirmationDialog
+        open={confirmDialog.open}
+        onOpenChange={(open) => setConfirmDialog(prev => ({ ...prev, open }))}
+        title={confirmDialog.title}
+        description={confirmDialog.description}
+        onConfirm={executeAction}
+        isLoading={confirmDialog.isLoading}
+        variant={confirmDialog.variant}
+      />
     </div>
   )
 }

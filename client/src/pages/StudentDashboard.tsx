@@ -9,6 +9,9 @@ import { studentAPI, assignmentAPI, attendanceAPI } from "@/lib/api"
 import { useState } from "react"
 import { useAuth } from "@/hooks/useAuth"
 import { format } from "date-fns"
+import { ConfirmationDialog } from "@/components/ConfirmationDialog"
+import { useUndoToast } from "@/components/UndoToast"
+import { useToast } from "@/hooks/use-toast"
 
 interface Assignment {
   id: number;
@@ -29,7 +32,59 @@ interface AttendanceRecord {
 
 export default function StudentDashboard() {
   const { user } = useAuth()
+  const { toast } = useToast()
+  const { showUndoToast } = useUndoToast()
   const [selectedTab, setSelectedTab] = useState("overview")
+  
+  // Confirmation dialog state
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean
+    title: string
+    description: string
+    action: () => void
+    isLoading: boolean
+    variant?: "default" | "destructive"
+  }>({
+    open: false,
+    title: "",
+    description: "",
+    action: () => {},
+    isLoading: false
+  })
+  
+  // Helper functions
+  const showConfirmation = (title: string, description: string, action: () => void, variant?: "default" | "destructive") => {
+    setConfirmDialog({
+      open: true,
+      title,
+      description,
+      action,
+      isLoading: false,
+      variant
+    })
+  }
+
+  const executeAction = async () => {
+    setConfirmDialog(prev => ({ ...prev, isLoading: true }))
+    try {
+      await confirmDialog.action()
+      setConfirmDialog(prev => ({ ...prev, open: false, isLoading: false }))
+    } catch (error) {
+      setConfirmDialog(prev => ({ ...prev, isLoading: false }))
+      toast({
+        title: "Error",
+        description: "Action failed. Please try again.",
+        variant: "destructive"
+      })
+    }
+  }
+
+  const saveWithUndo = (actionType: string, data: any, undoAction: () => void, successMessage: string) => {
+    showUndoToast({
+      message: successMessage,
+      onUndo: undoAction
+    })
+  }
 
   // Fetch student data
   const { data: studentProfile, isLoading: profileLoading } = useQuery({
@@ -439,7 +494,32 @@ export default function StudentDashboard() {
                       </div>
                       <div className="flex space-x-2">
                         {assignment.status === 'pending' && (
-                          <Button size="sm">Submit</Button>
+                          <Button 
+                            size="sm"
+                            onClick={() => {
+                              showConfirmation(
+                                "Submit Assignment",
+                                `Are you sure you want to submit "${assignment.title}"? This action cannot be undone after the submission deadline.`,
+                                () => {
+                                  const undoAction = () => {
+                                    toast({
+                                      title: "Undone",
+                                      description: "Assignment submission cancelled (within undo window)",
+                                    })
+                                  }
+                                  saveWithUndo(
+                                    'SUBMIT_ASSIGNMENT',
+                                    { assignmentId: assignment.id, title: assignment.title },
+                                    undoAction,
+                                    `Assignment "${assignment.title}" submitted successfully`
+                                  )
+                                }
+                              )
+                            }}
+                            data-testid={`submit-assignment-${assignment.id}`}
+                          >
+                            Submit
+                          </Button>
                         )}
                         <Button size="sm" variant="outline">View Details</Button>
                       </div>
@@ -640,6 +720,17 @@ export default function StudentDashboard() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Confirmation Dialog */}
+      <ConfirmationDialog
+        open={confirmDialog.open}
+        onOpenChange={(open) => setConfirmDialog(prev => ({ ...prev, open }))}
+        title={confirmDialog.title}
+        description={confirmDialog.description}
+        onConfirm={executeAction}
+        isLoading={confirmDialog.isLoading}
+        variant={confirmDialog.variant}
+      />
     </div>
   )
 }

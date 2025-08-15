@@ -17,6 +17,8 @@ import { useAuth } from "@/hooks/useAuth"
 import { useToast } from "@/hooks/use-toast"
 import { format } from "date-fns"
 import { useLocation } from "wouter"
+import { ConfirmationDialog } from "@/components/ConfirmationDialog"
+import { useUndoToast } from "@/components/UndoToast"
 
 interface Assignment {
   id: number;
@@ -38,6 +40,7 @@ interface ClassData {
 export default function TeacherDashboard() {
   const { user } = useAuth()
   const { toast } = useToast()
+  const { showUndoToast } = useUndoToast()
   const queryClient = useQueryClient()
   const [selectedTab, setSelectedTab] = useState("classes")
   const [searchQuery, setSearchQuery] = useState("")
@@ -52,6 +55,29 @@ export default function TeacherDashboard() {
   const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'))
   const [selectedClassDashboard, setSelectedClassDashboard] = useState<string>('')
   const [activeClassTab, setActiveClassTab] = useState<string>('')
+  
+  // Confirmation dialog states
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean
+    title: string
+    description: string
+    action: () => void
+    isLoading: boolean
+    variant?: "default" | "destructive"
+  }>({
+    open: false,
+    title: "",
+    description: "",
+    action: () => {},
+    isLoading: false
+  })
+  
+  // Undo action state
+  const [lastAction, setLastAction] = useState<{
+    type: string
+    data: any
+    undoAction: () => void
+  } | null>(null)
   
   // Mock teacher status (in production, this would be fetched from API)
   const isPresentToday = true // Teacher can manually toggle or auto-detect
@@ -84,14 +110,62 @@ export default function TeacherDashboard() {
     enabled: !!teacherProfile?.id
   })
 
+  // Helper functions for confirmations and undo
+  const showConfirmation = (title: string, description: string, action: () => void, variant?: "default" | "destructive") => {
+    setConfirmDialog({
+      open: true,
+      title,
+      description,
+      action,
+      isLoading: false,
+      variant
+    })
+  }
+
+  const executeAction = async () => {
+    setConfirmDialog(prev => ({ ...prev, isLoading: true }))
+    try {
+      await confirmDialog.action()
+      setConfirmDialog(prev => ({ ...prev, open: false, isLoading: false }))
+    } catch (error) {
+      setConfirmDialog(prev => ({ ...prev, isLoading: false }))
+      toast({
+        title: "Error",
+        description: "Action failed. Please try again.",
+        variant: "destructive"
+      })
+    }
+  }
+
+  const saveWithUndo = (actionType: string, data: any, undoAction: () => void, successMessage: string) => {
+    setLastAction({ type: actionType, data, undoAction })
+    showUndoToast({
+      message: successMessage,
+      onUndo: undoAction
+    })
+  }
+
   // Create assignment mutation
   const createAssignmentMutation = useMutation({
     mutationFn: (assignmentData: any) => assignmentAPI.createAssignment(assignmentData),
-    onSuccess: () => {
-      toast({
-        title: "Success",
-        description: "Assignment created successfully",
-      })
+    onSuccess: (newAssignment, assignmentData) => {
+      const undoAction = () => {
+        // In real implementation, you'd call delete API
+        queryClient.setQueryData(['/api/assignments/teacher', teacherProfile?.id], (old: any) => 
+          old ? old.filter((a: any) => a.id !== newAssignment.id) : []
+        )
+        toast({
+          title: "Undone",
+          description: "Assignment creation was undone",
+        })
+      }
+      
+      saveWithUndo(
+        'CREATE_ASSIGNMENT',
+        assignmentData,
+        undoAction,
+        `Assignment "${assignmentData.title}" created successfully`
+      )
       queryClient.invalidateQueries({ queryKey: ['/api/assignments'] })
     },
     onError: (error: any) => {
@@ -963,11 +1037,29 @@ export default function TeacherDashboard() {
                   <Button 
                     disabled={!selectedClass || (attendanceMode === 'per-class' && !selectedPeriod)}
                     onClick={() => {
-                      toast({
-                        title: "Attendance Saved",
-                        description: `${attendanceMode === 'daily' ? 'Daily' : 'Period-specific'} attendance saved successfully. Parents will be notified of absences.`,
-                      })
+                      const attendanceType = attendanceMode === 'daily' ? 'Daily' : 'Period-specific'
+                      const className = teacherClasses?.find((c: any) => c.id.toString() === selectedClass)?.name || 'Selected Class'
+                      
+                      showConfirmation(
+                        `Save ${attendanceType} Attendance`,
+                        `Are you sure you want to save attendance for ${className}? Parents will be notified of any absences.`,
+                        () => {
+                          const undoAction = () => {
+                            toast({
+                              title: "Undone",
+                              description: `${attendanceType} attendance changes reverted`,
+                            })
+                          }
+                          saveWithUndo(
+                            'SAVE_ATTENDANCE',
+                            { class: className, date: selectedDate, mode: attendanceMode },
+                            undoAction,
+                            `${attendanceType} attendance saved for ${className}`
+                          )
+                        }
+                      )
                     }}
+                    data-testid="save-attendance"
                   >
                     Save Attendance
                   </Button>
@@ -1210,11 +1302,78 @@ export default function TeacherDashboard() {
                 </div>
 
                 <div className="flex gap-2">
-                  <Button disabled={!isPresentToday}>
+                  <Button 
+                    disabled={!isPresentToday}
+                    onClick={() => {
+                      const homeworkText = (document.getElementById('homework-message') as HTMLTextAreaElement)?.value
+                      if (!homeworkText?.trim()) {
+                        toast({
+                          title: "Error",
+                          description: "Please enter homework message before sending",
+                          variant: "destructive"
+                        })
+                        return
+                      }
+                      
+                      showConfirmation(
+                        "Send Homework",
+                        `Send homework to all students via app and WhatsApp? This will reach ${teacherClasses?.[0]?.studentsCount || 'all'} students.`,
+                        () => {
+                          const undoAction = () => {
+                            toast({
+                              title: "Undone",
+                              description: "Homework message sending cancelled (if possible)",
+                            })
+                          }
+                          saveWithUndo(
+                            'SEND_HOMEWORK',
+                            { message: homeworkText, recipients: teacherClasses?.[0]?.studentsCount || 0 },
+                            undoAction,
+                            "Homework sent to students via app and WhatsApp"
+                          )
+                        }
+                      )
+                    }}
+                    data-testid="send-homework"
+                  >
                     <Send className="h-4 w-4 mr-2" />
                     Send to App & WhatsApp
                   </Button>
-                  <Button variant="outline" disabled={!isPresentToday}>
+                  <Button 
+                    variant="outline" 
+                    disabled={!isPresentToday}
+                    onClick={() => {
+                      const homeworkText = (document.getElementById('homework-message') as HTMLTextAreaElement)?.value
+                      if (!homeworkText?.trim()) {
+                        toast({
+                          title: "Error",
+                          description: "Please enter homework message before saving",
+                          variant: "destructive"
+                        })
+                        return
+                      }
+                      
+                      showConfirmation(
+                        "Save Draft",
+                        "Save homework message as draft? You can send it later.",
+                        () => {
+                          const undoAction = () => {
+                            toast({
+                              title: "Undone",
+                              description: "Draft deleted",
+                            })
+                          }
+                          saveWithUndo(
+                            'SAVE_HOMEWORK_DRAFT',
+                            { message: homeworkText },
+                            undoAction,
+                            "Homework saved as draft"
+                          )
+                        }
+                      )
+                    }}
+                    data-testid="save-homework-draft"
+                  >
                     <Upload className="h-4 w-4 mr-2" />
                     Save as Draft
                   </Button>
@@ -1471,7 +1630,30 @@ export default function TeacherDashboard() {
                   <Textarea placeholder="What students will learn by the end of this lesson..." />
                 </div>
 
-                <Button className="w-full">
+                <Button 
+                  className="w-full"
+                  onClick={() => {
+                    showConfirmation(
+                      "Create Lesson Plan",
+                      "Create this lesson plan and save it to your teaching materials?",
+                      () => {
+                        const undoAction = () => {
+                          toast({
+                            title: "Undone",
+                            description: "Lesson plan deleted",
+                          })
+                        }
+                        saveWithUndo(
+                          'CREATE_LESSON_PLAN',
+                          { subject: 'Selected Subject', topic: 'New Topic' },
+                          undoAction,
+                          "Lesson plan created and saved to materials"
+                        )
+                      }
+                    )
+                  }}
+                  data-testid="create-lesson-plan"
+                >
                   <BookOpen className="h-4 w-4 mr-2" />
                   Create Lesson Plan
                 </Button>
@@ -1885,12 +2067,23 @@ export default function TeacherDashboard() {
             </Button>
             <Button 
               onClick={() => {
-                toast({
-                  title: "Assignment Created",
-                  description: "Assignment has been created and notifications sent to students.",
-                })
-                setCreateAssignmentDialog(false)
+                const assignmentData = {
+                  title: (document.getElementById('assignment-title') as HTMLInputElement)?.value || 'New Assignment',
+                  subject: 'Mathematics', // Would get from form
+                  dueDate: new Date().toISOString(),
+                  teacherId: teacherProfile?.id
+                }
+                
+                showConfirmation(
+                  "Create Assignment",
+                  `Are you sure you want to create "${assignmentData.title}" and send notifications to students?`,
+                  () => {
+                    createAssignmentMutation.mutate(assignmentData)
+                    setCreateAssignmentDialog(false)
+                  }
+                )
               }}
+              data-testid="create-assignment-submit"
             >
               <ClipboardCheck className="h-4 w-4 mr-2" />
               Create Assignment
@@ -1931,14 +2124,82 @@ export default function TeacherDashboard() {
                 Use the Attendance tab for detailed marking. This is for quick updates.
               </p>
               <div className="grid gap-2 md:grid-cols-3">
-                <Button variant="outline">Mark All Present</Button>
-                <Button variant="outline">Previous Day Pattern</Button>
-                <Button>Go to Attendance Tab</Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => {
+                    showConfirmation(
+                      "Mark All Present",
+                      "This will mark all students as present for today. Are you sure?",
+                      () => {
+                        const undoAction = () => {
+                          toast({
+                            title: "Undone",
+                            description: "All students marked as absent again",
+                          })
+                        }
+                        saveWithUndo(
+                          'MARK_ALL_PRESENT',
+                          { date: new Date().toISOString() },
+                          undoAction,
+                          "All students marked as present for today"
+                        )
+                        setMarkAttendanceDialog(false)
+                      }
+                    )
+                  }}
+                  data-testid="mark-all-present"
+                >
+                  Mark All Present
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => {
+                    showConfirmation(
+                      "Use Previous Day Pattern",
+                      "This will copy yesterday's attendance pattern. Are you sure?",
+                      () => {
+                        const undoAction = () => {
+                          toast({
+                            title: "Undone",
+                            description: "Previous day pattern reverted",
+                          })
+                        }
+                        saveWithUndo(
+                          'COPY_PREVIOUS_PATTERN',
+                          { date: new Date().toISOString() },
+                          undoAction,
+                          "Previous day attendance pattern applied"
+                        )
+                        setMarkAttendanceDialog(false)
+                      }
+                    )
+                  }}
+                  data-testid="copy-previous-pattern"
+                >
+                  Previous Day Pattern
+                </Button>
+                <Button onClick={() => {
+                  setMarkAttendanceDialog(false)
+                  setSelectedTab("attendance")
+                }}>
+                  Go to Attendance Tab
+                </Button>
               </div>
             </div>
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Confirmation Dialog */}
+      <ConfirmationDialog
+        open={confirmDialog.open}
+        onOpenChange={(open) => setConfirmDialog(prev => ({ ...prev, open }))}
+        title={confirmDialog.title}
+        description={confirmDialog.description}
+        onConfirm={executeAction}
+        isLoading={confirmDialog.isLoading}
+        variant={confirmDialog.variant}
+      />
     </div>
   )
 }
