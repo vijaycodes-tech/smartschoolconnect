@@ -1,0 +1,326 @@
+import { sql } from "drizzle-orm";
+import {
+  index,
+  jsonb,
+  pgTable,
+  timestamp,
+  varchar,
+  text,
+  integer,
+  boolean,
+  decimal,
+  date,
+} from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Session storage table for Replit Auth
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)]
+);
+
+// User storage table for Replit Auth
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  role: varchar("role", { enum: ["student", "teacher", "admin"] }).notNull().default("student"),
+  isActive: boolean("is_active").default(true),
+  preferredLanguage: varchar("preferred_language", { enum: ["en", "hi", "te"] }).default("en"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Classes/Sections
+export const classes = pgTable("classes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(), // e.g., "Class 10-A"
+  grade: integer("grade").notNull(), // e.g., 10
+  section: varchar("section").notNull(), // e.g., "A"
+  classTeacherId: varchar("class_teacher_id").references(() => users.id),
+  academicYear: varchar("academic_year").notNull(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Students
+export const students = pgTable("students", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  studentId: varchar("student_id").unique().notNull(), // Roll number
+  classId: varchar("class_id").references(() => classes.id),
+  parentName: varchar("parent_name"),
+  parentPhone: varchar("parent_phone"),
+  parentEmail: varchar("parent_email"),
+  address: text("address"),
+  dateOfBirth: date("date_of_birth"),
+  admissionDate: date("admission_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Teachers
+export const teachers = pgTable("teachers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  teacherId: varchar("teacher_id").unique().notNull(),
+  department: varchar("department"),
+  specialization: varchar("specialization"),
+  phoneNumber: varchar("phone_number"),
+  joiningDate: date("joining_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Subjects
+export const subjects = pgTable("subjects", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  code: varchar("code").unique().notNull(),
+  description: text("description"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Teacher-Subject assignments
+export const teacherSubjects = pgTable("teacher_subjects", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  teacherId: varchar("teacher_id").references(() => teachers.id).notNull(),
+  subjectId: varchar("subject_id").references(() => subjects.id).notNull(),
+  classId: varchar("class_id").references(() => classes.id).notNull(),
+  academicYear: varchar("academic_year").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Attendance records
+export const attendance = pgTable("attendance", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  classId: varchar("class_id").references(() => classes.id).notNull(),
+  date: date("date").notNull(),
+  status: varchar("status", { enum: ["present", "absent", "late", "excused"] }).notNull(),
+  markedBy: varchar("marked_by").references(() => users.id).notNull(),
+  remarks: text("remarks"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Assignments
+export const assignments = pgTable("assignments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  subjectId: varchar("subject_id").references(() => subjects.id).notNull(),
+  classId: varchar("class_id").references(() => classes.id).notNull(),
+  teacherId: varchar("teacher_id").references(() => teachers.id).notNull(),
+  assignedDate: date("assigned_date").notNull(),
+  dueDate: date("due_date").notNull(),
+  maxMarks: integer("max_marks"),
+  attachmentUrl: varchar("attachment_url"),
+  instructions: text("instructions"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Assignment submissions
+export const assignmentSubmissions = pgTable("assignment_submissions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  assignmentId: varchar("assignment_id").references(() => assignments.id).notNull(),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  submissionText: text("submission_text"),
+  attachmentUrl: varchar("attachment_url"),
+  submittedAt: timestamp("submitted_at"),
+  marksObtained: integer("marks_obtained"),
+  feedback: text("feedback"),
+  status: varchar("status", { enum: ["submitted", "graded", "pending", "late"] }).default("pending"),
+  gradedBy: varchar("graded_by").references(() => users.id),
+  gradedAt: timestamp("graded_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Grades/Marks
+export const grades = pgTable("grades", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  subjectId: varchar("subject_id").references(() => subjects.id).notNull(),
+  examType: varchar("exam_type").notNull(), // e.g., "quiz", "midterm", "final"
+  maxMarks: integer("max_marks").notNull(),
+  marksObtained: integer("marks_obtained").notNull(),
+  grade: varchar("grade"), // e.g., "A", "B+", etc.
+  examDate: date("exam_date"),
+  remarks: text("remarks"),
+  teacherId: varchar("teacher_id").references(() => teachers.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Announcements
+export const announcements = pgTable("announcements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title").notNull(),
+  content: text("content").notNull(),
+  type: varchar("type", { enum: ["general", "urgent", "event", "academic"] }).default("general"),
+  targetAudience: varchar("target_audience", { enum: ["all", "students", "teachers", "parents"] }).default("all"),
+  classId: varchar("class_id").references(() => classes.id), // null for school-wide announcements
+  authorId: varchar("author_id").references(() => users.id).notNull(),
+  isPinned: boolean("is_pinned").default(false),
+  isActive: boolean("is_active").default(true),
+  publishedAt: timestamp("published_at").defaultNow(),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Messages/Communications
+export const messages = pgTable("messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  senderId: varchar("sender_id").references(() => users.id).notNull(),
+  recipientId: varchar("recipient_id").references(() => users.id).notNull(),
+  subject: varchar("subject"),
+  content: text("content").notNull(),
+  messageType: varchar("message_type", { enum: ["direct", "whatsapp", "sms", "email"] }).default("direct"),
+  status: varchar("status", { enum: ["sent", "delivered", "read", "failed"] }).default("sent"),
+  isRead: boolean("is_read").default(false),
+  readAt: timestamp("read_at"),
+  sentAt: timestamp("sent_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Fee structure
+export const feeStructure = pgTable("fee_structure", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  classId: varchar("class_id").references(() => classes.id).notNull(),
+  feeType: varchar("fee_type").notNull(), // e.g., "tuition", "transport", "activity"
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  dueDate: date("due_date").notNull(),
+  academicYear: varchar("academic_year").notNull(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Fee payments
+export const feePayments = pgTable("fee_payments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  feeStructureId: varchar("fee_structure_id").references(() => feeStructure.id).notNull(),
+  amountPaid: decimal("amount_paid", { precision: 10, scale: 2 }).notNull(),
+  paymentDate: date("payment_date").notNull(),
+  paymentMethod: varchar("payment_method"), // e.g., "cash", "card", "online"
+  transactionId: varchar("transaction_id"),
+  receiptNumber: varchar("receipt_number"),
+  status: varchar("status", { enum: ["pending", "completed", "failed", "refunded"] }).default("completed"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Relations
+export const usersRelations = relations(users, ({ one, many }) => ({
+  student: one(students, { fields: [users.id], references: [students.userId] }),
+  teacher: one(teachers, { fields: [users.id], references: [teachers.userId] }),
+  sentMessages: many(messages, { relationName: "sender" }),
+  receivedMessages: many(messages, { relationName: "recipient" }),
+  announcements: many(announcements),
+}));
+
+export const studentsRelations = relations(students, ({ one, many }) => ({
+  user: one(users, { fields: [students.userId], references: [users.id] }),
+  class: one(classes, { fields: [students.classId], references: [classes.id] }),
+  attendance: many(attendance),
+  assignments: many(assignmentSubmissions),
+  grades: many(grades),
+  feePayments: many(feePayments),
+}));
+
+export const teachersRelations = relations(teachers, ({ one, many }) => ({
+  user: one(users, { fields: [teachers.userId], references: [users.id] }),
+  classesAsTeacher: many(classes),
+  teacherSubjects: many(teacherSubjects),
+  assignments: many(assignments),
+  grades: many(grades),
+}));
+
+export const classesRelations = relations(classes, ({ one, many }) => ({
+  classTeacher: one(users, { fields: [classes.classTeacherId], references: [users.id] }),
+  students: many(students),
+  attendance: many(attendance),
+  assignments: many(assignments),
+  teacherSubjects: many(teacherSubjects),
+  announcements: many(announcements),
+  feeStructure: many(feeStructure),
+}));
+
+export const assignmentsRelations = relations(assignments, ({ one, many }) => ({
+  subject: one(subjects, { fields: [assignments.subjectId], references: [subjects.id] }),
+  class: one(classes, { fields: [assignments.classId], references: [classes.id] }),
+  teacher: one(teachers, { fields: [assignments.teacherId], references: [teachers.id] }),
+  submissions: many(assignmentSubmissions),
+}));
+
+// Insert schemas
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertStudentSchema = createInsertSchema(students).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTeacherSchema = createInsertSchema(teachers).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertClassSchema = createInsertSchema(classes).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAssignmentSchema = createInsertSchema(assignments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAttendanceSchema = createInsertSchema(attendance).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAnnouncementSchema = createInsertSchema(announcements).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertMessageSchema = createInsertSchema(messages).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types
+export type UpsertUser = typeof users.$inferInsert;
+export type User = typeof users.$inferSelect;
+export type Student = typeof students.$inferSelect;
+export type Teacher = typeof teachers.$inferSelect;
+export type Class = typeof classes.$inferSelect;
+export type Assignment = typeof assignments.$inferSelect;
+export type AssignmentSubmission = typeof assignmentSubmissions.$inferSelect;
+export type Attendance = typeof attendance.$inferSelect;
+export type Grade = typeof grades.$inferSelect;
+export type Announcement = typeof announcements.$inferSelect;
+export type Message = typeof messages.$inferSelect;
+export type FeeStructure = typeof feeStructure.$inferSelect;
+export type FeePayment = typeof feePayments.$inferSelect;
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type InsertStudent = z.infer<typeof insertStudentSchema>;
+export type InsertTeacher = z.infer<typeof insertTeacherSchema>;
+export type InsertClass = z.infer<typeof insertClassSchema>;
+export type InsertAssignment = z.infer<typeof insertAssignmentSchema>;
+export type InsertAttendance = z.infer<typeof insertAttendanceSchema>;
+export type InsertAnnouncement = z.infer<typeof insertAnnouncementSchema>;
+export type InsertMessage = z.infer<typeof insertMessageSchema>;
