@@ -161,7 +161,8 @@ export default function StudentDashboard() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="min-h-screen dashboard-student">
+      <div className="space-y-6 p-6">
       {/* Header with User Status */}
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-4">
@@ -731,6 +732,7 @@ export default function StudentDashboard() {
         isLoading={confirmDialog.isLoading}
         variant={confirmDialog.variant}
       />
+      </div>
     </div>
   )
 }

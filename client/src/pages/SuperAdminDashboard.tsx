@@ -152,7 +152,8 @@ export default function SuperAdminDashboard() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="min-h-screen dashboard-superadmin">
+      <div className="space-y-6 p-6">
       {/* Header with Status and Search */}
       <div className="space-y-4">
         <div className="flex justify-between items-center">
@@ -605,6 +606,7 @@ export default function SuperAdminDashboard() {
         isLoading={confirmDialog.isLoading}
         variant={confirmDialog.variant}
       />
+      </div>
     </div>
   )
 }
