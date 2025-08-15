@@ -459,7 +459,9 @@ export default function TeacherDashboard() {
             <TabsContent value="attendance">
               <Card>
                 <CardHeader>
-                  <CardTitle>Class Attendance Management</CardTitle>
+                  <CardTitle>
+                    {teacherClasses?.find((c: any) => c.id.toString() === selectedClassDashboard)?.name} Attendance
+                  </CardTitle>
                   <CardDescription>Track attendance for this specific class</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -489,8 +491,68 @@ export default function TeacherDashboard() {
                     </p>
                   </div>
 
-                  <Button onClick={() => setMarkAttendanceDialog(true)}>
-                    Mark Attendance for This Class
+                  {/* Class Selection (Hidden since we're in specific class) */}
+                  <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="font-medium">Selected Class</h4>
+                        <p className="text-sm text-muted-foreground">
+                          {teacherClasses?.find((c: any) => c.id.toString() === selectedClassDashboard)?.name}
+                          {attendanceMode === 'per-class' && selectedPeriod && ` - ${selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1).replace('-', ' ')}`}
+                        </p>
+                      </div>
+                      <Badge variant="outline">
+                        {teacherClasses?.find((c: any) => c.id.toString() === selectedClassDashboard)?.studentsCount || 28} Students
+                      </Badge>
+                    </div>
+                  </div>
+
+                  {/* Period Selection for Per-Class Mode */}
+                  {attendanceMode === 'per-class' && (
+                    <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                      <h4 className="font-medium mb-2">Select Period</h4>
+                      <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Choose period" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="period-1">Period 1 (9:00 AM - 9:45 AM)</SelectItem>
+                          <SelectItem value="period-2">Period 2 (9:45 AM - 10:30 AM)</SelectItem>
+                          <SelectItem value="period-3">Period 3 (10:45 AM - 11:30 AM)</SelectItem>
+                          <SelectItem value="period-4">Period 4 (11:30 AM - 12:15 PM)</SelectItem>
+                          <SelectItem value="period-5">Period 5 (1:00 PM - 1:45 PM)</SelectItem>
+                          <SelectItem value="period-6">Period 6 (1:45 PM - 2:30 PM)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-yellow-600 mt-1">
+                        Select the specific period for attendance marking
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Date Selection */}
+                  <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <h4 className="font-medium mb-2">Select Date</h4>
+                    <input 
+                      type="date" 
+                      value={selectedDate}
+                      onChange={(e) => setSelectedDate(e.target.value)}
+                      className="border border-gray-300 rounded px-3 py-2"
+                    />
+                    <p className="text-xs text-green-600 mt-1">
+                      Choose the date for attendance marking
+                    </p>
+                  </div>
+
+                  <Button 
+                    onClick={() => setMarkAttendanceDialog(true)}
+                    disabled={attendanceMode === 'per-class' && !selectedPeriod}
+                    className="w-full"
+                  >
+                    {attendanceMode === 'daily' ? 
+                      `Mark Daily Attendance for ${teacherClasses?.find((c: any) => c.id.toString() === selectedClassDashboard)?.name}` :
+                      `Mark ${selectedPeriod ? selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1).replace('-', ' ') : 'Period'} Attendance`
+                    }
                   </Button>
                 </CardContent>
               </Card>
