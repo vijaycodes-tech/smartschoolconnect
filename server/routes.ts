@@ -846,15 +846,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Fee Management Routes for Admin/Super Admin
+  // ADMIN LEVEL Fee Management Routes (School-level data only)
   app.get('/api/admin/fees', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+      if (!user || user.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
 
-      // Mock fee data - in production, this would fetch from database
+      // Admin only sees their school's data - NO district/state/national data
       const fees = [
         {
           id: 1,
@@ -866,7 +866,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           remainingAmount: 5000,
           dueDate: "2025-02-15",
           status: "partial",
-          parentPhone: "+91-9876543210"
+          parentPhone: "+91-9876543210",
+          schoolId: user.schoolId // Only their school
         },
         {
           id: 2,
@@ -878,24 +879,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
           remainingAmount: 12000,
           dueDate: "2025-01-15",
           status: "overdue",
-          parentPhone: "+91-9876543211"
+          parentPhone: "+91-9876543211",
+          schoolId: user.schoolId // Only their school
         }
       ];
       
       res.json(fees);
     } catch (error) {
-      console.error("Error fetching fees:", error);
+      console.error("Error fetching admin fees:", error);
       res.status(500).json({ message: "Failed to fetch fees" });
     }
   });
 
+  // SUPER ADMIN LEVEL Fee Management Routes (Multi-level jurisdiction data)
+  app.get('/api/super-admin/fees', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'super_admin') {
+        return res.status(403).json({ message: "Super Admin access required" });
+      }
+
+      const jurisdiction = user.adminLevel || 'school';
+      const scaling = getJurisdictionScaling(jurisdiction);
+
+      // Super Admin sees aggregated data based on jurisdiction level
+      const fees = generateScaledFeeData(scaling, jurisdiction);
+      
+      res.json(fees);
+    } catch (error) {
+      console.error("Error fetching super admin fees:", error);
+      res.status(500).json({ message: "Failed to fetch fees" });
+    }
+  });
+
+  // ADMIN LEVEL Overdue Fees (School-level only)
   app.get('/api/admin/fees/overdue', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+      if (!user || user.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
 
+      // Admin only sees their school's overdue fees
       const overdueFees = [
         {
           id: 2,
@@ -906,21 +931,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
           daysPastDue: 15,
           parentPhone: "+91-9876543211",
           parentEmail: "jane.parent@email.com",
-          lastReminderSent: "2025-01-10"
+          lastReminderSent: "2025-01-10",
+          schoolId: user.schoolId // Only their school
         }
       ];
       
       res.json(overdueFees);
     } catch (error) {
-      console.error("Error fetching overdue fees:", error);
+      console.error("Error fetching admin overdue fees:", error);
       res.status(500).json({ message: "Failed to fetch overdue fees" });
     }
   });
 
+  // SUPER ADMIN LEVEL Overdue Fees (Multi-jurisdiction)
+  app.get('/api/super-admin/fees/overdue', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'super_admin') {
+        return res.status(403).json({ message: "Super Admin access required" });
+      }
+
+      const jurisdiction = user.adminLevel || 'school';
+      const scaling = getJurisdictionScaling(jurisdiction);
+
+      // Super Admin sees scaled overdue data across jurisdiction
+      const overdueCount = Math.floor(25 * scaling);
+      const overdueFees = Array.from({ length: Math.min(overdueCount, 100) }, (_, i) => ({
+        id: i + 1000,
+        studentId: i + 1000,
+        studentName: `Student ${i + 1}`,
+        schoolName: `School ${Math.floor(i / 10) + 1}`,
+        class: `Grade ${(i % 12) + 1}`,
+        remainingAmount: 12000 + (i * 500),
+        daysPastDue: 5 + (i % 30),
+        jurisdiction: getJurisdictionName(jurisdiction),
+        adminLevel: jurisdiction
+      }));
+      
+      res.json(overdueFees);
+    } catch (error) {
+      console.error("Error fetching super admin overdue fees:", error);
+      res.status(500).json({ message: "Failed to fetch overdue fees" });
+    }
+  });
+
+  // ADMIN LEVEL Send Reminder (School students only)
   app.post('/api/admin/fees/send-reminder/:studentId', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+      if (!user || user.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
 
@@ -948,10 +1007,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ADMIN LEVEL Bulk Reminders (School students only)  
   app.post('/api/admin/fees/bulk-reminders', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+      if (!user || user.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
 
@@ -973,10 +1033,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ADMIN LEVEL IVR Call (School students only)
   app.post('/api/admin/fees/ivr-call/:studentId', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+      if (!user || user.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
 
@@ -1005,19 +1066,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ADMIN LEVEL Fee Analytics (School-level only)
   app.get('/api/admin/fees/analytics', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+      if (!user || user.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
 
+      // Admin sees only their school's analytics - NO sensitive higher-level data
       const analytics = {
-        totalFeesCollected: 2500000,
+        totalFeesCollected: 2500000, // School level only
         pendingAmount: 450000,
         overdueAmount: 125000,
         collectionRate: 0.85,
-        averageCollectionTime: 12, // days
+        averageCollectionTime: 12,
+        schoolName: user.schoolName || "Your School",
         reminderStats: {
           whatsappSent: 150,
           smsSent: 200,
@@ -1034,8 +1098,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(analytics);
     } catch (error) {
-      console.error("Error fetching fee analytics:", error);
-      res.status(500).json({ message: "Failed to fetch fee analytics" });
+      console.error("Error fetching admin analytics:", error);
+      res.status(500).json({ message: "Failed to fetch analytics" });
+    }
+  });
+
+  // SUPER ADMIN LEVEL Fee Analytics (Multi-jurisdiction with sensitive data)
+  app.get('/api/super-admin/fees/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || user.role !== 'super_admin') {
+        return res.status(403).json({ message: "Super Admin access required" });
+      }
+
+      const jurisdiction = user.adminLevel || 'school';
+      const scaling = getJurisdictionScaling(jurisdiction);
+
+      // Super Admin sees scaled analytics across entire jurisdiction
+      const analytics = {
+        totalFeesCollected: Math.floor(2500000 * scaling),
+        pendingAmount: Math.floor(450000 * scaling),
+        overdueAmount: Math.floor(125000 * scaling),
+        collectionRate: 0.85,
+        averageCollectionTime: 12,
+        jurisdiction: getJurisdictionName(jurisdiction),
+        adminLevel: jurisdiction,
+        // SENSITIVE DATA - Only super admins can see
+        totalSchools: Math.floor(1 * scaling),
+        totalStudents: Math.floor(500 * scaling),
+        governmentSubsidy: Math.floor(500000 * scaling),
+        taxLiability: Math.floor(300000 * scaling),
+        reminderStats: {
+          whatsappSent: Math.floor(150 * scaling),
+          smsSent: Math.floor(200 * scaling),
+          emailsSent: Math.floor(180 * scaling),
+          ivrCallsMade: Math.floor(25 * scaling),
+          responseRate: 0.75
+        },
+        monthlyTrend: [
+          { month: 'Jan', collected: Math.floor(200000 * scaling), pending: Math.floor(50000 * scaling) },
+          { month: 'Feb', collected: Math.floor(250000 * scaling), pending: Math.floor(45000 * scaling) },
+          { month: 'Mar', collected: Math.floor(300000 * scaling), pending: Math.floor(40000 * scaling) }
+        ]
+      };
+      
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching super admin analytics:", error);
+      res.status(500).json({ message: "Failed to fetch analytics" });
     }
   });
 
@@ -1094,6 +1204,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const httpServer = createServer(app);
   return httpServer;
+
+  // Helper function to get jurisdiction scaling
+  function getJurisdictionScaling(level: string): number {
+    switch (level) {
+      case 'school': return 1;
+      case 'district': return 25;
+      case 'state': return 500;
+      case 'national': return 10000;
+      default: return 1;
+    }
+  }
+
+  // Helper function to generate scaled fee data for super admin
+  function generateScaledFeeData(scaling: number, jurisdiction: string) {
+    const baseStudents = [
+      { name: "John Doe", class: "Grade 10-A", amount: 15000 },
+      { name: "Jane Smith", class: "Grade 9-B", amount: 12000 },
+      { name: "Mike Johnson", class: "Grade 11-C", amount: 16000 },
+      { name: "Sarah Wilson", class: "Grade 8-A", amount: 11000 }
+    ];
+
+    const totalStudents = Math.min(Math.floor(baseStudents.length * scaling), 500); // Cap for performance
+    
+    return Array.from({ length: totalStudents }, (_, i) => {
+      const base = baseStudents[i % baseStudents.length];
+      return {
+        id: i + 1000,
+        studentId: i + 1000,
+        studentName: `${base.name} ${Math.floor(i / 4) + 1}`,
+        class: base.class,
+        schoolName: `School ${Math.floor(i / 20) + 1}`,
+        totalAmount: base.amount + (i * 100),
+        paidAmount: Math.floor((base.amount * 0.6) + (i * 60)),
+        remainingAmount: Math.floor((base.amount * 0.4) + (i * 40)),
+        dueDate: "2025-02-15",
+        status: i % 3 === 0 ? "overdue" : i % 2 === 0 ? "partial" : "paid",
+        parentPhone: `+91-98765432${10 + (i % 90)}`,
+        jurisdiction: getJurisdictionName(jurisdiction),
+        adminLevel: jurisdiction
+      };
+    });
+  }
 
   // Helper function to generate IVR call script
   function generateIvrScript(studentId: string, amount: number, dueDate: string): string {

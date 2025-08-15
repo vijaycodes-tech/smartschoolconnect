@@ -180,14 +180,35 @@ export const feeAPI = {
     return parseResponse(response);
   },
   
-  // Admin/Super Admin fee management
-  getAllFees: async () => {
+  // Admin fee management (school-level only)
+  getAdminFees: async () => {
     const response = await apiRequest('/api/admin/fees');
     return parseResponse(response);
   },
   
-  getOverdueFees: async () => {
+  getAdminOverdueFees: async () => {
     const response = await apiRequest('/api/admin/fees/overdue');
+    return parseResponse(response);
+  },
+
+  getAdminFeeAnalytics: async () => {
+    const response = await apiRequest('/api/admin/fees/analytics');
+    return parseResponse(response);
+  },
+
+  // Super Admin fee management (multi-jurisdiction)
+  getSuperAdminFees: async () => {
+    const response = await apiRequest('/api/super-admin/fees');
+    return parseResponse(response);
+  },
+  
+  getSuperAdminOverdueFees: async () => {
+    const response = await apiRequest('/api/super-admin/fees/overdue');
+    return parseResponse(response);
+  },
+
+  getSuperAdminFeeAnalytics: async () => {
+    const response = await apiRequest('/api/super-admin/fees/analytics');
     return parseResponse(response);
   },
   
@@ -235,9 +256,22 @@ export const feeAPI = {
     return parseResponse(response);
   },
   
-  // Fee analytics
-  getFeeAnalytics: async () => {
-    const response = await apiRequest('/api/admin/fees/analytics');
+  // Generic fee analytics (detects user role automatically)
+  getFeeAnalytics: async (userRole?: string) => {
+    const endpoint = userRole === 'super_admin' ? '/api/super-admin/fees/analytics' : '/api/admin/fees/analytics';
+    const response = await apiRequest(endpoint);
+    return parseResponse(response);
+  },
+
+  getAllFees: async (userRole?: string) => {
+    const endpoint = userRole === 'super_admin' ? '/api/super-admin/fees' : '/api/admin/fees';
+    const response = await apiRequest(endpoint);
+    return parseResponse(response);
+  },
+
+  getOverdueFees: async (userRole?: string) => {
+    const endpoint = userRole === 'super_admin' ? '/api/super-admin/fees/overdue' : '/api/admin/fees/overdue';
+    const response = await apiRequest(endpoint);
     return parseResponse(response);
   },
   

@@ -28,30 +28,35 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { feeAPI } from "@/lib/api"
 import { useState } from "react"
 import { useToast } from "@/hooks/use-toast"
+import { useAuth } from "@/hooks/useAuth"
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8'];
 
 export default function FeeManagement() {
   const { toast } = useToast()
+  const { user } = useAuth()
   const queryClient = useQueryClient()
   const [selectedTab, setSelectedTab] = useState("overview")
   const [reminderDialog, setReminderDialog] = useState(false)
   const [selectedStudents, setSelectedStudents] = useState<number[]>([])
 
-  // Fetch fee data
+  const userRole = user?.role
+  const isSuperAdmin = userRole === 'super_admin'
+
+  // Fetch fee data based on user role
   const { data: allFees, isLoading: feesLoading } = useQuery({
-    queryKey: ['/api/admin/fees'],
-    queryFn: () => feeAPI.getAllFees()
+    queryKey: [isSuperAdmin ? '/api/super-admin/fees' : '/api/admin/fees'],
+    queryFn: () => feeAPI.getAllFees(userRole)
   })
 
   const { data: overdueFees } = useQuery({
-    queryKey: ['/api/admin/fees/overdue'],
-    queryFn: () => feeAPI.getOverdueFees()
+    queryKey: [isSuperAdmin ? '/api/super-admin/fees/overdue' : '/api/admin/fees/overdue'],
+    queryFn: () => feeAPI.getOverdueFees(userRole)
   })
 
   const { data: feeAnalytics } = useQuery({
-    queryKey: ['/api/admin/fees/analytics'],
-    queryFn: () => feeAPI.getFeeAnalytics()
+    queryKey: [isSuperAdmin ? '/api/super-admin/fees/analytics' : '/api/admin/fees/analytics'],
+    queryFn: () => feeAPI.getFeeAnalytics(userRole)
   })
 
   // Mutation for sending reminders
@@ -149,9 +154,14 @@ export default function FeeManagement() {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Fee Management</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            {isSuperAdmin ? 'Multi-Jurisdiction Fee Management' : 'School Fee Management'}
+          </h1>
           <p className="text-muted-foreground">
-            Comprehensive fee tracking and automated reminder system
+            {isSuperAdmin 
+              ? `${feeAnalytics?.jurisdiction || 'Multi-level'} fee tracking and analytics with sensitive financial data`
+              : 'School-level fee tracking and automated reminder system'
+            }
           </p>
         </div>
         <div className="flex gap-2">
@@ -170,12 +180,16 @@ export default function FeeManagement() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Collected</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Total Collected {isSuperAdmin && `(${feeAnalytics?.jurisdiction})`}
+            </CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">₹{feeAnalytics?.totalFeesCollected?.toLocaleString() || '25,00,000'}</div>
-            <p className="text-xs text-muted-foreground">+12% from last month</p>
+            <p className="text-xs text-muted-foreground">
+              {isSuperAdmin ? `Across ${feeAnalytics?.totalSchools || 1} schools` : '+12% from last month'}
+            </p>
           </CardContent>
         </Card>
         
@@ -565,10 +579,24 @@ export default function FeeManagement() {
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-4">
+          {isSuperAdmin && (
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6">
+              <h3 className="font-semibold text-red-800 dark:text-red-200 mb-2">
+                🔒 Super Admin Sensitive Data Access
+              </h3>
+              <p className="text-sm text-red-700 dark:text-red-300">
+                This dashboard contains sensitive financial data including government subsidies, tax liabilities, 
+                and multi-jurisdiction analytics. This data is not accessible to regular admins.
+              </p>
+            </div>
+          )}
+          
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <Card className="col-span-2">
               <CardHeader>
-                <CardTitle>Monthly Collection Analysis</CardTitle>
+                <CardTitle>
+                  Monthly Collection Analysis {isSuperAdmin && `(${feeAnalytics?.jurisdiction})`}
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
@@ -621,11 +649,18 @@ export default function FeeManagement() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{Math.round((feeAnalytics?.collectionRate || 0.85) * 100)}%</div>
-                <p className="text-sm text-muted-foreground">Average collection rate</p>
+                <p className="text-sm text-muted-foreground">
+                  {isSuperAdmin ? `${feeAnalytics?.jurisdiction} collection rate` : 'Average collection rate'}
+                </p>
                 <div className="mt-4">
                   <div className="text-sm">Average collection time</div>
                   <div className="text-lg font-semibold">{feeAnalytics?.averageCollectionTime || 12} days</div>
                 </div>
+                {isSuperAdmin && (
+                  <div className="mt-2 text-xs text-muted-foreground">
+                    Students: {feeAnalytics?.totalStudents?.toLocaleString()}
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -655,29 +690,57 @@ export default function FeeManagement() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Cost Analysis</CardTitle>
+                <CardTitle>
+                  {isSuperAdmin ? 'Sensitive Financial Data' : 'Cost Analysis'}
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span>WhatsApp costs</span>
-                    <span>₹450</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span>SMS costs</span>
-                    <span>₹320</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span>IVR call costs</span>
-                    <span>₹125</span>
-                  </div>
-                  <div className="border-t pt-2">
-                    <div className="flex justify-between font-medium">
-                      <span>Total monthly cost</span>
-                      <span>₹895</span>
+                {isSuperAdmin ? (
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>Government Subsidy</span>
+                      <span className="text-green-600">₹{feeAnalytics?.governmentSubsidy?.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Tax Liability</span>
+                      <span className="text-red-600">₹{feeAnalytics?.taxLiability?.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Total Schools</span>
+                      <span>{feeAnalytics?.totalSchools}</span>
+                    </div>
+                    <div className="border-t pt-2">
+                      <div className="flex justify-between font-medium">
+                        <span>Net Revenue</span>
+                        <span>₹{((feeAnalytics?.totalFeesCollected || 0) + (feeAnalytics?.governmentSubsidy || 0) - (feeAnalytics?.taxLiability || 0)).toLocaleString()}</span>
+                      </div>
+                    </div>
+                    <div className="text-xs text-red-500 mt-2">
+                      🔒 Super Admin Only - Not visible to regular admins
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>WhatsApp costs</span>
+                      <span>₹450</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>SMS costs</span>
+                      <span>₹320</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>IVR call costs</span>
+                      <span>₹125</span>
+                    </div>
+                    <div className="border-t pt-2">
+                      <div className="flex justify-between font-medium">
+                        <span>Total monthly cost</span>
+                        <span>₹895</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
