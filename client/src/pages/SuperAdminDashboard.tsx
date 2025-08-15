@@ -106,13 +106,13 @@ export default function SuperAdminDashboard() {
               <div className="flex items-center gap-2">
                 <User className="h-6 w-6 text-muted-foreground" />
                 <h1 className="text-3xl font-bold tracking-tight">
-                  Super Admin Dashboard - System Administrator
+                  Super Admin Dashboard
                 </h1>
               </div>
               <div className="flex items-center gap-2 mt-1">
                 <StatusIcon className={`h-4 w-4 ${statusColor}`} />
                 <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs">
-                  {isPresentToday ? "🟢 Super Admin Active" : "🔴 Super Admin Inactive"}
+                  {isPresentToday ? "🟢 Active" : "🔴 Inactive"}
                 </Badge>
                 <Badge variant="default" className="bg-purple-100 text-purple-800 text-xs ml-2">
                   <Shield className="h-3 w-3 mr-1" />
@@ -125,12 +125,6 @@ export default function SuperAdminDashboard() {
             </div>
           </div>
         <div className="flex items-center space-x-2">
-          <Button 
-            variant="default"
-            onClick={() => window.location.href = '/dashboards'}
-          >
-            📊 Multi-Dashboard Access
-          </Button>
           <Badge variant="default" className="bg-purple-100 text-purple-800">
             <Shield className="h-3 w-3 mr-1" />
             Super Admin

@@ -95,105 +95,122 @@ export default function MultiDashboardAccess({ userRole: propUserRole }: MultiDa
 
   return (
     <div className="space-y-6 p-6">
-      {/* Multi-Dashboard Access Header */}
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <User className="h-6 w-6 text-muted-foreground" />
-                <h1 className="text-3xl font-bold tracking-tight">
-                  Multi-Dashboard Access - {user?.firstName} {user?.lastName}
-                </h1>
-              </div>
-              <div className="flex items-center gap-2 mt-1">
-                <CheckCircle className="h-4 w-4 text-green-600" />
-                <Badge variant="default" className={currentRoleConfig.color}>
-                  {getRoleIcon(currentUserRole)}
-                  <span className="ml-1">Primary Role: {currentRoleConfig.name}</span>
-                </Badge>
-                <p className="text-muted-foreground text-sm ml-2">
-                  Access Level {currentRoleConfig.level} - Can access {accessibleRoles.length} dashboard(s) with full permissions
-                </p>
-              </div>
+      {/* Clean Header */}
+      <div className="flex justify-between items-center mb-6">
+        <div className="flex items-center gap-4">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">
+              Multi-Dashboard Access - {user?.firstName} {user?.lastName}
+            </h1>
+            <div className="flex items-center gap-2 mt-1">
+              <CheckCircle className="h-4 w-4 text-green-600" />
+              <Badge variant="default" className={currentRoleConfig.color}>
+                {getRoleIcon(currentUserRole)}
+                <span className="ml-1">Primary Role: {currentRoleConfig.name}</span>
+              </Badge>
+              <Badge variant="outline" className="text-xs ml-2">
+                Active
+              </Badge>
             </div>
-          </div>
-          <div className="flex items-center space-x-2">
-            <Button variant="outline" size="sm">
-              <Settings className="h-4 w-4 mr-2" />
-              Settings
-            </Button>
-            <Button 
-              variant="destructive" 
-              size="sm"
-              onClick={() => window.location.href = '/api/logout'}
-            >
-              <LogOut className="h-4 w-4 mr-2" />
-              Logout
-            </Button>
           </div>
         </div>
+        <div className="flex items-center space-x-2">
+          <Button variant="outline" size="sm">
+            <Settings className="h-4 w-4 mr-2" />
+            Settings
+          </Button>
+          <Button 
+            variant="destructive" 
+            size="sm"
+            onClick={() => window.location.href = '/api/logout'}
+          >
+            <LogOut className="h-4 w-4 mr-2" />
+            Logout
+          </Button>
+        </div>
+      </div>
 
-        {/* Dashboard Selection Panel */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5" />
-              Hierarchical Dashboard Access
-            </CardTitle>
-            <CardDescription>
-              Select any dashboard you have access to. You have <strong>read and edit permissions</strong> for all accessible dashboards based on your role hierarchy.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-4">
-              {accessibleRoles.map((role) => (
-                <Button
-                  key={role}
-                  variant={selectedDashboard === role ? "default" : "outline"}
-                  className="h-auto p-4 flex flex-col items-center gap-2"
-                  onClick={() => setSelectedDashboard(role)}
-                  disabled={!isActive}
-                >
-                  {getRoleIcon(role)}
-                  <div className="text-center">
-                    <div className="font-medium">{getRoleName(role)}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {role === currentUserRole ? "Primary Role" : "Accessible"}
-                    </div>
-                  </div>
-                </Button>
-              ))}
-            </div>
-            
-            {/* Access Information */}
-            <div className="mt-4 p-4 bg-muted rounded-lg">
-              <h4 className="font-medium mb-2">Your Access Permissions:</h4>
-              <div className="grid gap-1 text-sm">
+      {/* Tabbed Interface */}
+      <Tabs defaultValue="dashboards" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="dashboards">Dashboard Selection</TabsTrigger>
+          <TabsTrigger value="access-info">Access Information</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="dashboards" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Select Dashboard</CardTitle>
+              <CardDescription>
+                Choose any dashboard you have access to based on your role hierarchy.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
                 {accessibleRoles.map((role) => (
-                  <div key={role} className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      {getRoleIcon(role)}
-                      <span>{getRoleName(role)} Dashboard</span>
+                  <Button
+                    key={role}
+                    variant={selectedDashboard === role ? "default" : "outline"}
+                    className="h-auto p-4 flex flex-col items-center gap-2"
+                    onClick={() => setSelectedDashboard(role)}
+                    disabled={!isActive}
+                  >
+                    {getRoleIcon(role)}
+                    <div className="text-center">
+                      <div className="font-medium">{getRoleName(role)}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {role === currentUserRole ? "Primary Role" : "Accessible"}
+                      </div>
                     </div>
-                    <Badge variant="outline" className="text-xs">
-                      ✓ Read & Edit Access
-                    </Badge>
-                  </div>
+                  </Button>
                 ))}
               </div>
-            </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-            {!isActive && (
-              <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-                <p className="text-sm text-red-600">
-                  🚫 Dashboard access disabled - User must be active to access dashboards
-                </p>
+        <TabsContent value="access-info" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Your Access Permissions</CardTitle>
+              <CardDescription>
+                Overview of all dashboards you can access with full read and edit permissions.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 mb-4">
+                  <Badge variant="default" className={currentRoleConfig.color}>
+                    Access Level {currentRoleConfig.level}
+                  </Badge>
+                  <span className="text-sm text-muted-foreground">
+                    Can access {accessibleRoles.length} dashboard(s) with full permissions
+                  </span>
+                </div>
+                
+                <div className="grid gap-2">
+                  {accessibleRoles.map((role) => (
+                    <div key={role} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex items-center gap-3">
+                        {getRoleIcon(role)}
+                        <div>
+                          <div className="font-medium">{getRoleName(role)} Dashboard</div>
+                          <div className="text-xs text-muted-foreground">
+                            {role === currentUserRole ? "Your primary role" : "Downstream access"}
+                          </div>
+                        </div>
+                      </div>
+                      <Badge variant="outline" className="text-xs">
+                        ✓ Read & Edit Access
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {/* Selected Dashboard Content */}
       <div className="border-t pt-6">

@@ -147,7 +147,7 @@ export default function AdminDashboard() {
               <div className="flex items-center gap-2 mt-1">
                 <StatusIcon className={`h-4 w-4 ${statusColor}`} />
                 <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs">
-                  {isPresentToday ? "🟢 Admin Active" : "🔴 Admin Inactive"}
+                  {isPresentToday ? "🟢 Active" : "🔴 Inactive"}
                 </Badge>
                 <p className="text-muted-foreground text-sm ml-2">
                   {isPresentToday ? "Full administrative control active" : "Read-only mode - limited functionality"}
@@ -156,12 +156,6 @@ export default function AdminDashboard() {
             </div>
           </div>
         <div className="flex items-center space-x-2">
-          <Button 
-            variant="default"
-            onClick={() => window.location.href = '/dashboards'}
-          >
-            📊 Multi-Dashboard Access
-          </Button>
           <Badge variant={systemHealth?.status === 'healthy' ? 'default' : 'destructive'}>
             {systemHealth?.status === 'healthy' ? '🟢 System Healthy' : '🔴 System Issues'}
           </Badge>
