@@ -71,7 +71,7 @@ The system supports a 4-tier administrative hierarchy with comprehensive role-ba
 - **Student Distribution Analytics**: Detailed enrollment tracking across grade levels with 45,680+ students managed across multiple campuses and educational streams
 - **Teacher Performance Analytics**: Comprehensive teacher effectiveness measurement with impact analysis on student outcomes and curriculum effectiveness evaluation
 - **Student Dashboard Quick Actions**: Removed Quick Actions section from Student Dashboard per user request for cleaner interface
-- **Teacher Dashboard Quick Actions**: Streamlined Quick Actions with 10 essential daily teaching tools including assignment creation, attendance marking, grading, lesson planning, parent communication, class analytics, homework assignment, parent meetings, resource access, and classroom management tools. Removed redundant exam scheduling and student progress tracking as these are now comprehensively handled in the dedicated Exam Management system
+- **Teacher Dashboard Quick Actions**: Streamlined Quick Actions with 9 essential daily teaching tools including assignment creation, attendance marking, lesson planning, parent communication, class analytics, homework assignment, parent meetings, resource access, and classroom management tools. Removed redundant Grade Assignments and exam scheduling quick actions as these are now comprehensively handled in the dedicated Exam Management system and Assignments tab
 - **Scalable Dashboard Design**: Both dashboards designed to work seamlessly from small schools to large corporate-level educational institutions with full functionality and professional clean design
 
 #### Teacher Dashboard Features (Latest Updates)
