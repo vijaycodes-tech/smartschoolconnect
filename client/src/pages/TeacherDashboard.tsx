@@ -432,172 +432,126 @@ export default function TeacherDashboard() {
           <CardDescription className="text-gray-600">Essential daily teaching tools and classroom management features</CardDescription>
         </CardHeader>
         <CardContent className="p-6">
-          <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <div className="grid gap-4 md:grid-cols-4 lg:grid-cols-8">
             <Button 
+              variant={selectedTab === "teacher-profile" ? "default" : "outline"}
               className="w-full" 
-              data-testid="button-create-assignment"
-              onClick={() => showConfirmation(
-                "Create New Assignment",
-                "Create and distribute a new assignment to your students.",
-                () => {
-                  setCreateAssignmentDialog(true)
-                  toast({ title: "Assignment Creator", description: "Opening assignment creation form..." })
-                }
-              )}
+              data-testid="button-teacher-profile"
+              onClick={() => {
+                setSelectedTab("teacher-profile")
+                toast({ title: "Teacher Profile", description: "Opening teacher profile dashboard..." })
+              }}
             >
-              <Plus className="h-4 w-4 mr-2" />
-              Create Assignment
+              <User className="h-4 w-4 mr-2" />
+              Teacher Profile
             </Button>
             
             <Button 
-              variant="outline" 
+              variant={selectedTab === "classes" ? "default" : "outline"}
               className="w-full" 
-              data-testid="button-mark-attendance"
-              onClick={() => showConfirmation(
-                "Mark Attendance",
-                "Record student attendance for today's classes.",
-                () => {
-                  setMarkAttendanceDialog(true)
-                  toast({ title: "Attendance", description: "Opening attendance marking system..." })
-                }
-              )}
+              data-testid="button-my-classes"
+              onClick={() => {
+                setSelectedTab("classes")
+                toast({ title: "My Classes", description: "Opening class management..." })
+              }}
+            >
+              <Users className="h-4 w-4 mr-2" />
+              My Classes
+            </Button>
+            
+            <Button 
+              variant={selectedTab === "assignments" ? "default" : "outline"}
+              className="w-full" 
+              data-testid="button-assignments"
+              onClick={() => {
+                setSelectedTab("assignments")
+                toast({ title: "Assignments", description: "Opening assignments management..." })
+              }}
+            >
+              <ClipboardCheck className="h-4 w-4 mr-2" />
+              Assignments
+            </Button>
+            
+            <Button 
+              variant={selectedTab === "attendance" ? "default" : "outline"}
+              className="w-full" 
+              data-testid="button-attendance"
+              onClick={() => {
+                setSelectedTab("attendance")
+                toast({ title: "Attendance", description: "Opening attendance tracking..." })
+              }}
             >
               <CheckCircle className="h-4 w-4 mr-2" />
-              Mark Attendance
+              Attendance
             </Button>
             
             <Button 
-              variant="outline" 
+              variant={selectedTab === "homework" ? "default" : "outline"}
               className="w-full" 
-              data-testid="button-lesson-plan"
-              onClick={() => showConfirmation(
-                "Create Lesson Plan",
-                "Develop and organize lesson plans for your classes.",
-                () => {
-                  setSelectedTab("lesson-plans")
-                  toast({ title: "Lesson Planning", description: "Opening lesson plan creator..." })
-                }
-              )}
+              data-testid="button-homework"
+              onClick={() => {
+                setSelectedTab("homework")
+                toast({ title: "Homework", description: "Opening homework management..." })
+              }}
             >
               <BookOpen className="h-4 w-4 mr-2" />
+              Homework
+            </Button>
+            
+            <Button 
+              variant={selectedTab === "analytics" ? "default" : "outline"}
+              className="w-full" 
+              data-testid="button-analytics"
+              onClick={() => {
+                setSelectedTab("analytics")
+                toast({ title: "Analytics", description: "Opening class analytics..." })
+              }}
+            >
+              <TrendingUp className="h-4 w-4 mr-2" />
+              Analytics
+            </Button>
+            
+            <Button 
+              variant={selectedTab === "lesson-plans" ? "default" : "outline"}
+              className="w-full" 
+              data-testid="button-lesson-plans"
+              onClick={() => {
+                setSelectedTab("lesson-plans")
+                toast({ title: "Lesson Plans", description: "Opening lesson planning..." })
+              }}
+            >
+              <FileText className="h-4 w-4 mr-2" />
               Lesson Plans
             </Button>
             
             <Button 
-              variant="outline" 
+              variant={selectedTab === "parent-messages" ? "default" : "outline"}
               className="w-full" 
-              data-testid="button-parent-communication"
-              onClick={() => showConfirmation(
-                "Parent Communication",
-                "Send messages and updates to parents.",
-                () => {
-                  setSelectedTab("parent-messages")
-                  setCommunicationDialog(true)
-                  toast({ title: "Parent Communication", description: "Opening messaging system..." })
-                }
-              )}
+              data-testid="button-parent-messages"
+              onClick={() => {
+                setSelectedTab("parent-messages")
+                toast({ title: "Parent Messages", description: "Opening parent communication..." })
+              }}
             >
               <MessageSquare className="h-4 w-4 mr-2" />
               Parent Messages
             </Button>
-            
+          </div>
+          
+          {/* Dashboard Access Button */}
+          <div className="mt-4 border-t pt-4">
             <Button 
-              variant="outline" 
+              variant="secondary"
               className="w-full" 
-              data-testid="button-class-analytics"
-              onClick={() => showConfirmation(
-                "Class Analytics",
-                "View detailed performance analytics for your classes.",
-                () => {
-                  setSelectedTab("analytics")
-                  toast({ title: "Analytics", description: "Loading class performance data..." })
-                }
-              )}
+              data-testid="button-dashboard-access"
+              onClick={() => {
+                setSelectedTab("dashboard")
+                toast({ title: "Dashboard Access", description: "Returning to main dashboard view..." })
+              }}
             >
-              <TrendingUp className="h-4 w-4 mr-2" />
-              Class Analytics
+              <Settings className="h-4 w-4 mr-2" />
+              Dashboard Access
             </Button>
-            
-            <Button 
-              variant="outline" 
-              className="w-full" 
-              data-testid="button-homework-assign"
-              onClick={() => showConfirmation(
-                "Assign Homework",
-                "Create and assign homework tasks to students.",
-                () => {
-                  setSelectedTab("homework")
-                  toast({ title: "Homework", description: "Opening homework assignment system..." })
-                }
-              )}
-            >
-              <BookOpen className="h-4 w-4 mr-2" />
-              Assign Homework
-            </Button>
-            
-            <Button 
-              variant="outline" 
-              className="w-full" 
-              data-testid="button-parent-meetings"
-              onClick={() => showConfirmation(
-                "Schedule Parent Meetings",
-                "Organize parent-teacher conference meetings.",
-                () => {
-                  setSelectedTab("parent-messages")
-                  setParentMeetingDialog(true)
-                  toast({ title: "Parent Meetings", description: "Opening meeting scheduler..." })
-                }
-              )}
-            >
-              <Users className="h-4 w-4 mr-2" />
-              Parent Meetings
-            </Button>
-            
-            <Button 
-              variant="outline" 
-              className="w-full" 
-              data-testid="button-resource-library"
-              onClick={() => showConfirmation(
-                "Teaching Resources",
-                "Access teaching materials and resource library.",
-                () => {
-                  setSelectedTab("lesson-plans")
-                  setResourceLibraryDialog(true)
-                  toast({ title: "Resource Library", description: "Opening teaching resources..." })
-                  showUndoToast({ message: "Resource access", onUndo: () => toast({ title: "Undone", description: "Resource access was closed." }) })
-                }
-              )}
-            >
-              <Upload className="h-4 w-4 mr-2" />
-              Resources
-            </Button>
-            
-            <Button 
-              variant="outline" 
-              className="w-full" 
-              data-testid="button-classroom-management"
-              onClick={() => showConfirmation(
-                "Classroom Management",
-                "Access classroom management tools and seating arrangements.",
-                () => {
-                  toast({ title: "Classroom Management", description: "Loading classroom tools..." })
-                  showUndoToast({ message: "Classroom management access", onUndo: () => toast({ title: "Undone", description: "Classroom tools were closed." }) })
-                }
-              )}
-            >
-              <ShieldCheck className="h-4 w-4 mr-2" />
-              Classroom Tools
-            </Button>
-            
-            <Link href="/exam-management">
-              <Button 
-                className="w-full bg-purple-600 hover:bg-purple-700 text-white" 
-                data-testid="button-exam-management"
-              >
-                <FileText className="h-4 w-4 mr-2" />
-                Exam Management
-              </Button>
-            </Link>
           </div>
         </CardContent>
       </Card>
@@ -912,6 +866,75 @@ export default function TeacherDashboard() {
               </Card>
             )}
           </div>
+        </TabsContent>
+
+        {/* My Classes Tab */}
+        <TabsContent value="classes" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <GraduationCap className="h-5 w-5" />
+                My Classes Overview
+              </CardTitle>
+              <CardDescription>Manage your assigned classes and students</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4">
+                {classesLoading ? (
+                  <Card>
+                    <CardContent className="flex items-center justify-center p-6">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+                    </CardContent>
+                  </Card>
+                ) : teacherClasses && teacherClasses.length > 0 ? (
+                  teacherClasses.map((classItem: any) => (
+                    <Card key={classItem.id}>
+                      <CardHeader>
+                        <div className="flex justify-between items-center">
+                          <div>
+                            <CardTitle>{classItem.name}</CardTitle>
+                            <CardDescription>
+                              {classItem.subject} • {classItem.studentsCount} students
+                            </CardDescription>
+                          </div>
+                          <Badge variant="outline">
+                            {classItem.schedule}
+                          </Badge>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex space-x-4">
+                          <div className="text-center">
+                            <p className="text-2xl font-bold text-green-600">{classItem.attendanceRate}%</p>
+                            <p className="text-xs text-muted-foreground">Attendance</p>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-2xl font-bold text-blue-600">{classItem.averageGrade || 'B+'}</p>
+                            <p className="text-xs text-muted-foreground">Avg Grade</p>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-2xl font-bold text-purple-600">{classItem.assignments || 5}</p>
+                            <p className="text-xs text-muted-foreground">Assignments</p>
+                          </div>
+                        </div>
+                        <div className="flex space-x-2 mt-4">
+                          <Button size="sm">View Details</Button>
+                          <Button size="sm" variant="outline">Take Attendance</Button>
+                          <Button size="sm" variant="outline">Grade Book</Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
+                ) : (
+                  <Card>
+                    <CardContent className="text-center p-6">
+                      <p className="text-muted-foreground">No classes assigned</p>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Assignments Tab */}
