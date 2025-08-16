@@ -176,7 +176,7 @@ export default function ParentPortal() {
   }
 
   const getGradeBadge = (grade: string) => {
-    const gradeColors = {
+    const gradeColors: Record<string, string> = {
       'A+': 'bg-green-100 text-green-800',
       'A': 'bg-green-100 text-green-800',
       'B+': 'bg-blue-100 text-blue-800',
