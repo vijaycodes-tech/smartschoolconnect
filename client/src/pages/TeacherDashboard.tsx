@@ -42,7 +42,7 @@ export default function TeacherDashboard() {
   const { toast } = useToast()
   const { showUndoToast } = useUndoToast()
   const queryClient = useQueryClient()
-  const [selectedTab, setSelectedTab] = useState("classes")
+  const [selectedTab, setSelectedTab] = useState("teacher-profile")
   const [searchQuery, setSearchQuery] = useState("")
   const [location, setLocation] = useLocation()
   const [searchResults, setSearchResults] = useState(null)
@@ -607,6 +607,13 @@ export default function TeacherDashboard() {
         <div className="bg-white rounded-xl border shadow-sm p-2">
           <TabsList className="grid w-full grid-cols-8 bg-gray-50 rounded-lg p-1">
             <TabsTrigger 
+              value="teacher-profile"
+              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
+            >
+              <User className="h-4 w-4 mr-1" />
+              Teacher Profile
+            </TabsTrigger>
+            <TabsTrigger 
               value="classes"
               className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
             >
@@ -665,8 +672,8 @@ export default function TeacherDashboard() {
           </TabsList>
         </div>
 
-        {/* Classes Tab */}
-        <TabsContent value="classes" className="space-y-4">
+        {/* Teacher Profile Tab - Consolidated Personal Data */}
+        <TabsContent value="teacher-profile" className="space-y-4">
           {/* Professional Development & Goals */}
           <div className="grid gap-4 md:grid-cols-3">
             <Card>
@@ -751,7 +758,7 @@ export default function TeacherDashboard() {
             </Card>
           </div>
 
-          {/* Teacher Profile & Recognition Section */}
+          {/* Teacher Recognition & Feedback Section */}
           <div className="grid gap-4 md:grid-cols-2">
             {/* Teacher R&R Badges */}
             <Card>
@@ -766,75 +773,76 @@ export default function TeacherDashboard() {
                 <div className="grid gap-2">
                   <div className="flex items-center justify-between p-2 bg-yellow-50 rounded-lg border border-yellow-200">
                     <div className="flex items-center gap-2">
-                      <span className="text-lg">⭐</span>
-                      <span className="font-medium text-yellow-800">Star Teacher</span>
+                      <Star className="h-4 w-4 text-yellow-600" />
+                      <span className="text-sm font-medium">Star Teacher</span>
                     </div>
                     <Badge className="bg-yellow-100 text-yellow-800">Earned</Badge>
                   </div>
                   <div className="flex items-center justify-between p-2 bg-blue-50 rounded-lg border border-blue-200">
                     <div className="flex items-center gap-2">
-                      <span className="text-lg">📚</span>
-                      <span className="font-medium text-blue-800">Excellence in Teaching</span>
+                      <Award className="h-4 w-4 text-blue-600" />
+                      <span className="text-sm font-medium">Excellence in Teaching</span>
                     </div>
                     <Badge className="bg-blue-100 text-blue-800">Earned</Badge>
                   </div>
                   <div className="flex items-center justify-between p-2 bg-green-50 rounded-lg border border-green-200">
                     <div className="flex items-center gap-2">
-                      <span className="text-lg">🎯</span>
-                      <span className="font-medium text-green-800">100% Attendance Week</span>
+                      <CheckCircle className="h-4 w-4 text-green-600" />
+                      <span className="text-sm font-medium">100% Attendance Week</span>
                     </div>
                     <Badge className="bg-green-100 text-green-800">Earned</Badge>
                   </div>
                   <div className="flex items-center justify-between p-2 bg-purple-50 rounded-lg border border-purple-200">
                     <div className="flex items-center gap-2">
-                      <span className="text-lg">💡</span>
-                      <span className="font-medium text-purple-800">Innovation Leader</span>
+                      <Zap className="h-4 w-4 text-purple-600" />
+                      <span className="text-sm font-medium">Innovation Leader</span>
                     </div>
-                    <Badge variant="outline" className="text-purple-600">In Progress</Badge>
+                    <Badge className="bg-purple-100 text-purple-800">In Progress</Badge>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Teacher Feedback Ratings */}
+            {/* Feedback & Ratings */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <ThumbsUp className="h-5 w-5 text-green-500" />
+                  <ThumbsUp className="h-5 w-5 text-blue-500" />
                   Feedback & Ratings
                 </CardTitle>
                 <CardDescription>Parent and student feedback on your teaching</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="text-center mb-4">
-                  <div className="text-3xl font-bold text-green-600 mb-2">4.8/5.0</div>
-                  <div className="flex justify-center gap-1 mb-2">
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1 mb-2">
                     {[1, 2, 3, 4, 5].map((star) => (
-                      <Star key={star} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                      <Star 
+                        key={star} 
+                        className="h-5 w-5 fill-yellow-400 text-yellow-400" 
+                      />
                     ))}
                   </div>
+                  <div className="text-2xl font-bold text-blue-600">4.8/5.0</div>
                   <p className="text-sm text-muted-foreground">Based on 24 reviews this month</p>
                 </div>
-
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-sm">Teaching Quality</span>
-                    <span className="text-sm font-medium">4.9/5</span>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span>Teaching Quality</span>
+                    <span className="font-medium">4.9/5</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm">Communication</span>
-                    <span className="text-sm font-medium">4.8/5</span>
+                  <div className="flex justify-between text-sm">
+                    <span>Communication</span>
+                    <span className="font-medium">4.8/5</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm">Helpfulness</span>
-                    <span className="text-sm font-medium">4.7/5</span>
+                  <div className="flex justify-between text-sm">
+                    <span>Helpfulness</span>
+                    <span className="font-medium">4.7/5</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm">Class Management</span>
-                    <span className="text-sm font-medium">4.9/5</span>
+                  <div className="flex justify-between text-sm">
+                    <span>Class Management</span>
+                    <span className="font-medium">4.9/5</span>
                   </div>
                 </div>
-
                 <div className="mt-4 p-3 bg-green-50 rounded-lg">
                   <p className="text-sm text-green-700">
                     <strong>Recent Feedback:</strong> "Excellent teacher! My child loves mathematics now." - Parent
@@ -843,73 +851,14 @@ export default function TeacherDashboard() {
               </CardContent>
             </Card>
           </div>
-
-          {/* Grade Distribution Chart */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Grade Distribution</CardTitle>
-                <CardDescription>Current grade distribution across all classes</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={gradeDistribution}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="grade" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="count" fill="#82ca9d" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Upcoming Assignments</CardTitle>
-                <CardDescription>Assignments due soon across all classes</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-8">
-                  {assignmentsLoading ? (
-                    <div className="text-center text-sm text-muted-foreground">
-                      Loading assignments...
-                    </div>
-                  ) : upcomingAssignments && upcomingAssignments.length > 0 ? (
-                    upcomingAssignments.slice(0, 5).map((assignment: Assignment) => (
-                      <div key={assignment.id} className="flex items-center">
-                        <div className="space-y-1">
-                          <p className="text-sm font-medium leading-none">
-                            {assignment.title}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            Due: {format(new Date(assignment.dueDate), 'MMM dd, yyyy')}
-                          </p>
-                        </div>
-                        <div className="ml-auto">
-                          <Badge 
-                            variant={assignment.status === 'pending' ? 'secondary' : 
-                                   assignment.status === 'overdue' ? 'destructive' : 'default'}
-                          >
-                            {assignment.status}
-                          </Badge>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-center text-sm text-muted-foreground">
-                      No upcoming assignments
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
         </TabsContent>
 
         {/* Classes Tab */}
         <TabsContent value="classes" className="space-y-4">
+
+          {/* My Classes Overview */}
           <div className="grid gap-4">
+            <h2 className="text-2xl font-bold">My Classes</h2>
             {classesLoading ? (
               <Card>
                 <CardContent className="flex items-center justify-center p-6">
@@ -917,25 +866,25 @@ export default function TeacherDashboard() {
                 </CardContent>
               </Card>
             ) : teacherClasses && teacherClasses.length > 0 ? (
-              teacherClasses.map((classItem: any) => (
+              teacherClasses.map((classItem: ClassData) => (
                 <Card key={classItem.id}>
                   <CardHeader>
                     <div className="flex justify-between items-center">
                       <div>
                         <CardTitle>{classItem.name}</CardTitle>
                         <CardDescription>
-                          {classItem.subject} • {classItem.studentsCount} students
+                          {classItem.students} students enrolled
                         </CardDescription>
                       </div>
                       <Badge variant="outline">
-                        {classItem.schedule}
+                        General
                       </Badge>
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="flex space-x-4">
+                    <div className="grid grid-cols-3 gap-4">
                       <div className="text-center">
-                        <p className="text-2xl font-bold text-green-600">{classItem.attendanceRate}%</p>
+                        <p className="text-2xl font-bold text-green-600">{classItem.attendance || 85}%</p>
                         <p className="text-xs text-muted-foreground">Attendance</p>
                       </div>
                       <div className="text-center">
@@ -943,7 +892,7 @@ export default function TeacherDashboard() {
                         <p className="text-xs text-muted-foreground">Avg Grade</p>
                       </div>
                       <div className="text-center">
-                        <p className="text-2xl font-bold text-purple-600">{classItem.assignments || 5}</p>
+                        <p className="text-2xl font-bold text-purple-600">5</p>
                         <p className="text-xs text-muted-foreground">Assignments</p>
                       </div>
                     </div>
