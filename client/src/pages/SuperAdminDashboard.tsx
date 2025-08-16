@@ -189,12 +189,7 @@ export default function SuperAdminDashboard() {
           <Button 
             variant="outline" 
             size="sm"
-            onClick={() => {
-              toast({
-                title: "Accounts Team Dashboard",
-                description: "Opening financial management system..."
-              })
-            }}
+            onClick={() => setLocation("/accounts-dashboard")}
             data-testid="accounts-dashboard-button"
           >
             <Calculator className="h-4 w-4 mr-2" />
