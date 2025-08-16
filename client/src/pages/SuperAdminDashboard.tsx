@@ -188,15 +188,6 @@ export default function SuperAdminDashboard() {
         <div className="flex items-center space-x-2">
           <Button 
             variant="outline" 
-            size="sm"
-            onClick={() => setLocation("/accounts-dashboard")}
-            data-testid="accounts-dashboard-button"
-          >
-            <Calculator className="h-4 w-4 mr-2" />
-            Accounts Team
-          </Button>
-          <Button 
-            variant="outline" 
             className="shadow-sm"
             onClick={() => setSystemAccessPopup(!systemAccessPopup)}
           >
