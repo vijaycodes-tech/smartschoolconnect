@@ -87,13 +87,13 @@ export default function FeeManagementDashboard() {
   });
 
   // Fetch teacher fees
-  const { data: teacherFees } = useQuery({
+  const { data: teacherFeesResponse } = useQuery({
     queryKey: ['/api/teacher-fees'],
     queryFn: () => apiRequest('/api/teacher-fees'),
   });
 
   // Fetch expense data
-  const { data: expenses } = useQuery({
+  const { data: expensesResponse } = useQuery({
     queryKey: ['/api/expenses'],
     queryFn: () => apiRequest('/api/expenses'),
   });
@@ -546,7 +546,7 @@ export default function FeeManagementDashboard() {
           </div>
 
           <div className="grid gap-4">
-            {(teacherFees as any)?.map((teacher: any) => (
+            {Array.isArray(teacherFeesResponse) ? teacherFeesResponse.map((teacher: any) => (
               <Card key={teacher.id}>
                 <CardContent className="p-4">
                   <div className="flex justify-between items-start">
@@ -610,7 +610,9 @@ export default function FeeManagementDashboard() {
                   </div>
                 </CardContent>
               </Card>
-            ))}
+            )) : (
+              <div className="text-center text-muted-foreground">No teacher fees data available</div>
+            )}
           </div>
         </TabsContent>
 
@@ -662,7 +664,7 @@ export default function FeeManagementDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {(expenses as any)?.map((expense: any, index: number) => (
+                  {Array.isArray(expensesResponse) ? expensesResponse.map((expense: any, index: number) => (
                     <div key={expense.id} className="flex justify-between items-center p-3 border rounded-lg">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
@@ -679,7 +681,9 @@ export default function FeeManagementDashboard() {
                         <p className="text-sm text-muted-foreground">{expense.expenseDate}</p>
                       </div>
                     </div>
-                  ))}
+                  )) : (
+                    <div className="text-center text-muted-foreground">No expenses found</div>
+                  )}
                 </div>
               </CardContent>
             </Card>
