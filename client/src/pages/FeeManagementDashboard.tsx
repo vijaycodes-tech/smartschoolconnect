@@ -69,7 +69,7 @@ export default function FeeManagementDashboard() {
   });
 
   // Fetch students with fee dues
-  const { data: studentFeeDues, isLoading: studentsLoading } = useQuery({
+  const { data: studentFeeDuesResponse, isLoading: studentsLoading } = useQuery({
     queryKey: ['/api/students/fee-dues'],
     queryFn: () => apiRequest('/api/students/fee-dues'),
   });
@@ -469,7 +469,7 @@ export default function FeeManagementDashboard() {
           </div>
 
           <div className="grid gap-4">
-            {(studentFeeDues as any)?.map((student: any) => (
+            {Array.isArray(studentFeeDuesResponse) ? studentFeeDuesResponse.map((student: any) => (
               <Card key={student.id} className="cursor-pointer hover:shadow-md transition-shadow">
                 <CardContent className="p-4">
                   <div className="flex justify-between items-start">
@@ -535,7 +535,9 @@ export default function FeeManagementDashboard() {
                   </div>
                 </CardContent>
               </Card>
-            ))}
+            )) : (
+              <div className="text-center text-muted-foreground">No student fee data available</div>
+            )}
           </div>
         </TabsContent>
 
