@@ -10,6 +10,7 @@ import {
   boolean,
   decimal,
   date,
+  serial,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
@@ -331,6 +332,144 @@ export const assignmentsRelations = relations(assignments, ({ one, many }) => ({
   submissions: many(assignmentSubmissions),
 }));
 
+// Exam Management Tables
+export const examTypes = pgTable("exam_types", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 50 }).notNull(), // "Unit Test 1", "Quarterly", "Half-yearly"
+  code: varchar("code", { length: 20 }).notNull().unique(),
+  weightage: integer("weightage").notNull().default(100), // percentage weightage
+  academicYear: varchar("academic_year", { length: 10 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const exams = pgTable("exams", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  examTypeId: varchar("exam_type_id").references(() => examTypes.id).notNull(),
+  subjectId: varchar("subject_id").references(() => subjects.id).notNull(),
+  classId: varchar("class_id").references(() => classes.id).notNull(),
+  teacherId: varchar("teacher_id").references(() => teachers.id).notNull(),
+  examDate: timestamp("exam_date").notNull(),
+  maxMarks: integer("max_marks").notNull(),
+  duration: integer("duration"), // in minutes
+  instructions: text("instructions"),
+  status: varchar("status", { length: 20 }).notNull().default("scheduled"), // scheduled, conducted, marks_entered
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const studentMarks = pgTable("student_marks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  examId: varchar("exam_id").references(() => exams.id).notNull(),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  marksObtained: integer("marks_obtained").notNull(),
+  grade: varchar("grade", { length: 5 }), // A+, A, B+, etc.
+  remarks: text("remarks"),
+  enteredBy: varchar("entered_by").references(() => teachers.id).notNull(),
+  enteredAt: timestamp("entered_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const progressReports = pgTable("progress_reports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  examTypeId: varchar("exam_type_id").references(() => examTypes.id).notNull(),
+  classId: varchar("class_id").references(() => classes.id).notNull(),
+  academicYear: varchar("academic_year", { length: 10 }).notNull(),
+  totalMarks: integer("total_marks").notNull(),
+  obtainedMarks: integer("obtained_marks").notNull(),
+  percentage: decimal("percentage", { precision: 5, scale: 2 }).notNull(),
+  overallGrade: varchar("overall_grade", { length: 5 }).notNull(),
+  classTeacherId: varchar("class_teacher_id").references(() => teachers.id).notNull(),
+  principalId: varchar("principal_id").references(() => teachers.id),
+  status: varchar("status", { length: 20 }).notNull().default("draft"), // draft, finalized, sent_to_parent, acknowledged
+  generatedAt: timestamp("generated_at").defaultNow(),
+  pdfPath: varchar("pdf_path", { length: 255 }),
+  classTeacherSignature: text("class_teacher_signature"), // digital signature
+  principalSignature: text("principal_signature"), // digital signature
+});
+
+export const parentAcknowledgments = pgTable("parent_acknowledgments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  progressReportId: varchar("progress_report_id").references(() => progressReports.id).notNull(),
+  parentName: varchar("parent_name", { length: 100 }).notNull(),
+  parentSignature: text("parent_signature"), // base64 encoded signature
+  acknowledgedAt: timestamp("acknowledged_at").notNull(),
+  comments: text("comments"),
+  deviceInfo: varchar("device_info", { length: 255 }),
+  ipAddress: varchar("ip_address", { length: 45 }),
+});
+
+// Exam Management Relations
+export const examTypesRelations = relations(examTypes, ({ many }) => ({
+  exams: many(exams),
+  progressReports: many(progressReports),
+}));
+
+export const examsRelations = relations(exams, ({ one, many }) => ({
+  examType: one(examTypes, {
+    fields: [exams.examTypeId],
+    references: [examTypes.id],
+  }),
+  subject: one(subjects, {
+    fields: [exams.subjectId],
+    references: [subjects.id],
+  }),
+  class: one(classes, {
+    fields: [exams.classId],
+    references: [classes.id],
+  }),
+  teacher: one(teachers, {
+    fields: [exams.teacherId],
+    references: [teachers.id],
+  }),
+  studentMarks: many(studentMarks),
+}));
+
+export const studentMarksRelations = relations(studentMarks, ({ one }) => ({
+  exam: one(exams, {
+    fields: [studentMarks.examId],
+    references: [exams.id],
+  }),
+  student: one(students, {
+    fields: [studentMarks.studentId],
+    references: [students.id],
+  }),
+  enteredByTeacher: one(teachers, {
+    fields: [studentMarks.enteredBy],
+    references: [teachers.id],
+  }),
+}));
+
+export const progressReportsRelations = relations(progressReports, ({ one, many }) => ({
+  student: one(students, {
+    fields: [progressReports.studentId],
+    references: [students.id],
+  }),
+  examType: one(examTypes, {
+    fields: [progressReports.examTypeId],
+    references: [examTypes.id],
+  }),
+  class: one(classes, {
+    fields: [progressReports.classId],
+    references: [classes.id],
+  }),
+  classTeacher: one(teachers, {
+    fields: [progressReports.classTeacherId],
+    references: [teachers.id],
+  }),
+  principal: one(teachers, {
+    fields: [progressReports.principalId],
+    references: [teachers.id],
+  }),
+  acknowledgments: many(parentAcknowledgments),
+}));
+
+export const parentAcknowledgmentsRelations = relations(parentAcknowledgments, ({ one }) => ({
+  progressReport: one(progressReports, {
+    fields: [parentAcknowledgments.progressReportId],
+    references: [progressReports.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -373,6 +512,31 @@ export const insertMessageSchema = createInsertSchema(messages).omit({
   createdAt: true,
 });
 
+export const insertExamTypeSchema = createInsertSchema(examTypes).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertExamSchema = createInsertSchema(exams).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertStudentMarkSchema = createInsertSchema(studentMarks).omit({
+  id: true,
+  enteredAt: true,
+  updatedAt: true,
+});
+
+export const insertProgressReportSchema = createInsertSchema(progressReports).omit({
+  id: true,
+  generatedAt: true,
+});
+
+export const insertParentAcknowledgmentSchema = createInsertSchema(parentAcknowledgments).omit({
+  id: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect & {
@@ -392,6 +556,11 @@ export type FeePayment = typeof feePayments.$inferSelect;
 export type PaymentTransaction = typeof paymentTransactions.$inferSelect;
 export type FeeReminder = typeof feeReminders.$inferSelect;
 export type IvrCallLog = typeof ivrCallLogs.$inferSelect;
+export type ExamType = typeof examTypes.$inferSelect;
+export type Exam = typeof exams.$inferSelect;
+export type StudentMark = typeof studentMarks.$inferSelect;
+export type ProgressReport = typeof progressReports.$inferSelect;
+export type ParentAcknowledgment = typeof parentAcknowledgments.$inferSelect;
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertStudent = z.infer<typeof insertStudentSchema>;
@@ -403,6 +572,11 @@ export type InsertAnnouncement = z.infer<typeof insertAnnouncementSchema>;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type InsertFeeStructure = z.infer<typeof insertFeeStructureSchema>;
 export type InsertFeePayment = z.infer<typeof insertFeePaymentSchema>;
+export type InsertExamType = z.infer<typeof insertExamTypeSchema>;
+export type InsertExam = z.infer<typeof insertExamSchema>;
+export type InsertStudentMark = z.infer<typeof insertStudentMarkSchema>;
+export type InsertProgressReport = z.infer<typeof insertProgressReportSchema>;
+export type InsertParentAcknowledgment = z.infer<typeof insertParentAcknowledgmentSchema>;
 export type InsertPaymentTransaction = z.infer<typeof insertPaymentTransactionSchema>;
 export type InsertFeeReminder = z.infer<typeof insertFeeReminderSchema>;
 export type InsertIvrCallLog = z.infer<typeof insertIvrCallLogSchema>;

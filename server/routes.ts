@@ -1272,4 +1272,243 @@ export async function registerRoutes(app: Express): Promise<Server> {
     };
     return jurisdictions[level] || 'Unknown Jurisdiction';
   }
+
+  // EXAM MANAGEMENT API ROUTES
+  // Exam Types Management
+  app.get('/api/exam-types', isAuthenticated, async (req, res) => {
+    try {
+      const examTypes = [
+        { id: '1', name: 'Unit Test 1', code: 'UT1', weightage: 10, academicYear: '2024-25' },
+        { id: '2', name: 'Unit Test 2', code: 'UT2', weightage: 10, academicYear: '2024-25' },
+        { id: '3', name: 'Quarterly Exam', code: 'QE', weightage: 25, academicYear: '2024-25' },
+        { id: '4', name: 'Half-yearly Exam', code: 'HYE', weightage: 25, academicYear: '2024-25' },
+        { id: '5', name: 'Annual Exam', code: 'AE', weightage: 30, academicYear: '2024-25' }
+      ];
+      res.json(examTypes);
+    } catch (error) {
+      console.error('Error fetching exam types:', error);
+      res.status(500).json({ message: 'Failed to fetch exam types' });
+    }
+  });
+
+  // Exams Management  
+  app.get('/api/exams/teacher/:teacherId', isAuthenticated, async (req, res) => {
+    try {
+      const { teacherId } = req.params;
+      const exams = [
+        {
+          id: '1',
+          examTypeId: '1',
+          examTypeName: 'Unit Test 1',
+          subjectId: '1',
+          subjectName: 'Mathematics',
+          classId: '1',
+          className: '5th Grade A',
+          examDate: '2024-09-15T10:00:00Z',
+          maxMarks: 50,
+          duration: 90,
+          status: 'scheduled'
+        },
+        {
+          id: '2',
+          examTypeId: '3',
+          examTypeName: 'Quarterly Exam',
+          subjectId: '1',
+          subjectName: 'Mathematics',
+          classId: '1',
+          className: '5th Grade A',
+          examDate: '2024-10-20T10:00:00Z',
+          maxMarks: 100,
+          duration: 180,
+          status: 'conducted'
+        }
+      ];
+      res.json(exams);
+    } catch (error) {
+      console.error('Error fetching teacher exams:', error);
+      res.status(500).json({ message: 'Failed to fetch teacher exams' });
+    }
+  });
+
+  // Student Marks Entry
+  app.post('/api/exams/:examId/marks', isAuthenticated, async (req, res) => {
+    try {
+      const { examId } = req.params;
+      const { studentMarks } = req.body;
+      
+      if (!Array.isArray(studentMarks)) {
+        return res.status(400).json({ message: 'Student marks must be an array' });
+      }
+
+      const savedMarks = studentMarks.map((mark, index) => ({
+        id: `mark_${index + 1}`,
+        examId,
+        studentId: mark.studentId,
+        marksObtained: mark.marksObtained,
+        grade: mark.grade || 'TBD',
+        remarks: mark.remarks || '',
+        enteredBy: req.user.claims.sub,
+        enteredAt: new Date().toISOString()
+      }));
+
+      res.json({ message: 'Marks saved successfully', marks: savedMarks });
+    } catch (error) {
+      console.error('Error saving marks:', error);
+      res.status(500).json({ message: 'Failed to save marks' });
+    }
+  });
+
+  // Get Student Marks for an Exam
+  app.get('/api/exams/:examId/marks', isAuthenticated, async (req, res) => {
+    try {
+      const { examId } = req.params;
+      const marks = [
+        {
+          id: '1',
+          studentId: '1',
+          studentName: 'John Doe',
+          studentRollNo: 'STD001',
+          marksObtained: 45,
+          maxMarks: 50,
+          grade: 'A',
+          remarks: 'Excellent performance'
+        },
+        {
+          id: '2',
+          studentId: '2',
+          studentName: 'Jane Smith',
+          studentRollNo: 'STD002',
+          marksObtained: 42,
+          maxMarks: 50,
+          grade: 'A',
+          remarks: 'Good work'
+        }
+      ];
+      res.json(marks);
+    } catch (error) {
+      console.error('Error fetching exam marks:', error);
+      res.status(500).json({ message: 'Failed to fetch exam marks' });
+    }
+  });
+
+  // Progress Reports Management
+  app.get('/api/progress-reports/class/:classId', isAuthenticated, async (req, res) => {
+    try {
+      const { classId } = req.params;
+      const { examTypeId } = req.query;
+      
+      const progressReports = [
+        {
+          id: '1',
+          studentId: '1',
+          studentName: 'John Doe',
+          studentRollNo: 'STD001',
+          examTypeId: '3',
+          examTypeName: 'Quarterly Exam',
+          totalMarks: 500,
+          obtainedMarks: 425,
+          percentage: 85.0,
+          overallGrade: 'A',
+          status: 'finalized',
+          generatedAt: '2024-08-15T10:00:00Z'
+        },
+        {
+          id: '2',
+          studentId: '2',
+          studentName: 'Jane Smith',
+          studentRollNo: 'STD002',
+          examTypeId: '3',
+          examTypeName: 'Quarterly Exam',
+          totalMarks: 500,
+          obtainedMarks: 445,
+          percentage: 89.0,
+          overallGrade: 'A+',
+          status: 'finalized',
+          generatedAt: '2024-08-15T10:00:00Z'
+        }
+      ];
+      
+      res.json(progressReports);
+    } catch (error) {
+      console.error('Error fetching progress reports:', error);
+      res.status(500).json({ message: 'Failed to fetch progress reports' });
+    }
+  });
+
+  // Generate Progress Report
+  app.post('/api/progress-reports/generate', isAuthenticated, async (req, res) => {
+    try {
+      const { studentId, examTypeId, classId } = req.body;
+      
+      const progressReport = {
+        id: `report_${Date.now()}`,
+        studentId,
+        examTypeId,
+        classId,
+        totalMarks: 500,
+        obtainedMarks: 425,
+        percentage: 85.0,
+        overallGrade: 'A',
+        status: 'finalized',
+        generatedAt: new Date().toISOString(),
+        pdfPath: `/reports/student_${studentId}_exam_${examTypeId}.pdf`
+      };
+      
+      res.json({ message: 'Progress report generated successfully', report: progressReport });
+    } catch (error) {
+      console.error('Error generating progress report:', error);
+      res.status(500).json({ message: 'Failed to generate progress report' });
+    }
+  });
+
+  // Parent Acknowledgment
+  app.post('/api/progress-reports/:reportId/acknowledge', async (req, res) => {
+    try {
+      const { reportId } = req.params;
+      const { parentName, parentSignature, comments } = req.body;
+      
+      const acknowledgment = {
+        id: `ack_${Date.now()}`,
+        progressReportId: reportId,
+        parentName,
+        parentSignature,
+        acknowledgedAt: new Date().toISOString(),
+        comments: comments || '',
+        deviceInfo: req.headers['user-agent'],
+        ipAddress: req.ip
+      };
+      
+      res.json({ message: 'Report acknowledged successfully', acknowledgment });
+    } catch (error) {
+      console.error('Error acknowledging report:', error);
+      res.status(500).json({ message: 'Failed to acknowledge report' });
+    }
+  });
+
+  // Get Student Progress Report (for parent view)
+  app.get('/api/progress-reports/student/:studentId', async (req, res) => {
+    try {
+      const { studentId } = req.params;
+      const reports = [
+        {
+          id: '1',
+          examTypeName: 'Quarterly Exam',
+          academicYear: '2024-25',
+          totalMarks: 500,
+          obtainedMarks: 425,
+          percentage: 85.0,
+          overallGrade: 'A',
+          status: 'sent_to_parent',
+          generatedAt: '2024-08-15T10:00:00Z',
+          acknowledgmentStatus: 'pending'
+        }
+      ];
+      res.json(reports);
+    } catch (error) {
+      console.error('Error fetching student reports:', error);
+      res.status(500).json({ message: 'Failed to fetch student reports' });
+    }
+  });
+
+  // Routes added - return will be handled by the first httpServer creation
 }

@@ -14,6 +14,8 @@ import SuperAdminDashboard from "@/pages/SuperAdminDashboard";
 import AccountsDashboard from "@/pages/AccountsDashboard";
 import FeeManagement from "@/pages/FeeManagement";
 import ParentFeeView from "@/pages/ParentFeeView";
+import ExamManagement from "@/pages/ExamManagement";
+import ParentPortal from "@/pages/ParentPortal";
 import RoleDemo from "@/pages/RoleDemo";
 import RoleSelector from "@/pages/RoleSelector";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -84,6 +86,14 @@ function Router() {
             <ProtectedRoute allowedRoles={["super_admin"]}>
               <RoleSelector />
             </ProtectedRoute>
+          </Route>
+          <Route path="/exam-management">
+            <ProtectedRoute allowedRoles={["teacher", "admin", "super_admin"]}>
+              <ExamManagement />
+            </ProtectedRoute>
+          </Route>
+          <Route path="/parent-portal">
+            <ParentPortal />
           </Route>
         </>
       )}

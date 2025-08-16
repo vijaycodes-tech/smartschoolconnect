@@ -16,7 +16,7 @@ import { useState } from "react"
 import { useAuth } from "@/hooks/useAuth"
 import { useToast } from "@/hooks/use-toast"
 import { format } from "date-fns"
-import { useLocation } from "wouter"
+import { useLocation, Link } from "wouter"
 import { ConfirmationDialog } from "@/components/ConfirmationDialog"
 import { useUndoToast } from "@/components/UndoToast"
 
@@ -643,6 +643,16 @@ export default function TeacherDashboard() {
               <ShieldCheck className="h-4 w-4 mr-2" />
               Classroom Tools
             </Button>
+            
+            <Link href="/exam-management">
+              <Button 
+                className="w-full bg-purple-600 hover:bg-purple-700 text-white" 
+                data-testid="button-exam-management"
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                Exam Management
+              </Button>
+            </Link>
           </div>
         </CardContent>
       </Card>
