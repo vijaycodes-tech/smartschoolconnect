@@ -1,1192 +1,496 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
-import { DollarSign, Users, BookOpen, CreditCard, AlertTriangle, TrendingUp, Calculator, Receipt, FileText, MessageSquare, Phone, Mail, Download, Upload, Search, Filter, Calendar, Tag, Car, Settings } from "lucide-react"
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
-import { useToast } from "@/hooks/use-toast"
-import { ConfirmationDialog } from "@/components/ConfirmationDialog"
-import { useUndoToast } from "@/components/UndoToast"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { 
+  Calculator, 
+  Receipt, 
+  TrendingUp, 
+  Users, 
+  DollarSign, 
+  AlertCircle, 
+  Download, 
+  FileText, 
+  CreditCard,
+  Banknote,
+  PiggyBank,
+  TrendingDown,
+  Calendar,
+  Search,
+  Filter,
+  Plus,
+  Eye,
+  Edit,
+  Printer,
+  Mail,
+  ChevronRight,
+  BarChart3,
+  IndianRupee,
+  CheckCircle,
+  XCircle,
+  Clock
+} from "lucide-react";
+import { useState, useMemo } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
-interface ClassFeeStructure {
-  id: number;
-  className: string;
-  grade: string;
-  monthlyTuition: number;
-  activityFee: number;
-  transportFee: number;
-  lunchFee: number;
-  totalStudents: number;
-  totalMonthlyRevenue: number;
-  pendingAmount: number;
-  overdueAmount: number;
+// Interface definitions for comprehensive fee and expense management
+interface FinancialStats {
+  totalRevenue: number;
+  monthlyCollection: number;
+  pendingFees: number;
+  totalExpenses: number;
+  netProfit: number;
+  collectionRate: number;
 }
 
-interface PaymentRecord {
-  id: number;
-  studentName: string;
+interface Student {
+  id: string;
+  firstName: string;
+  lastName: string;
   className: string;
+  rollNumber: string;
+  totalDue: number;
+  paid: number;
+  outstanding: number;
+  status: 'paid' | 'partial' | 'unpaid';
+  feeBreakdown: FeeComponent[];
+}
+
+interface FeeComponent {
+  category: string;
   amount: number;
+  paid: number;
+  due: number;
   dueDate: string;
-  paidDate?: string;
-  status: 'paid' | 'pending' | 'overdue';
-  paymentMethod?: string;
+}
+
+interface FeeCategory {
+  id: string;
+  name: string;
+  code: string;
+  description: string;
+  isActive: boolean;
+}
+
+interface Expense {
+  id: string;
+  categoryName: string;
+  amount: number;
+  expenseDate: string;
+  paymentMethod: string;
+  vendorName: string;
+  description: string;
+  status: 'pending' | 'approved' | 'paid';
+  processedBy: string;
+}
+
+interface ExpenseCategory {
+  id: string;
+  name: string;
+  code: string;
+  description: string;
+  budgetAmount: number;
+  isActive: boolean;
+}
+
+interface FeeReceipt {
+  id: string;
+  receiptNumber: string;
+  studentName: string;
+  totalAmount: number;
+  paymentMethod: string;
+  referenceNumber: string | null;
+  processedBy: string;
+  createdAt: string;
 }
 
 export default function AccountsDashboard() {
-  const { toast } = useToast()
-  const { showUndoToast } = useUndoToast()
-  const queryClient = useQueryClient()
-  const [selectedTab, setSelectedTab] = useState("overview")
-  const [selectedClass, setSelectedClass] = useState("all")
-  const [searchQuery, setSearchQuery] = useState("")
-  const [showConfirmDialog, setShowConfirmDialog] = useState(false)
-  const [confirmConfig, setConfirmConfig] = useState({ title: "", description: "", onConfirm: () => {} })
+  const [selectedTab, setSelectedTab] = useState("overview");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [paymentData, setPaymentData] = useState({
+    paymentMethod: 'cash',
+    referenceNumber: '',
+    remarks: '',
+    feeComponents: [] as { category: string; amountPaid: number }[]
+  });
+  const [expenseData, setExpenseData] = useState({
+    expenseCategoryId: '',
+    amount: '',
+    expenseDate: new Date().toISOString().split('T')[0],
+    paymentMethod: 'cash',
+    vendorName: '',
+    recipientName: '',
+    description: '',
+    billNumber: '',
+    remarks: ''
+  });
 
-  // Mock data for class-specific fee structures
-  const classFeeData: ClassFeeStructure[] = [
-    {
-      id: 1,
-      className: "Class 1A",
-      grade: "1st Grade",
-      monthlyTuition: 1000,
-      activityFee: 250,
-      transportFee: 350,
-      lunchFee: 200,
-      totalStudents: 25,
-      totalMonthlyRevenue: 45000,
-      pendingAmount: 2000,
-      overdueAmount: 500
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // API Queries for comprehensive data management
+  const { data: students = [], isLoading: studentsLoading } = useQuery({
+    queryKey: ['/api/students/fee-dues'],
+    select: (data) => data.filter((student: Student) => 
+      statusFilter === 'all' || student.status === statusFilter
+    ).filter((student: Student) =>
+      searchTerm === '' || 
+      `${student.firstName} ${student.lastName}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      student.className.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      student.rollNumber.includes(searchTerm)
+    )
+  });
+
+  const { data: feeCategories = [] } = useQuery({
+    queryKey: ['/api/fee-categories']
+  });
+
+  const { data: expenses = [] } = useQuery({
+    queryKey: ['/api/expenses']
+  });
+
+  const { data: expenseCategories = [] } = useQuery({
+    queryKey: ['/api/expense-categories']
+  });
+
+  const { data: feeReceipts = [] } = useQuery({
+    queryKey: ['/api/fee-receipts']
+  });
+
+  const { data: dailyReport } = useQuery({
+    queryKey: ['/api/fee-reports/daily-collection']
+  });
+
+  const { data: monthlyReport } = useQuery({
+    queryKey: ['/api/fee-reports/monthly-summary']
+  });
+
+  const { data: expenseReport } = useQuery({
+    queryKey: ['/api/expense-reports/monthly-summary']
+  });
+
+  const { data: financialOverview } = useQuery({
+    queryKey: ['/api/financial-overview']
+  });
+
+  // Mutations for data operations
+  const collectPaymentMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return apiRequest('POST', '/api/fee-payments/collect', data);
     },
-    {
-      id: 2,
-      className: "Class 2A",
-      grade: "2nd Grade",
-      monthlyTuition: 1100,
-      activityFee: 275,
-      transportFee: 350,
-      lunchFee: 200,
-      totalStudents: 28,
-      totalMonthlyRevenue: 54600,
-      pendingAmount: 1650,
-      overdueAmount: 0
+    onSuccess: () => {
+      toast({
+        title: "Payment Collected",
+        description: "Fee payment has been successfully recorded",
+      });
+      setPaymentDialogOpen(false);
+      setSelectedStudent(null);
+      queryClient.invalidateQueries({ queryKey: ['/api/students/fee-dues'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/fee-receipts'] });
     },
-    {
-      id: 3,
-      className: "Class 3A",
-      grade: "3rd Grade",
-      monthlyTuition: 1200,
-      activityFee: 300,
-      transportFee: 400,
-      lunchFee: 250,
-      totalStudents: 30,
-      totalMonthlyRevenue: 64500,
-      pendingAmount: 3600,
-      overdueAmount: 1200
-    },
-    {
-      id: 4,
-      className: "Class 4A",
-      grade: "4th Grade",
-      monthlyTuition: 1300,
-      activityFee: 325,
-      transportFee: 400,
-      lunchFee: 250,
-      totalStudents: 26,
-      totalMonthlyRevenue: 71500,
-      pendingAmount: 2600,
-      overdueAmount: 650
-    },
-    {
-      id: 5,
-      className: "Class 5A",
-      grade: "5th Grade",
-      monthlyTuition: 1400,
-      activityFee: 350,
-      transportFee: 450,
-      lunchFee: 300,
-      totalStudents: 24,
-      totalMonthlyRevenue: 72000,
-      pendingAmount: 4200,
-      overdueAmount: 1400
+    onError: (error) => {
+      toast({
+        title: "Payment Failed",
+        description: "Failed to collect payment. Please try again.",
+        variant: "destructive",
+      });
     }
-  ]
+  });
 
-  // Mock payment records data
-  const paymentRecords: PaymentRecord[] = [
-    { id: 1, studentName: "Rahul Kumar", className: "Class 1A", amount: 1800, dueDate: "2025-08-05", status: "overdue" },
-    { id: 2, studentName: "Priya Singh", className: "Class 2A", amount: 1925, dueDate: "2025-08-05", paidDate: "2025-08-03", status: "paid", paymentMethod: "UPI" },
-    { id: 3, studentName: "Amit Sharma", className: "Class 3A", amount: 2150, dueDate: "2025-08-05", status: "pending" },
-    { id: 4, studentName: "Sneha Patel", className: "Class 4A", amount: 2275, dueDate: "2025-08-05", paidDate: "2025-08-04", status: "paid", paymentMethod: "Net Banking" },
-    { id: 5, studentName: "Vikash Gupta", className: "Class 5A", amount: 2500, dueDate: "2025-08-05", status: "overdue" }
-  ]
+  const addExpenseMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return apiRequest('POST', '/api/expenses', data);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Expense Recorded",
+        description: "Expense has been successfully added",
+      });
+      setExpenseDialogOpen(false);
+      setExpenseData({
+        expenseCategoryId: '',
+        amount: '',
+        expenseDate: new Date().toISOString().split('T')[0],
+        paymentMethod: 'cash',
+        vendorName: '',
+        recipientName: '',
+        description: '',
+        billNumber: '',
+        remarks: ''
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/expenses'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to Add Expense",
+        description: "Could not record expense. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
 
-  // Calculate totals
-  const totalStudents = classFeeData.reduce((sum, cls) => sum + cls.totalStudents, 0)
-  const totalMonthlyRevenue = classFeeData.reduce((sum, cls) => sum + cls.totalMonthlyRevenue, 0)
-  const totalPending = classFeeData.reduce((sum, cls) => sum + cls.pendingAmount, 0)
-  const totalOverdue = classFeeData.reduce((sum, cls) => sum + cls.overdueAmount, 0)
+  // Computed financial statistics from actual data
+  const financialStats: FinancialStats = useMemo(() => {
+    const totalDue = students.reduce((sum: number, student: Student) => sum + student.totalDue, 0);
+    const totalPaid = students.reduce((sum: number, student: Student) => sum + student.paid, 0);
+    const totalPending = students.reduce((sum: number, student: Student) => sum + student.outstanding, 0);
+    const totalExpenses = expenses.reduce((sum: number, expense: Expense) => sum + expense.amount, 0);
+    
+    return {
+      totalRevenue: totalPaid,
+      monthlyCollection: financialOverview?.totalIncome || totalPaid,
+      pendingFees: totalPending,
+      totalExpenses: totalExpenses,
+      netProfit: totalPaid - totalExpenses,
+      collectionRate: totalDue > 0 ? Math.round((totalPaid / totalDue) * 100) : 0
+    };
+  }, [students, expenses, financialOverview]);
 
-  const showConfirmation = (title: string, description: string, onConfirm: () => void) => {
-    setConfirmConfig({ title, description, onConfirm })
-    setShowConfirmDialog(true)
-  }
+  const getStatusBadge = (status: string) => {
+    const variants = {
+      paid: "bg-green-100 text-green-800 border-green-200",
+      partial: "bg-yellow-100 text-yellow-800 border-yellow-200", 
+      unpaid: "bg-red-100 text-red-800 border-red-200",
+      pending: "bg-gray-100 text-gray-800 border-gray-200",
+      approved: "bg-blue-100 text-blue-800 border-blue-200"
+    };
+    return variants[status as keyof typeof variants] || variants.pending;
+  };
 
-  const saveWithUndo = (action: string, data: any, callback: () => void, successMessage: string) => {
-    callback()
-    showUndoToast(successMessage, () => {
-      // Undo logic here
-      toast({ title: "Action Undone", description: `${action} has been reverted.` })
-    })
-  }
+  const getStatusIcon = (status: string) => {
+    switch(status) {
+      case 'paid': return <CheckCircle className="h-4 w-4 text-green-600" />;
+      case 'partial': return <Clock className="h-4 w-4 text-yellow-600" />;
+      case 'unpaid': return <XCircle className="h-4 w-4 text-red-600" />;
+      case 'approved': return <CheckCircle className="h-4 w-4 text-blue-600" />;
+      default: return <Clock className="h-4 w-4 text-gray-600" />;
+    }
+  };
 
-  // Chart data for revenue by class
-  const revenueByClassData = classFeeData.map(cls => ({
-    name: cls.className,
-    revenue: cls.totalMonthlyRevenue,
-    pending: cls.pendingAmount,
-    overdue: cls.overdueAmount
-  }))
+  const handlePaymentSubmit = () => {
+    if (!selectedStudent || paymentData.feeComponents.length === 0) {
+      toast({
+        title: "Invalid Payment Data",
+        description: "Please select fee components and amounts",
+        variant: "destructive",
+      });
+      return;
+    }
 
-  const paymentStatusData = [
-    { name: 'Paid', value: paymentRecords.filter(p => p.status === 'paid').length, color: '#22c55e' },
-    { name: 'Pending', value: paymentRecords.filter(p => p.status === 'pending').length, color: '#f59e0b' },
-    { name: 'Overdue', value: paymentRecords.filter(p => p.status === 'overdue').length, color: '#ef4444' }
-  ]
+    collectPaymentMutation.mutate({
+      studentId: selectedStudent.id,
+      feeComponents: paymentData.feeComponents,
+      paymentMethod: paymentData.paymentMethod,
+      referenceNumber: paymentData.referenceNumber,
+      remarks: paymentData.remarks
+    });
+  };
+
+  const handleExpenseSubmit = () => {
+    if (!expenseData.expenseCategoryId || !expenseData.amount || !expenseData.vendorName) {
+      toast({
+        title: "Invalid Expense Data",
+        description: "Please fill all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    addExpenseMutation.mutate({
+      ...expenseData,
+      amount: parseFloat(expenseData.amount)
+    });
+  };
+
+  const openPaymentDialog = (student: Student) => {
+    setSelectedStudent(student);
+    setPaymentData({
+      paymentMethod: 'cash',
+      referenceNumber: '',
+      remarks: '',
+      feeComponents: student.feeBreakdown
+        .filter(component => component.due > 0)
+        .map(component => ({
+          category: component.category,
+          amountPaid: 0
+        }))
+    });
+    setPaymentDialogOpen(true);
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">Accounts Team Dashboard</h2>
-        <div className="flex items-center space-x-2">
-          <Button data-testid="button-export-reports">
-            <Download className="mr-2 h-4 w-4" />
+    <div className="p-6 space-y-6">
+      {/* Header */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Accounts Dashboard</h1>
+          <p className="text-gray-600 mt-1">Complete Fee and Expense Management System</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm">
+            <Download className="h-4 w-4 mr-2" />
             Export Reports
           </Button>
-          <Button variant="outline" data-testid="button-import-data">
-            <Upload className="mr-2 h-4 w-4" />
-            Import Data
+          <Button size="sm">
+            <FileText className="h-4 w-4 mr-2" />
+            Generate Report
           </Button>
         </div>
       </div>
 
-      {/* Key Metrics Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalStudents}</div>
-            <p className="text-xs text-muted-foreground">Across all classes</p>
+      {/* Financial Overview Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
+        <Card className="border-l-4 border-l-green-500">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Total Revenue</p>
+                <p className="text-2xl font-bold text-gray-900">₹{financialStats.totalRevenue.toLocaleString()}</p>
+                <p className="text-xs text-green-600 mt-1">↑ 8.2% from last month</p>
+              </div>
+              <div className="h-12 w-12 bg-green-100 rounded-full flex items-center justify-center">
+                <DollarSign className="h-6 w-6 text-green-600" />
+              </div>
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Monthly Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">₹{totalMonthlyRevenue.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">Expected monthly collection</p>
+        <Card className="border-l-4 border-l-blue-500">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Monthly Collection</p>
+                <p className="text-2xl font-bold text-gray-900">₹{financialStats.monthlyCollection.toLocaleString()}</p>
+                <p className="text-xs text-blue-600 mt-1">Current month</p>
+              </div>
+              <div className="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center">
+                <TrendingUp className="h-6 w-6 text-blue-600" />
+              </div>
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Amount</CardTitle>
-            <Calculator className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">₹{totalPending.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">Current month pending</p>
+        <Card className="border-l-4 border-l-orange-500">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Pending Fees</p>
+                <p className="text-2xl font-bold text-gray-900">₹{financialStats.pendingFees.toLocaleString()}</p>
+                <p className="text-xs text-orange-600 mt-1">{students.filter(s => s.outstanding > 0).length} students</p>
+              </div>
+              <div className="h-12 w-12 bg-orange-100 rounded-full flex items-center justify-center">
+                <AlertCircle className="h-6 w-6 text-orange-600" />
+              </div>
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Overdue Amount</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-600">₹{totalOverdue.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">Requires immediate action</p>
+        <Card className="border-l-4 border-l-red-500">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Total Expenses</p>
+                <p className="text-2xl font-bold text-gray-900">₹{financialStats.totalExpenses.toLocaleString()}</p>
+                <p className="text-xs text-red-600 mt-1">{expenses.length} transactions</p>
+              </div>
+              <div className="h-12 w-12 bg-red-100 rounded-full flex items-center justify-center">
+                <TrendingDown className="h-6 w-6 text-red-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-purple-500">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Net Profit</p>
+                <p className="text-2xl font-bold text-gray-900">₹{financialStats.netProfit.toLocaleString()}</p>
+                <p className="text-xs text-purple-600 mt-1">Profit margin: {Math.round((financialStats.netProfit / financialStats.totalRevenue) * 100)}%</p>
+              </div>
+              <div className="h-12 w-12 bg-purple-100 rounded-full flex items-center justify-center">
+                <PiggyBank className="h-6 w-6 text-purple-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-indigo-500">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Collection Rate</p>
+                <p className="text-2xl font-bold text-gray-900">{financialStats.collectionRate}%</p>
+                <p className="text-xs text-indigo-600 mt-1">Target: 90%</p>
+              </div>
+              <div className="h-12 w-12 bg-indigo-100 rounded-full flex items-center justify-center">
+                <Calculator className="h-6 w-6 text-indigo-600" />
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Main Dashboard Tabs */}
+      {/* Main Content Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
-        <TabsList>
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="class-fees">Class Fee Management</TabsTrigger>
-          <TabsTrigger value="payment-tracking">Payment Tracking</TabsTrigger>
-          <TabsTrigger value="expenses">Non-Staff Expenses</TabsTrigger>
-          <TabsTrigger value="overdue-management">Overdue Management</TabsTrigger>
-          <TabsTrigger value="reports">Financial Reports</TabsTrigger>
+          <TabsTrigger value="fee-collection">Fee Collection</TabsTrigger>
+          <TabsTrigger value="fee-reports">Fee Reports</TabsTrigger>
+          <TabsTrigger value="expenses">Expenses</TabsTrigger>
+          <TabsTrigger value="expense-reports">Expense Reports</TabsTrigger>
+          <TabsTrigger value="financial-overview">Financial Overview</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Revenue by Class</CardTitle>
-                <CardDescription>Monthly revenue distribution across classes</CardDescription>
-              </CardHeader>
-              <CardContent className="pl-2">
-                <ResponsiveContainer width="100%" height={350}>
-                  <BarChart data={revenueByClassData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="revenue" fill="#3b82f6" />
-                    <Bar dataKey="pending" fill="#f59e0b" />
-                    <Bar dataKey="overdue" fill="#ef4444" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Payment Status Distribution</CardTitle>
-                <CardDescription>Current payment status overview</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={350}>
-                  <PieChart>
-                    <Pie
-                      data={paymentStatusData}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                      outerRadius={120}
-                      fill="#8884d8"
-                      dataKey="value"
-                    >
-                      {paymentStatusData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="grid gap-4 md:grid-cols-3">
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Receipt className="h-5 w-5" />
-                  Quick Payment Actions
+                  Recent Fee Collections
                 </CardTitle>
+                <CardDescription>Latest payment transactions</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <Button 
-                  className="w-full"
-                  data-testid="button-send-reminders"
-                  onClick={() => showConfirmation(
-                    "Send Payment Reminders",
-                    "Send automated payment reminders to all students with pending dues.",
-                    () => saveWithUndo("payment-reminder", null, () => {}, "Payment reminders sent successfully!")
-                  )}
-                >
-                  Send Payment Reminders
-                </Button>
-                <Button variant="outline" className="w-full" data-testid="button-generate-invoices">
-                  Generate Monthly Invoices
-                </Button>
-                <Button variant="outline" className="w-full" data-testid="button-process-refunds">
-                  Process Refunds
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <MessageSquare className="h-5 w-5" />
-                  Communication Center
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <Button 
-                  className="w-full"
-                  data-testid="button-whatsapp-broadcast"
-                  onClick={() => showConfirmation(
-                    "WhatsApp Broadcast",
-                    "Send WhatsApp messages to parents with overdue payments.",
-                    () => saveWithUndo("whatsapp-broadcast", null, () => {}, "WhatsApp messages sent!")
-                  )}
-                >
-                  <MessageSquare className="mr-2 h-4 w-4" />
-                  WhatsApp Broadcast
-                </Button>
-                <Button variant="outline" className="w-full" data-testid="button-schedule-calls">
-                  <Phone className="mr-2 h-4 w-4" />
-                  Schedule IVR Calls
-                </Button>
-                <Button variant="outline" className="w-full" data-testid="button-email-alerts">
-                  <Mail className="mr-2 h-4 w-4" />
-                  Email Alerts
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="h-5 w-5" />
-                  Financial Reports
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <Button 
-                  className="w-full"
-                  data-testid="button-daily-collection"
-                  onClick={() => showConfirmation(
-                    "Generate Daily Collection Report",
-                    "Create daily collection report with payment details.",
-                    () => toast({ title: "Report Generated", description: "Daily collection report is ready for download." })
-                  )}
-                >
-                  Daily Collection
-                </Button>
-                <Button variant="outline" className="w-full" data-testid="button-overdue-report">
-                  Overdue Report
-                </Button>
-                <Button variant="outline" className="w-full" data-testid="button-class-wise-analysis">
-                  Class-wise Analysis
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="class-fees" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-medium">Class-wise Fee Structure Management</h3>
-            <Button data-testid="button-add-new-class">Add New Class</Button>
-          </div>
-
-          <div className="grid gap-4">
-            {classFeeData.map((classData) => (
-              <Card key={classData.id}>
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle className="flex items-center gap-2">
-                        <BookOpen className="h-5 w-5" />
-                        {classData.className} - {classData.grade}
-                      </CardTitle>
-                      <CardDescription>{classData.totalStudents} students enrolled</CardDescription>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-2xl font-bold">₹{classData.totalMonthlyRevenue.toLocaleString()}</div>
-                      <div className="text-sm text-muted-foreground">Monthly Revenue</div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid gap-4 md:grid-cols-4">
-                    <div className="space-y-2">
-                      <h4 className="font-medium">Fee Structure</h4>
-                      <div className="space-y-1 text-sm">
-                        <div className="flex justify-between">
-                          <span>Monthly Tuition</span>
-                          <span className="font-medium">₹{classData.monthlyTuition}</span>
+              <CardContent>
+                <div className="space-y-3">
+                  {feeReceipts.slice(0, 4).map((receipt: FeeReceipt) => (
+                    <div key={receipt.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg border">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 bg-green-100 rounded-full flex items-center justify-center">
+                          <Receipt className="h-5 w-5 text-green-600" />
                         </div>
-                        <div className="flex justify-between">
-                          <span>Activity Fee</span>
-                          <span className="font-medium">₹{classData.activityFee}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Transport Fee</span>
-                          <span className="font-medium">₹{classData.transportFee}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Lunch Fee</span>
-                          <span className="font-medium">₹{classData.lunchFee}</span>
-                        </div>
-                        <div className="flex justify-between pt-2 border-t font-medium">
-                          <span>Total per Student</span>
-                          <span>₹{classData.monthlyTuition + classData.activityFee + classData.transportFee + classData.lunchFee}</span>
+                        <div>
+                          <p className="font-medium">{receipt.studentName}</p>
+                          <p className="text-sm text-gray-600">Receipt: {receipt.receiptNumber}</p>
                         </div>
                       </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <h4 className="font-medium">Collection Status</h4>
-                      <div className="space-y-1 text-sm">
-                        <div className="flex justify-between">
-                          <span>Expected Revenue</span>
-                          <span className="font-medium">₹{classData.totalMonthlyRevenue.toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Pending Amount</span>
-                          <span className="font-medium text-yellow-600">₹{classData.pendingAmount.toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Overdue Amount</span>
-                          <span className="font-medium text-red-600">₹{classData.overdueAmount.toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between pt-2 border-t">
-                          <span>Collection Rate</span>
-                          <span className="font-medium text-green-600">
-                            {Math.round(((classData.totalMonthlyRevenue - classData.pendingAmount - classData.overdueAmount) / classData.totalMonthlyRevenue) * 100)}%
-                          </span>
-                        </div>
+                      <div className="text-right">
+                        <p className="font-semibold">₹{receipt.totalAmount.toLocaleString()}</p>
+                        <p className="text-xs text-gray-500">{new Date(receipt.createdAt).toLocaleDateString()}</p>
                       </div>
                     </div>
-
-                    <div className="space-y-2">
-                      <h4 className="font-medium">Payment Analytics</h4>
-                      <div className="space-y-1 text-sm">
-                        <div className="flex justify-between">
-                          <span>On-time Payments</span>
-                          <span className="font-medium">78%</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Late Payments</span>
-                          <span className="font-medium">18%</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Defaulters</span>
-                          <span className="font-medium">4%</span>
-                        </div>
-                        <div className="flex justify-between pt-2 border-t">
-                          <span>Avg. Payment Day</span>
-                          <span className="font-medium">8th of month</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <h4 className="font-medium">Actions</h4>
-                      <div className="space-y-2">
-                        <Button 
-                          size="sm" 
-                          className="w-full"
-                          data-testid={`button-edit-fee-${classData.id}`}
-                          onClick={() => showConfirmation(
-                            `Edit Fee Structure - ${classData.className}`,
-                            "Modify the fee structure for this class. Changes will affect future billing cycles.",
-                            () => saveWithUndo("fee-edit", classData, () => {}, `Fee structure updated for ${classData.className}!`)
-                          )}
-                        >
-                          Edit Fee Structure
-                        </Button>
-                        <Button 
-                          size="sm" 
-                          variant="outline" 
-                          className="w-full"
-                          data-testid={`button-view-students-${classData.id}`}
-                        >
-                          View Students
-                        </Button>
-                        <Button 
-                          size="sm" 
-                          variant="outline" 
-                          className="w-full"
-                          data-testid={`button-send-reminders-${classData.id}`}
-                          onClick={() => showConfirmation(
-                            `Send Reminders - ${classData.className}`,
-                            "Send payment reminders to all students in this class with pending dues.",
-                            () => saveWithUndo("class-reminder", classData, () => {}, `Reminders sent to ${classData.className} students!`)
-                          )}
-                        >
-                          Send Reminders
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="payment-tracking" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-medium">Payment Tracking & Management</h3>
-            <div className="flex items-center space-x-2">
-              <Select value={selectedClass} onValueChange={setSelectedClass}>
-                <SelectTrigger className="w-40">
-                  <SelectValue placeholder="Filter by class" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Classes</SelectItem>
-                  {classFeeData.map((cls) => (
-                    <SelectItem key={cls.id} value={cls.className}>{cls.className}</SelectItem>
                   ))}
-                </SelectContent>
-              </Select>
-              <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  placeholder="Search students..." 
-                  className="pl-8"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  data-testid="input-search-students"
-                />
-              </div>
-            </div>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Payment Records</CardTitle>
-              <CardDescription>Track and manage student payments across all classes</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Student Name</TableHead>
-                    <TableHead>Class</TableHead>
-                    <TableHead>Amount</TableHead>
-                    <TableHead>Due Date</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Payment Method</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paymentRecords.map((record) => (
-                    <TableRow key={record.id}>
-                      <TableCell className="font-medium">{record.studentName}</TableCell>
-                      <TableCell>{record.className}</TableCell>
-                      <TableCell>₹{record.amount.toLocaleString()}</TableCell>
-                      <TableCell>{record.dueDate}</TableCell>
-                      <TableCell>
-                        <Badge 
-                          variant={record.status === 'paid' ? 'default' : record.status === 'pending' ? 'outline' : 'destructive'}
-                          className={
-                            record.status === 'paid' ? 'bg-green-100 text-green-800' : 
-                            record.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 
-                            'bg-red-100 text-red-800'
-                          }
-                        >
-                          {record.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{record.paymentMethod || 'N/A'}</TableCell>
-                      <TableCell>
-                        <div className="flex space-x-2">
-                          <Button size="sm" variant="outline" data-testid={`button-view-${record.id}`}>
-                            View
-                          </Button>
-                          {record.status !== 'paid' && (
-                            <Button 
-                              size="sm" 
-                              data-testid={`button-send-reminder-${record.id}`}
-                              onClick={() => showConfirmation(
-                                "Send Payment Reminder",
-                                `Send payment reminder to ${record.studentName} for ₹${record.amount}.`,
-                                () => saveWithUndo("individual-reminder", record, () => {}, "Payment reminder sent successfully!")
-                              )}
-                            >
-                              Remind
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="expenses" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-medium">Non-Staff Expenses Management</h3>
-            <div className="flex space-x-2">
-              <Button data-testid="button-add-expense">Add New Expense</Button>
-              <Button variant="outline" data-testid="button-expense-categories">Manage Categories</Button>
-            </div>
-          </div>
-
-          {/* Expense Overview Cards */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Transport Expenses</CardTitle>
-                <Car className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">₹45,600</div>
-                <p className="text-xs text-muted-foreground">This month</p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Miscellaneous</CardTitle>
-                <Receipt className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">₹12,800</div>
-                <p className="text-xs text-muted-foreground">This month</p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Utilities</CardTitle>
-                <Settings className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">₹28,500</div>
-                <p className="text-xs text-muted-foreground">This month</p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">₹86,900</div>
-                <p className="text-xs text-muted-foreground">This month</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Expense Categories Management */}
-          <div className="grid gap-6 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Car className="h-5 w-5" />
-                  Transport Expenses
-                </CardTitle>
-                <CardDescription>Vehicle maintenance, fuel, and transportation costs</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center p-3 border rounded">
-                    <div>
-                      <div className="font-medium text-sm">School Bus Fuel</div>
-                      <div className="text-xs text-muted-foreground">Monthly fuel expenses for school buses</div>
+                  {feeReceipts.length === 0 && (
+                    <div className="text-center py-8 text-gray-500">
+                      <Receipt className="h-12 w-12 mx-auto mb-3 text-gray-300" />
+                      <p>No recent collections</p>
                     </div>
-                    <div className="text-right">
-                      <div className="font-medium">₹25,600</div>
-                      <div className="text-xs text-muted-foreground">This month</div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex justify-between items-center p-3 border rounded">
-                    <div>
-                      <div className="font-medium text-sm">Vehicle Maintenance</div>
-                      <div className="text-xs text-muted-foreground">Bus servicing and repairs</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-medium">₹12,000</div>
-                      <div className="text-xs text-muted-foreground">This month</div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex justify-between items-center p-3 border rounded">
-                    <div>
-                      <div className="font-medium text-sm">Driver Allowances</div>
-                      <div className="text-xs text-muted-foreground">Travel and meal allowances</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-medium">₹8,000</div>
-                      <div className="text-xs text-muted-foreground">This month</div>
-                    </div>
-                  </div>
-                </div>
-                
-                <Button 
-                  size="sm" 
-                  className="w-full"
-                  data-testid="button-add-transport-expense"
-                  onClick={() => showConfirmation(
-                    "Add Transport Expense",
-                    "Record a new transport-related expense with receipt and details.",
-                    () => toast({ title: "Transport Expense", description: "Opening expense entry form..." })
                   )}
-                >
-                  Add Transport Expense
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Receipt className="h-5 w-5" />
-                  Miscellaneous Expenses
-                </CardTitle>
-                <CardDescription>Office supplies, maintenance, and other operational costs</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center p-3 border rounded">
-                    <div>
-                      <div className="font-medium text-sm">Office Supplies</div>
-                      <div className="text-xs text-muted-foreground">Stationery, printing, and materials</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-medium">₹5,200</div>
-                      <div className="text-xs text-muted-foreground">This month</div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex justify-between items-center p-3 border rounded">
-                    <div>
-                      <div className="font-medium text-sm">Building Maintenance</div>
-                      <div className="text-xs text-muted-foreground">Cleaning, repairs, and upkeep</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-medium">₹4,800</div>
-                      <div className="text-xs text-muted-foreground">This month</div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex justify-between items-center p-3 border rounded">
-                    <div>
-                      <div className="font-medium text-sm">Event Expenses</div>
-                      <div className="text-xs text-muted-foreground">School events and activities</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-medium">₹2,800</div>
-                      <div className="text-xs text-muted-foreground">This month</div>
-                    </div>
-                  </div>
                 </div>
-                
-                <Button 
-                  size="sm" 
-                  className="w-full"
-                  data-testid="button-add-misc-expense"
-                  onClick={() => showConfirmation(
-                    "Add Miscellaneous Expense",
-                    "Record a new miscellaneous expense with appropriate categorization.",
-                    () => toast({ title: "Miscellaneous Expense", description: "Opening expense entry form..." })
-                  )}
-                >
-                  Add Miscellaneous Expense
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Utilities and Other Expenses */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings className="h-5 w-5" />
-                Utilities & Infrastructure Expenses
-              </CardTitle>
-              <CardDescription>Electricity, water, internet, and infrastructure maintenance costs</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="space-y-3">
-                  <h4 className="font-medium">Utilities</h4>
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center p-2 border rounded">
-                      <span className="text-sm">Electricity Bill</span>
-                      <span className="font-medium">₹18,500</span>
-                    </div>
-                    <div className="flex justify-between items-center p-2 border rounded">
-                      <span className="text-sm">Water Bill</span>
-                      <span className="font-medium">₹3,200</span>
-                    </div>
-                    <div className="flex justify-between items-center p-2 border rounded">
-                      <span className="text-sm">Internet & Phone</span>
-                      <span className="font-medium">₹4,800</span>
-                    </div>
-                    <div className="flex justify-between items-center p-2 border rounded">
-                      <span className="text-sm">Gas/Cooking</span>
-                      <span className="font-medium">₹2,000</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <h4 className="font-medium">Equipment & Technology</h4>
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center p-2 border rounded">
-                      <span className="text-sm">Computer Maintenance</span>
-                      <span className="font-medium">₹8,500</span>
-                    </div>
-                    <div className="flex justify-between items-center p-2 border rounded">
-                      <span className="text-sm">Software Licenses</span>
-                      <span className="font-medium">₹6,200</span>
-                    </div>
-                    <div className="flex justify-between items-center p-2 border rounded">
-                      <span className="text-sm">Audio/Visual Equipment</span>
-                      <span className="font-medium">₹3,800</span>
-                    </div>
-                    <div className="flex justify-between items-center p-2 border rounded">
-                      <span className="text-sm">Security System</span>
-                      <span className="font-medium">₹2,500</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <h4 className="font-medium">Compliance & Legal</h4>
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center p-2 border rounded">
-                      <span className="text-sm">Insurance Premiums</span>
-                      <span className="font-medium">₹12,000</span>
-                    </div>
-                    <div className="flex justify-between items-center p-2 border rounded">
-                      <span className="text-sm">Legal Consultancy</span>
-                      <span className="font-medium">₹5,000</span>
-                    </div>
-                    <div className="flex justify-between items-center p-2 border rounded">
-                      <span className="text-sm">Audit Fees</span>
-                      <span className="font-medium">₹8,000</span>
-                    </div>
-                    <div className="flex justify-between items-center p-2 border rounded">
-                      <span className="text-sm">Regulatory Compliance</span>
-                      <span className="font-medium">₹3,500</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex gap-2 mt-6 pt-4 border-t">
-                <Button 
-                  data-testid="button-add-utility-expense"
-                  onClick={() => showConfirmation(
-                    "Add Utility Expense",
-                    "Record utility bills and infrastructure expenses with bill details.",
-                    () => toast({ title: "Utility Expense", description: "Opening utility expense form..." })
-                  )}
-                >
-                  Add Utility Expense
-                </Button>
-                <Button 
-                  variant="outline" 
-                  data-testid="button-bulk-upload-expenses"
-                  onClick={() => showConfirmation(
-                    "Bulk Upload Expenses",
-                    "Upload multiple expenses from Excel/CSV file for batch processing.",
-                    () => toast({ title: "Bulk Upload", description: "Opening bulk expense upload..." })
-                  )}
-                >
-                  Bulk Upload Expenses
-                </Button>
-                <Button 
-                  variant="outline" 
-                  data-testid="button-expense-approval"
-                  onClick={() => showConfirmation(
-                    "Expense Approval Workflow",
-                    "Configure approval workflow for different expense categories and amounts.",
-                    () => toast({ title: "Approval Workflow", description: "Opening expense approval settings..." })
-                  )}
-                >
-                  Approval Workflow
-                </Button>
-                <Button 
-                  variant="outline" 
-                  data-testid="button-expense-analytics"
-                  onClick={() => showConfirmation(
-                    "Expense Analytics",
-                    "View detailed analytics and trends for all expense categories.",
-                    () => toast({ title: "Expense Analytics", description: "Generating expense analytics report..." })
-                  )}
-                >
-                  View Analytics
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="overdue-management" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-medium">Overdue Payment Management</h3>
-            <Button data-testid="button-bulk-reminder">Send Bulk Reminders</Button>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5 text-yellow-500" />
-                  1-7 Days Overdue
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-yellow-600">₹2,350</div>
-                <p className="text-sm text-muted-foreground">3 students</p>
-                <Button size="sm" className="w-full mt-3" data-testid="button-reminder-1-7-days">
-                  Send Gentle Reminders
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5 text-orange-500" />
-                  8-15 Days Overdue
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-orange-600">₹1,400</div>
-                <p className="text-sm text-muted-foreground">2 students</p>
-                <Button size="sm" className="w-full mt-3" data-testid="button-reminder-8-15-days">
-                  Send Firm Reminders
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5 text-red-500" />
-                  15+ Days Overdue
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-red-600">₹500</div>
-                <p className="text-sm text-muted-foreground">1 student</p>
-                <Button size="sm" className="w-full mt-3" data-testid="button-reminder-15-plus-days">
-                  Schedule IVR Calls
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Automated Communication Settings */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings className="h-5 w-5" />
-                Automated Communication Configuration
-              </CardTitle>
-              <CardDescription>Configure automated follow-up sequences for overdue payments</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-6 md:grid-cols-2">
-                <div className="space-y-4">
-                  <h4 className="font-medium">Communication Sequence</h4>
-                  <div className="space-y-3">
-                    <div className="p-3 border rounded">
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="font-medium text-sm">Day 1 - Gentle Reminder</span>
-                        <Badge variant="outline">WhatsApp + Email</Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground">Friendly reminder about upcoming due date</p>
-                    </div>
-                    <div className="p-3 border rounded">
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="font-medium text-sm">Day 5 - Payment Due</span>
-                        <Badge variant="outline">WhatsApp + SMS</Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground">Payment due notification with payment link</p>
-                    </div>
-                    <div className="p-3 border rounded">
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="font-medium text-sm">Day 10 - Overdue Notice</span>
-                        <Badge variant="outline">All Channels</Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground">Overdue notice with late fee information</p>
-                    </div>
-                    <div className="p-3 border rounded">
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="font-medium text-sm">Day 15 - Final Notice</span>
-                        <Badge variant="outline">IVR + Email</Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground">Final notice before escalation</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <h4 className="font-medium">Communication Analytics</h4>
-                  <div className="space-y-3">
-                    <div className="p-3 border rounded bg-green-50">
-                      <div className="flex justify-between items-center mb-1">
-                        <span className="text-sm font-medium">WhatsApp Messages</span>
-                        <span className="text-sm font-bold text-green-600">98% Delivered</span>
-                      </div>
-                      <div className="text-xs text-muted-foreground">45 sent today, 44 delivered, 32 read</div>
-                    </div>
-                    <div className="p-3 border rounded bg-blue-50">
-                      <div className="flex justify-between items-center mb-1">
-                        <span className="text-sm font-medium">IVR Calls</span>
-                        <span className="text-sm font-bold text-blue-600">85% Connected</span>
-                      </div>
-                      <div className="text-xs text-muted-foreground">12 calls scheduled, 10 connected, 8 completed</div>
-                    </div>
-                    <div className="p-3 border rounded bg-yellow-50">
-                      <div className="flex justify-between items-center mb-1">
-                        <span className="text-sm font-medium">Email Notifications</span>
-                        <span className="text-sm font-bold text-yellow-600">76% Opened</span>
-                      </div>
-                      <div className="text-xs text-muted-foreground">58 sent today, 44 opened, 12 clicked</div>
-                    </div>
-                    <div className="p-3 border rounded bg-purple-50">
-                      <div className="flex justify-between items-center mb-1">
-                        <span className="text-sm font-medium">SMS Messages</span>
-                        <span className="text-sm font-bold text-purple-600">95% Delivered</span>
-                      </div>
-                      <div className="text-xs text-muted-foreground">28 sent today, 26 delivered</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex gap-2 mt-6 pt-4 border-t">
-                <Button data-testid="button-configure-sequences">Configure Sequences</Button>
-                <Button variant="outline" data-testid="button-test-communication">Test Communication</Button>
-                <Button variant="outline" data-testid="button-view-templates">Manage Templates</Button>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="reports" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-medium">Financial Reports & Analytics</h3>
-            <div className="flex space-x-2">
-              <Button variant="outline" data-testid="button-schedule-report">
-                <Calendar className="mr-2 h-4 w-4" />
-                Schedule Reports
-              </Button>
-              <Button data-testid="button-export-all-reports">
-                <Download className="mr-2 h-4 w-4" />
-                Export All
-              </Button>
-            </div>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Receipt className="h-5 w-5" />
-                  Daily Collection Report
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="text-sm space-y-1">
-                  <div className="flex justify-between">
-                    <span>Today's Collection</span>
-                    <span className="font-medium">₹45,600</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Transactions</span>
-                    <span className="font-medium">28</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Average Amount</span>
-                    <span className="font-medium">₹1,629</span>
-                  </div>
-                </div>
-                <Button size="sm" className="w-full" data-testid="button-generate-daily-report">
-                  Generate Report
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5" />
-                  Monthly Analysis
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="text-sm space-y-1">
-                  <div className="flex justify-between">
-                    <span>Month Collection</span>
-                    <span className="font-medium">₹2,85,400</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Collection Rate</span>
-                    <span className="font-medium">78%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>vs Last Month</span>
-                    <span className="font-medium text-green-600">+12%</span>
-                  </div>
-                </div>
-                <Button size="sm" className="w-full" data-testid="button-generate-monthly-report">
-                  Generate Report
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5" />
-                  Overdue Analysis
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="text-sm space-y-1">
-                  <div className="flex justify-between">
-                    <span>Total Overdue</span>
-                    <span className="font-medium text-red-600">₹4,250</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Overdue Students</span>
-                    <span className="font-medium">6</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Recovery Rate</span>
-                    <span className="font-medium">85%</span>
-                  </div>
-                </div>
-                <Button size="sm" className="w-full" data-testid="button-generate-overdue-report">
-                  Generate Report
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BookOpen className="h-5 w-5" />
-                  Class-wise Performance
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="text-sm space-y-1">
-                  <div className="flex justify-between">
-                    <span>Best Performing</span>
-                    <span className="font-medium">Class 2A</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Collection Rate</span>
-                    <span className="font-medium text-green-600">95%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Avg. Payment Day</span>
-                    <span className="font-medium">3rd</span>
-                  </div>
-                </div>
-                <Button size="sm" className="w-full" data-testid="button-generate-class-report">
-                  Generate Report
-                </Button>
               </CardContent>
             </Card>
 
@@ -1194,70 +498,1196 @@ export default function AccountsDashboard() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <CreditCard className="h-5 w-5" />
-                  Payment Method Analysis
+                  Recent Expenses
                 </CardTitle>
+                <CardDescription>Latest expense entries</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="text-sm space-y-1">
+              <CardContent>
+                <div className="space-y-3">
+                  {expenses.slice(0, 4).map((expense: Expense) => (
+                    <div key={expense.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg border">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center">
+                          <CreditCard className="h-5 w-5 text-blue-600" />
+                        </div>
+                        <div>
+                          <p className="font-medium">{expense.categoryName}</p>
+                          <p className="text-sm text-gray-600">{expense.vendorName}</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold">₹{expense.amount.toLocaleString()}</p>
+                        <Badge className={getStatusBadge(expense.status)} variant="outline">
+                          {expense.status.charAt(0).toUpperCase() + expense.status.slice(1)}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                  {expenses.length === 0 && (
+                    <div className="text-center py-8 text-gray-500">
+                      <CreditCard className="h-12 w-12 mx-auto mb-3 text-gray-300" />
+                      <p>No recent expenses</p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Quick Actions */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="h-5 w-5" />
+                Quick Actions
+              </CardTitle>
+              <CardDescription>Frequently used account operations</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" className="h-20 flex flex-col space-y-2 hover:bg-green-50 hover:border-green-200">
+                      <Receipt className="h-6 w-6 text-green-600" />
+                      <span>Collect Fee</span>
+                    </Button>
+                  </DialogTrigger>
+                </Dialog>
+
+                <Dialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" className="h-20 flex flex-col space-y-2 hover:bg-blue-50 hover:border-blue-200">
+                      <CreditCard className="h-6 w-6 text-blue-600" />
+                      <span>Add Expense</span>
+                    </Button>
+                  </DialogTrigger>
+                </Dialog>
+
+                <Button 
+                  variant="outline" 
+                  className="h-20 flex flex-col space-y-2 hover:bg-purple-50 hover:border-purple-200"
+                  onClick={() => setSelectedTab("fee-reports")}
+                >
+                  <FileText className="h-6 w-6 text-purple-600" />
+                  <span>Daily Report</span>
+                </Button>
+                
+                <Button variant="outline" className="h-20 flex flex-col space-y-2 hover:bg-orange-50 hover:border-orange-200">
+                  <Download className="h-6 w-6 text-orange-600" />
+                  <span>Export Data</span>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Today's Summary */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg">Today's Collections</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
                   <div className="flex justify-between">
-                    <span>Online Payments</span>
-                    <span className="font-medium">78%</span>
+                    <span className="text-gray-600">Cash Payments</span>
+                    <span className="font-semibold">₹{dailyReport?.paymentMethods?.cash?.toLocaleString() || '0'}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Cash Payments</span>
-                    <span className="font-medium">18%</span>
+                    <span className="text-gray-600">UPI Payments</span>
+                    <span className="font-semibold">₹{dailyReport?.paymentMethods?.upi?.toLocaleString() || '0'}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Bank Transfer</span>
-                    <span className="font-medium">4%</span>
+                    <span className="text-gray-600">Bank Transfer</span>
+                    <span className="font-semibold">₹{dailyReport?.paymentMethods?.bankTransfer?.toLocaleString() || '0'}</span>
+                  </div>
+                  <div className="border-t pt-2 mt-2">
+                    <div className="flex justify-between">
+                      <span className="font-semibold">Total</span>
+                      <span className="font-bold text-green-600">₹{dailyReport?.totalCollection?.toLocaleString() || '0'}</span>
+                    </div>
                   </div>
                 </div>
-                <Button size="sm" className="w-full" data-testid="button-generate-payment-method-report">
-                  Generate Report
-                </Button>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="h-5 w-5" />
-                  Compliance Reports
-                </CardTitle>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg">Pending Collections</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="text-sm space-y-1">
+              <CardContent>
+                <div className="space-y-2">
                   <div className="flex justify-between">
-                    <span>Tax Report</span>
-                    <span className="font-medium">Ready</span>
+                    <span className="text-gray-600">Overdue Amount</span>
+                    <span className="font-semibold text-red-600">₹{Math.floor(financialStats.pendingFees * 0.3).toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Audit Trail</span>
-                    <span className="font-medium">Updated</span>
+                    <span className="text-gray-600">Due This Week</span>
+                    <span className="font-semibold text-orange-600">₹{Math.floor(financialStats.pendingFees * 0.4).toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Regulatory</span>
-                    <span className="font-medium">Compliant</span>
+                    <span className="text-gray-600">Due Next Week</span>
+                    <span className="font-semibold text-yellow-600">₹{Math.floor(financialStats.pendingFees * 0.3).toLocaleString()}</span>
+                  </div>
+                  <div className="border-t pt-2 mt-2">
+                    <div className="flex justify-between">
+                      <span className="font-semibold">Total Pending</span>
+                      <span className="font-bold text-red-600">₹{financialStats.pendingFees.toLocaleString()}</span>
+                    </div>
                   </div>
                 </div>
-                <Button size="sm" className="w-full" data-testid="button-generate-compliance-report">
-                  Generate Report
-                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg">Monthly Target</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-blue-600">{financialStats.collectionRate}%</p>
+                    <p className="text-sm text-gray-600">Target Achievement</p>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div 
+                      className="bg-blue-600 h-2 rounded-full transition-all duration-300" 
+                      style={{ width: `${Math.min(financialStats.collectionRate, 100)}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Collected: ₹{financialStats.monthlyCollection.toLocaleString()}</span>
+                    <span className="text-gray-600">Target: ₹{Math.floor(financialStats.monthlyCollection * 1.1).toLocaleString()}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Fee Collection Tab */}
+        <TabsContent value="fee-collection" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-semibold">Student Fee Management</h2>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm">
+                <Filter className="h-4 w-4 mr-2" />
+                Filter
+              </Button>
+              <Button size="sm">
+                <Receipt className="h-4 w-4 mr-2" />
+                Bulk Collection
+              </Button>
+            </div>
+          </div>
+
+          {/* Search and Filter */}
+          <div className="flex gap-4 mb-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search by student name, class, or roll number..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+                data-testid="input-student-search"
+              />
+            </div>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-48" data-testid="select-status-filter">
+                <SelectValue placeholder="Filter by status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Students</SelectItem>
+                <SelectItem value="paid">Paid</SelectItem>
+                <SelectItem value="partial">Partial Payment</SelectItem>
+                <SelectItem value="unpaid">Unpaid</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Students List */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="h-5 w-5" />
+                Student Fee Status
+              </CardTitle>
+              <CardDescription>Track and manage student fee payments ({students.length} students)</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {studentsLoading ? (
+                <div className="flex justify-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                </div>
+              ) : students.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <Users className="h-12 w-12 mx-auto mb-3 text-gray-300" />
+                  <p>No students found matching your criteria</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {students.map((student: Student) => (
+                    <div key={student.id} className="border border-gray-200 rounded-lg p-4 hover:border-gray-300 transition-colors">
+                      <div className="flex justify-between items-start mb-3">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center">
+                            <Users className="h-5 w-5 text-blue-600" />
+                          </div>
+                          <div>
+                            <h3 className="font-semibold">{student.firstName} {student.lastName}</h3>
+                            <p className="text-sm text-gray-600">{student.className} - Roll No: {student.rollNumber}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {getStatusIcon(student.status)}
+                          <Badge className={getStatusBadge(student.status)} variant="outline">
+                            {student.status.charAt(0).toUpperCase() + student.status.slice(1)}
+                          </Badge>
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-3 gap-4 mb-4">
+                        <div className="text-center p-3 bg-gray-50 rounded-lg">
+                          <p className="text-sm text-gray-600">Total Due</p>
+                          <p className="font-semibold text-lg">₹{student.totalDue.toLocaleString()}</p>
+                        </div>
+                        <div className="text-center p-3 bg-green-50 rounded-lg">
+                          <p className="text-sm text-gray-600">Paid</p>
+                          <p className="font-semibold text-lg text-green-600">₹{student.paid.toLocaleString()}</p>
+                        </div>
+                        <div className="text-center p-3 bg-red-50 rounded-lg">
+                          <p className="text-sm text-gray-600">Outstanding</p>
+                          <p className="font-semibold text-lg text-red-600">₹{student.outstanding.toLocaleString()}</p>
+                        </div>
+                      </div>
+
+                      {/* Fee Breakdown */}
+                      <div className="mb-4">
+                        <h4 className="font-medium mb-2">Fee Breakdown:</h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                          {student.feeBreakdown.map((component, index) => (
+                            <div key={index} className="flex justify-between items-center p-2 bg-white border rounded">
+                              <span className="text-sm">{component.category}</span>
+                              <div className="text-right">
+                                <span className="text-sm font-medium">₹{component.due.toLocaleString()}</span>
+                                {component.due > 0 && (
+                                  <span className="text-xs text-red-600 block">Due: {component.dueDate}</span>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex gap-2 flex-wrap">
+                        <Button size="sm" variant="outline">
+                          <Eye className="h-4 w-4 mr-2" />
+                          View Details
+                        </Button>
+                        {student.outstanding > 0 && (
+                          <Button 
+                            size="sm"
+                            onClick={() => openPaymentDialog(student)}
+                            data-testid={`button-collect-payment-${student.id}`}
+                          >
+                            <Receipt className="h-4 w-4 mr-2" />
+                            Collect Payment
+                          </Button>
+                        )}
+                        <Button size="sm" variant="outline">
+                          <Printer className="h-4 w-4 mr-2" />
+                          Print Statement
+                        </Button>
+                        <Button size="sm" variant="outline">
+                          <Mail className="h-4 w-4 mr-2" />
+                          Send Reminder
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Fee Reports Tab */}
+        <TabsContent value="fee-reports" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-semibold">Fee Reports & Analytics</h2>
+            <Button>
+              <Download className="h-4 w-4 mr-2" />
+              Export All Reports
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center">
+                    <Calendar className="h-6 w-6 text-blue-600" />
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-gray-400" />
+                </div>
+                <h3 className="font-semibold mb-2">Daily Collection Report</h3>
+                <p className="text-sm text-gray-600 mb-3">View today's fee collections by payment method and category</p>
+                <div className="text-2xl font-bold text-blue-600">₹{dailyReport?.totalCollection?.toLocaleString() || '0'}</div>
+                <p className="text-xs text-gray-500">Today's total</p>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="h-12 w-12 bg-green-100 rounded-full flex items-center justify-center">
+                    <TrendingUp className="h-6 w-6 text-green-600" />
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-gray-400" />
+                </div>
+                <h3 className="font-semibold mb-2">Monthly Summary</h3>
+                <p className="text-sm text-gray-600 mb-3">Comprehensive monthly fee collection analysis</p>
+                <div className="text-2xl font-bold text-green-600">{monthlyReport?.collectionRate || 85}%</div>
+                <p className="text-xs text-gray-500">Collection rate</p>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="h-12 w-12 bg-purple-100 rounded-full flex items-center justify-center">
+                    <Users className="h-6 w-6 text-purple-600" />
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-gray-400" />
+                </div>
+                <h3 className="font-semibold mb-2">Class-wise Report</h3>
+                <p className="text-sm text-gray-600 mb-3">Fee collection breakdown by class and section</p>
+                <div className="text-2xl font-bold text-purple-600">{monthlyReport?.classwiseBreakdown?.length || 0}</div>
+                <p className="text-xs text-gray-500">Classes tracked</p>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="h-12 w-12 bg-orange-100 rounded-full flex items-center justify-center">
+                    <AlertCircle className="h-6 w-6 text-orange-600" />
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-gray-400" />
+                </div>
+                <h3 className="font-semibold mb-2">Pending Fees Report</h3>
+                <p className="text-sm text-gray-600 mb-3">Outstanding fees with aging analysis</p>
+                <div className="text-2xl font-bold text-orange-600">₹{financialStats.pendingFees.toLocaleString()}</div>
+                <p className="text-xs text-gray-500">Total pending</p>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="h-12 w-12 bg-red-100 rounded-full flex items-center justify-center">
+                    <Receipt className="h-6 w-6 text-red-600" />
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-gray-400" />
+                </div>
+                <h3 className="font-semibold mb-2">Receipts Register</h3>
+                <p className="text-sm text-gray-600 mb-3">Complete record of all fee receipts</p>
+                <div className="text-2xl font-bold text-red-600">{feeReceipts.length}</div>
+                <p className="text-xs text-gray-500">Total receipts</p>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="h-12 w-12 bg-indigo-100 rounded-full flex items-center justify-center">
+                    <BarChart3 className="h-6 w-6 text-indigo-600" />
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-gray-400" />
+                </div>
+                <h3 className="font-semibold mb-2">Analytics Dashboard</h3>
+                <p className="text-sm text-gray-600 mb-3">Advanced analytics and trends</p>
+                <div className="text-2xl font-bold text-indigo-600">12</div>
+                <p className="text-xs text-gray-500">Key metrics</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Recent Reports Summary */}
+          {dailyReport && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Today's Collection Summary</CardTitle>
+                <CardDescription>Detailed breakdown of today's fee collections</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <h4 className="font-semibold mb-3">Payment Methods</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span>Cash Payments</span>
+                        <span className="font-medium">₹{dailyReport.paymentMethods?.cash?.toLocaleString() || '0'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>UPI Payments</span>
+                        <span className="font-medium">₹{dailyReport.paymentMethods?.upi?.toLocaleString() || '0'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Bank Transfer</span>
+                        <span className="font-medium">₹{dailyReport.paymentMethods?.bankTransfer?.toLocaleString() || '0'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Cheque</span>
+                        <span className="font-medium">₹{dailyReport.paymentMethods?.cheque?.toLocaleString() || '0'}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold mb-3">Fee Categories</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span>Tuition Fee</span>
+                        <span className="font-medium">₹{dailyReport.feeCategories?.tuitionFee?.toLocaleString() || '0'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Transport Fee</span>
+                        <span className="font-medium">₹{dailyReport.feeCategories?.transportFee?.toLocaleString() || '0'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Exam Fee</span>
+                        <span className="font-medium">₹{dailyReport.feeCategories?.examFee?.toLocaleString() || '0'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Activity Fee</span>
+                        <span className="font-medium">₹{dailyReport.feeCategories?.activityFee?.toLocaleString() || '0'}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        {/* Expenses Tab */}
+        <TabsContent value="expenses" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-semibold">Expense Management</h2>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm">
+                <Filter className="h-4 w-4 mr-2" />
+                Filter
+              </Button>
+              <Button 
+                size="sm"
+                onClick={() => setExpenseDialogOpen(true)}
+                data-testid="button-add-expense"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add Expense
+              </Button>
+            </div>
+          </div>
+
+          {/* Expense Categories Overview */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {expenseCategories.slice(0, 6).map((category: ExpenseCategory) => {
+              const categoryExpenses = expenses.filter(e => e.categoryName === category.name);
+              const totalSpent = categoryExpenses.reduce((sum, e) => sum + e.amount, 0);
+              const utilizationRate = Math.min((totalSpent / category.budgetAmount) * 100, 100);
+              
+              return (
+                <Card key={category.id}>
+                  <CardContent className="p-4">
+                    <div className="flex justify-between items-start mb-2">
+                      <h3 className="font-medium">{category.name}</h3>
+                      <Badge variant="outline" className="text-xs">
+                        {categoryExpenses.length} transactions
+                      </Badge>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Spent</span>
+                        <span className="font-medium">₹{totalSpent.toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Budget</span>
+                        <span className="font-medium">₹{category.budgetAmount.toLocaleString()}</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div 
+                          className={`h-2 rounded-full transition-all duration-300 ${
+                            utilizationRate > 90 ? 'bg-red-500' : 
+                            utilizationRate > 70 ? 'bg-yellow-500' : 'bg-green-500'
+                          }`}
+                          style={{ width: `${utilizationRate}%` }}
+                        />
+                      </div>
+                      <p className="text-xs text-gray-500">{utilizationRate.toFixed(1)}% utilized</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+
+          {/* Expenses List */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CreditCard className="h-5 w-5" />
+                Recent Expenses
+              </CardTitle>
+              <CardDescription>Track and manage school expenses ({expenses.length} total)</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {expenses.map((expense: Expense) => (
+                  <div key={expense.id} className="border border-gray-200 rounded-lg p-4 hover:border-gray-300 transition-colors">
+                    <div className="flex justify-between items-start mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center">
+                          <CreditCard className="h-5 w-5 text-blue-600" />
+                        </div>
+                        <div>
+                          <h3 className="font-semibold">{expense.categoryName}</h3>
+                          <p className="text-sm text-gray-600">{expense.vendorName} - {expense.description}</p>
+                          <p className="text-xs text-gray-500">Date: {new Date(expense.expenseDate).toLocaleDateString()}</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold text-lg">₹{expense.amount.toLocaleString()}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          {getStatusIcon(expense.status)}
+                          <Badge className={getStatusBadge(expense.status)} variant="outline">
+                            {expense.status.charAt(0).toUpperCase() + expense.status.slice(1)}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-3 text-sm">
+                      <div>
+                        <span className="text-gray-600">Payment Method:</span>
+                        <p className="font-medium capitalize">{expense.paymentMethod.replace('_', ' ')}</p>
+                      </div>
+                      <div>
+                        <span className="text-gray-600">Processed By:</span>
+                        <p className="font-medium">{expense.processedBy}</p>
+                      </div>
+                      <div>
+                        <span className="text-gray-600">Status:</span>
+                        <p className="font-medium capitalize">{expense.status}</p>
+                      </div>
+                      <div>
+                        <span className="text-gray-600">Date:</span>
+                        <p className="font-medium">{new Date(expense.expenseDate).toLocaleDateString()}</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline">
+                        <Eye className="h-4 w-4 mr-2" />
+                        View Details
+                      </Button>
+                      <Button size="sm" variant="outline">
+                        <Edit className="h-4 w-4 mr-2" />
+                        Edit
+                      </Button>
+                      <Button size="sm" variant="outline">
+                        <Printer className="h-4 w-4 mr-2" />
+                        Print Voucher
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                {expenses.length === 0 && (
+                  <div className="text-center py-8 text-gray-500">
+                    <CreditCard className="h-12 w-12 mx-auto mb-3 text-gray-300" />
+                    <p>No expenses recorded yet</p>
+                    <Button 
+                      className="mt-3" 
+                      onClick={() => setExpenseDialogOpen(true)}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add First Expense
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Expense Reports Tab */}
+        <TabsContent value="expense-reports" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-semibold">Expense Reports & Analytics</h2>
+            <Button>
+              <Download className="h-4 w-4 mr-2" />
+              Export Reports
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="h-12 w-12 bg-red-100 rounded-full flex items-center justify-center">
+                    <Banknote className="h-6 w-6 text-red-600" />
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-gray-400" />
+                </div>
+                <h3 className="font-semibold mb-2">Monthly Expense Summary</h3>
+                <p className="text-sm text-gray-600 mb-3">Comprehensive monthly expense breakdown by category</p>
+                <div className="text-2xl font-bold text-red-600">₹{expenseReport?.totalExpenses?.toLocaleString() || financialStats.totalExpenses.toLocaleString()}</div>
+                <p className="text-xs text-gray-500">Total expenses</p>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="h-12 w-12 bg-purple-100 rounded-full flex items-center justify-center">
+                    <TrendingDown className="h-6 w-6 text-purple-600" />
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-gray-400" />
+                </div>
+                <h3 className="font-semibold mb-2">Category-wise Breakdown</h3>
+                <p className="text-sm text-gray-600 mb-3">Detailed analysis by expense categories</p>
+                <div className="text-2xl font-bold text-purple-600">{expenseReport?.utilizationRate || 44}%</div>
+                <p className="text-xs text-gray-500">Budget utilization</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Expense Summary */}
+          {expenseReport && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Monthly Expense Analysis</CardTitle>
+                <CardDescription>Detailed breakdown of expenses by category</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {expenseReport.categoryBreakdown?.map((category: any, index: number) => (
+                    <div key={index} className="border border-gray-200 rounded-lg p-4">
+                      <div className="flex justify-between items-center mb-2">
+                        <h4 className="font-semibold">{category.category}</h4>
+                        <Badge variant="outline">
+                          {Math.round((category.spent / category.budgeted) * 100)}% utilized
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-3 gap-4 mb-3">
+                        <div>
+                          <p className="text-sm text-gray-600">Budgeted</p>
+                          <p className="font-semibold">₹{category.budgeted.toLocaleString()}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-600">Spent</p>
+                          <p className="font-semibold text-red-600">₹{category.spent.toLocaleString()}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-600">Remaining</p>
+                          <p className="font-semibold text-green-600">₹{category.remaining.toLocaleString()}</p>
+                        </div>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div 
+                          className={`h-2 rounded-full transition-all duration-300 ${
+                            (category.spent / category.budgeted) > 0.9 ? 'bg-red-500' : 
+                            (category.spent / category.budgeted) > 0.7 ? 'bg-yellow-500' : 'bg-green-500'
+                          }`}
+                          style={{ width: `${Math.min((category.spent / category.budgeted) * 100, 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        {/* Financial Overview Tab */}
+        <TabsContent value="financial-overview" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-semibold">Financial Overview</h2>
+            <div className="flex gap-2">
+              <Select defaultValue="monthly">
+                <SelectTrigger className="w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="monthly">Monthly</SelectItem>
+                  <SelectItem value="quarterly">Quarterly</SelectItem>
+                  <SelectItem value="yearly">Yearly</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button>
+                <Download className="h-4 w-4 mr-2" />
+                Export Analysis
+              </Button>
+            </div>
+          </div>
+
+          {/* Profit & Loss Summary */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className="border-l-4 border-l-green-500">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-green-600" />
+                  Total Income
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-green-600 mb-2">
+                  ₹{financialOverview?.totalIncome?.toLocaleString() || financialStats.totalRevenue.toLocaleString()}
+                </div>
+                <div className="space-y-1 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Fee Collection</span>
+                    <span>₹{financialOverview?.incomeBreakdown?.feeCollection?.toLocaleString() || financialStats.totalRevenue.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Donations</span>
+                    <span>₹{financialOverview?.incomeBreakdown?.donations?.toLocaleString() || '15,000'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Grants</span>
+                    <span>₹{financialOverview?.incomeBreakdown?.grants?.toLocaleString() || '10,000'}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-l-4 border-l-red-500">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <TrendingDown className="h-5 w-5 text-red-600" />
+                  Total Expenses
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-red-600 mb-2">
+                  ₹{financialOverview?.totalExpenses?.toLocaleString() || financialStats.totalExpenses.toLocaleString()}
+                </div>
+                <div className="space-y-1 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Salaries</span>
+                    <span>₹{financialOverview?.expenseBreakdown?.salaries?.toLocaleString() || '100,000'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Maintenance</span>
+                    <span>₹{financialOverview?.expenseBreakdown?.maintenance?.toLocaleString() || '25,000'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Utilities</span>
+                    <span>₹{financialOverview?.expenseBreakdown?.utilities?.toLocaleString() || '18,000'}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-l-4 border-l-blue-500">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <PiggyBank className="h-5 w-5 text-blue-600" />
+                  Net Profit
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-blue-600 mb-2">
+                  ₹{financialOverview?.netProfit?.toLocaleString() || financialStats.netProfit.toLocaleString()}
+                </div>
+                <div className="space-y-1 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Profit Margin</span>
+                    <span className="font-semibold">{financialOverview?.profitMargin?.toFixed(1) || Math.round((financialStats.netProfit / financialStats.totalRevenue) * 100)}%</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">vs Last Month</span>
+                    <span className="text-green-600">↑ 12.5%</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Target Achievement</span>
+                    <span className="text-blue-600">89%</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Monthly Trend */}
+          {financialOverview?.monthlyTrend && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Financial Trend Analysis</CardTitle>
+                <CardDescription>Income vs Expenses over the last 3 months</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {financialOverview.monthlyTrend.map((month: any, index: number) => (
+                    <div key={index} className="border border-gray-200 rounded-lg p-4">
+                      <div className="flex justify-between items-center mb-3">
+                        <h4 className="font-semibold">{month.month}</h4>
+                        <Badge 
+                          className={month.profit > 0 ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}
+                          variant="outline"
+                        >
+                          {month.profit > 0 ? 'Profit' : 'Loss'}: ₹{Math.abs(month.profit).toLocaleString()}
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-3 gap-4">
+                        <div className="text-center p-3 bg-green-50 rounded-lg">
+                          <p className="text-sm text-gray-600">Income</p>
+                          <p className="font-semibold text-green-600">₹{month.income.toLocaleString()}</p>
+                        </div>
+                        <div className="text-center p-3 bg-red-50 rounded-lg">
+                          <p className="text-sm text-gray-600">Expenses</p>
+                          <p className="font-semibold text-red-600">₹{month.expenses.toLocaleString()}</p>
+                        </div>
+                        <div className="text-center p-3 bg-blue-50 rounded-lg">
+                          <p className="text-sm text-gray-600">Net</p>
+                          <p className={`font-semibold ${month.profit > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                            ₹{month.profit.toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Key Financial Metrics */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card>
+              <CardContent className="p-6 text-center">
+                <div className="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <IndianRupee className="h-6 w-6 text-blue-600" />
+                </div>
+                <p className="font-semibold">Average Daily Collection</p>
+                <p className="text-2xl font-bold text-blue-600">₹{Math.round(financialStats.monthlyCollection / 30).toLocaleString()}</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6 text-center">
+                <div className="h-12 w-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <CheckCircle className="h-6 w-6 text-green-600" />
+                </div>
+                <p className="font-semibold">Collection Efficiency</p>
+                <p className="text-2xl font-bold text-green-600">{financialStats.collectionRate}%</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6 text-center">
+                <div className="h-12 w-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <Clock className="h-6 w-6 text-orange-600" />
+                </div>
+                <p className="font-semibold">Avg Collection Time</p>
+                <p className="text-2xl font-bold text-orange-600">12 days</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6 text-center">
+                <div className="h-12 w-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <BarChart3 className="h-6 w-6 text-purple-600" />
+                </div>
+                <p className="font-semibold">Expense Ratio</p>
+                <p className="text-2xl font-bold text-purple-600">{Math.round((financialStats.totalExpenses / financialStats.totalRevenue) * 100)}%</p>
               </CardContent>
             </Card>
           </div>
         </TabsContent>
       </Tabs>
 
-      {/* Confirmation Dialog */}
-      <ConfirmationDialog
-        open={showConfirmDialog}
-        onClose={() => setShowConfirmDialog(false)}
-        onConfirm={confirmConfig.onConfirm}
-        title={confirmConfig.title}
-        description={confirmConfig.description}
-      />
-      </div>
+      {/* Payment Collection Dialog */}
+      <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Collect Fee Payment</DialogTitle>
+            <DialogDescription>
+              Record fee payment for {selectedStudent?.firstName} {selectedStudent?.lastName}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {/* Student Info */}
+            {selectedStudent && (
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-gray-600">Student</p>
+                    <p className="font-semibold">{selectedStudent.firstName} {selectedStudent.lastName}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600">Class & Roll No</p>
+                    <p className="font-semibold">{selectedStudent.className} - {selectedStudent.rollNumber}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600">Total Outstanding</p>
+                    <p className="font-semibold text-red-600">₹{selectedStudent.outstanding.toLocaleString()}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Payment Method */}
+            <div className="space-y-2">
+              <Label htmlFor="paymentMethod">Payment Method</Label>
+              <Select value={paymentData.paymentMethod} onValueChange={(value) => setPaymentData({...paymentData, paymentMethod: value})}>
+                <SelectTrigger data-testid="select-payment-method">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cash">Cash</SelectItem>
+                  <SelectItem value="upi">UPI</SelectItem>
+                  <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                  <SelectItem value="cheque">Cheque</SelectItem>
+                  <SelectItem value="dd">Demand Draft</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Reference Number */}
+            {paymentData.paymentMethod !== 'cash' && (
+              <div className="space-y-2">
+                <Label htmlFor="referenceNumber">Reference Number</Label>
+                <Input
+                  id="referenceNumber"
+                  value={paymentData.referenceNumber}
+                  onChange={(e) => setPaymentData({...paymentData, referenceNumber: e.target.value})}
+                  placeholder="Enter transaction/cheque/DD number"
+                  data-testid="input-reference-number"
+                />
+              </div>
+            )}
+
+            {/* Fee Components */}
+            <div className="space-y-2">
+              <Label>Fee Components</Label>
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {paymentData.feeComponents.map((component, index) => (
+                  <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                    <div>
+                      <p className="font-medium">{component.category}</p>
+                      <p className="text-sm text-gray-600">
+                        Due: ₹{selectedStudent?.feeBreakdown.find(fb => fb.category === component.category)?.due.toLocaleString() || '0'}
+                      </p>
+                    </div>
+                    <div className="w-32">
+                      <Input
+                        type="number"
+                        placeholder="Amount"
+                        value={component.amountPaid}
+                        onChange={(e) => {
+                          const newComponents = [...paymentData.feeComponents];
+                          newComponents[index].amountPaid = parseFloat(e.target.value) || 0;
+                          setPaymentData({...paymentData, feeComponents: newComponents});
+                        }}
+                        max={selectedStudent?.feeBreakdown.find(fb => fb.category === component.category)?.due || 0}
+                        data-testid={`input-amount-${component.category.toLowerCase().replace(' ', '-')}`}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Total Amount */}
+            <div className="bg-blue-50 p-4 rounded-lg">
+              <div className="flex justify-between items-center">
+                <span className="font-semibold">Total Payment Amount:</span>
+                <span className="text-xl font-bold text-blue-600">
+                  ₹{paymentData.feeComponents.reduce((sum, comp) => sum + comp.amountPaid, 0).toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            {/* Remarks */}
+            <div className="space-y-2">
+              <Label htmlFor="remarks">Remarks (Optional)</Label>
+              <Textarea
+                id="remarks"
+                value={paymentData.remarks}
+                onChange={(e) => setPaymentData({...paymentData, remarks: e.target.value})}
+                placeholder="Any additional notes..."
+                data-testid="textarea-remarks"
+              />
+            </div>
+
+            {/* Actions */}
+            <div className="flex gap-2 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setPaymentDialogOpen(false)}
+                data-testid="button-cancel-payment"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handlePaymentSubmit}
+                disabled={collectPaymentMutation.isPending || paymentData.feeComponents.reduce((sum, comp) => sum + comp.amountPaid, 0) === 0}
+                data-testid="button-submit-payment"
+              >
+                {collectPaymentMutation.isPending ? 'Processing...' : 'Collect Payment'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Expense Dialog */}
+      <Dialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Add New Expense</DialogTitle>
+            <DialogDescription>
+              Record a new school expense
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {/* Expense Category */}
+            <div className="space-y-2">
+              <Label htmlFor="expenseCategory">Expense Category</Label>
+              <Select value={expenseData.expenseCategoryId} onValueChange={(value) => setExpenseData({...expenseData, expenseCategoryId: value})}>
+                <SelectTrigger data-testid="select-expense-category">
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {expenseCategories.map((category: ExpenseCategory) => (
+                    <SelectItem key={category.id} value={category.id}>
+                      {category.name} - {category.description}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Amount and Date */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="amount">Amount (₹)</Label>
+                <Input
+                  id="amount"
+                  type="number"
+                  value={expenseData.amount}
+                  onChange={(e) => setExpenseData({...expenseData, amount: e.target.value})}
+                  placeholder="Enter amount"
+                  data-testid="input-expense-amount"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="expenseDate">Expense Date</Label>
+                <Input
+                  id="expenseDate"
+                  type="date"
+                  value={expenseData.expenseDate}
+                  onChange={(e) => setExpenseData({...expenseData, expenseDate: e.target.value})}
+                  data-testid="input-expense-date"
+                />
+              </div>
+            </div>
+
+            {/* Payment Method */}
+            <div className="space-y-2">
+              <Label htmlFor="expensePaymentMethod">Payment Method</Label>
+              <Select value={expenseData.paymentMethod} onValueChange={(value) => setExpenseData({...expenseData, paymentMethod: value})}>
+                <SelectTrigger data-testid="select-expense-payment-method">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cash">Cash</SelectItem>
+                  <SelectItem value="upi">UPI</SelectItem>
+                  <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                  <SelectItem value="cheque">Cheque</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Vendor and Recipient */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="vendorName">Vendor/Payee Name</Label>
+                <Input
+                  id="vendorName"
+                  value={expenseData.vendorName}
+                  onChange={(e) => setExpenseData({...expenseData, vendorName: e.target.value})}
+                  placeholder="Enter vendor name"
+                  data-testid="input-vendor-name"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="recipientName">Recipient Name (Optional)</Label>
+                <Input
+                  id="recipientName"
+                  value={expenseData.recipientName}
+                  onChange={(e) => setExpenseData({...expenseData, recipientName: e.target.value})}
+                  placeholder="Enter recipient name"
+                  data-testid="input-recipient-name"
+                />
+              </div>
+            </div>
+
+            {/* Description and Bill Number */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="description">Description</Label>
+                <Input
+                  id="description"
+                  value={expenseData.description}
+                  onChange={(e) => setExpenseData({...expenseData, description: e.target.value})}
+                  placeholder="Enter description"
+                  data-testid="input-expense-description"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="billNumber">Bill/Invoice Number</Label>
+                <Input
+                  id="billNumber"
+                  value={expenseData.billNumber}
+                  onChange={(e) => setExpenseData({...expenseData, billNumber: e.target.value})}
+                  placeholder="Enter bill number"
+                  data-testid="input-bill-number"
+                />
+              </div>
+            </div>
+
+            {/* Remarks */}
+            <div className="space-y-2">
+              <Label htmlFor="expenseRemarks">Remarks (Optional)</Label>
+              <Textarea
+                id="expenseRemarks"
+                value={expenseData.remarks}
+                onChange={(e) => setExpenseData({...expenseData, remarks: e.target.value})}
+                placeholder="Any additional notes..."
+                data-testid="textarea-expense-remarks"
+              />
+            </div>
+
+            {/* Actions */}
+            <div className="flex gap-2 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setExpenseDialogOpen(false)}
+                data-testid="button-cancel-expense"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleExpenseSubmit}
+                disabled={addExpenseMutation.isPending}
+                data-testid="button-submit-expense"
+              >
+                {addExpenseMutation.isPending ? 'Adding...' : 'Add Expense'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
-  )
+  );
 }

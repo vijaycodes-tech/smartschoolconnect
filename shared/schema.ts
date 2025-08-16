@@ -270,6 +270,91 @@ export const ivrCallLogs = pgTable("ivr_call_logs", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Fee Categories for detailed fee structure
+export const feeCategories = pgTable("fee_categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 100 }).notNull(), // "Tuition Fee", "Transport Fee", "Exam Fee", "Hostel Fee"
+  code: varchar("code", { length: 20 }).notNull().unique(),
+  description: text("description"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Enhanced Fee Structure with detailed breakdown
+export const feeStructureDetails = pgTable("fee_structure_details", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  feeStructureId: varchar("fee_structure_id").references(() => feeStructure.id).notNull(),
+  feeCategoryId: varchar("fee_category_id").references(() => feeCategories.id).notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  dueDate: date("due_date").notNull(),
+  lateFeeAmount: decimal("late_fee_amount", { precision: 10, scale: 2 }).default("0"),
+  lateFeeAfterDays: integer("late_fee_after_days").default(0),
+  isOptional: boolean("is_optional").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Fee Receipts
+export const feeReceipts = pgTable("fee_receipts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  receiptNumber: varchar("receipt_number", { length: 50 }).notNull().unique(),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  feePaymentId: varchar("fee_payment_id").references(() => feePayments.id).notNull(),
+  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull(),
+  paidAmount: decimal("paid_amount", { precision: 10, scale: 2 }).notNull(),
+  balanceAmount: decimal("balance_amount", { precision: 10, scale: 2 }).notNull(),
+  paymentMethod: varchar("payment_method", { enum: ["cash", "upi", "bank_transfer", "cheque", "online"] }).notNull(),
+  referenceNumber: varchar("reference_number", { length: 100 }),
+  processedBy: varchar("processed_by").references(() => users.id).notNull(),
+  remarks: text("remarks"),
+  pdfPath: varchar("pdf_path", { length: 255 }),
+  isEmailSent: boolean("is_email_sent").default(false),
+  isPrinted: boolean("is_printed").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Expense Categories
+export const expenseCategories = pgTable("expense_categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 100 }).notNull(), // "Salaries", "Maintenance", "Electricity", "Events", "Purchases"
+  code: varchar("code", { length: 20 }).notNull().unique(),
+  description: text("description"),
+  budgetAmount: decimal("budget_amount", { precision: 10, scale: 2 }),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Expense Records
+export const expenses = pgTable("expenses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  expenseCategoryId: varchar("expense_category_id").references(() => expenseCategories.id).notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  expenseDate: date("expense_date").notNull(),
+  paymentMethod: varchar("payment_method", { enum: ["cash", "bank_transfer", "cheque", "upi", "card"] }).notNull(),
+  vendorName: varchar("vendor_name", { length: 200 }),
+  recipientName: varchar("recipient_name", { length: 200 }),
+  description: text("description").notNull(),
+  billNumber: varchar("bill_number", { length: 100 }),
+  attachmentPath: varchar("attachment_path", { length: 255 }),
+  approvedBy: varchar("approved_by").references(() => users.id),
+  processedBy: varchar("processed_by").references(() => users.id).notNull(),
+  status: varchar("status", { enum: ["pending", "approved", "rejected", "paid"] }).default("pending"),
+  remarks: text("remarks"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Monthly Financial Summary
+export const monthlyFinancialSummary = pgTable("monthly_financial_summary", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  month: integer("month").notNull(), // 1-12
+  year: integer("year").notNull(),
+  totalFeeCollection: decimal("total_fee_collection", { precision: 12, scale: 2 }).notNull(),
+  totalExpenses: decimal("total_expenses", { precision: 12, scale: 2 }).notNull(),
+  netIncome: decimal("net_income", { precision: 12, scale: 2 }).notNull(),
+  pendingFees: decimal("pending_fees", { precision: 12, scale: 2 }).notNull(),
+  overdueFees: decimal("overdue_fees", { precision: 12, scale: 2 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   student: one(students, { fields: [users.id], references: [students.userId] }),
@@ -305,6 +390,32 @@ export const feeRemindersRelations = relations(feeReminders, ({ one }) => ({
 export const ivrCallLogsRelations = relations(ivrCallLogs, ({ one }) => ({
   feeStructure: one(feeStructure, { fields: [ivrCallLogs.feeStructureId], references: [feeStructure.id] }),
   student: one(students, { fields: [ivrCallLogs.studentId], references: [students.id] }),
+}));
+
+// Fee and Expense Management Relations
+export const feeCategoriesRelations = relations(feeCategories, ({ many }) => ({
+  feeStructureDetails: many(feeStructureDetails),
+}));
+
+export const feeStructureDetailsRelations = relations(feeStructureDetails, ({ one }) => ({
+  feeStructure: one(feeStructure, { fields: [feeStructureDetails.feeStructureId], references: [feeStructure.id] }),
+  feeCategory: one(feeCategories, { fields: [feeStructureDetails.feeCategoryId], references: [feeCategories.id] }),
+}));
+
+export const feeReceiptsRelations = relations(feeReceipts, ({ one }) => ({
+  student: one(students, { fields: [feeReceipts.studentId], references: [students.id] }),
+  feePayment: one(feePayments, { fields: [feeReceipts.feePaymentId], references: [feePayments.id] }),
+  processedBy: one(users, { fields: [feeReceipts.processedBy], references: [users.id] }),
+}));
+
+export const expenseCategoriesRelations = relations(expenseCategories, ({ many }) => ({
+  expenses: many(expenses),
+}));
+
+export const expensesRelations = relations(expenses, ({ one }) => ({
+  expenseCategory: one(expenseCategories, { fields: [expenses.expenseCategoryId], references: [expenseCategories.id] }),
+  approvedBy: one(users, { fields: [expenses.approvedBy], references: [users.id] }),
+  processedBy: one(users, { fields: [expenses.processedBy], references: [users.id] }),
 }));
 
 export const teachersRelations = relations(teachers, ({ one, many }) => ({
@@ -605,3 +716,49 @@ export const insertIvrCallLogSchema = createInsertSchema(ivrCallLogs).omit({
   id: true,
   createdAt: true,
 });
+
+// Fee and Expense Management Insert Schemas
+export const insertFeeCategorySchema = createInsertSchema(feeCategories).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertFeeStructureDetailSchema = createInsertSchema(feeStructureDetails).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertFeeReceiptSchema = createInsertSchema(feeReceipts).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertExpenseCategorySchema = createInsertSchema(expenseCategories).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertExpenseSchema = createInsertSchema(expenses).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertMonthlyFinancialSummarySchema = createInsertSchema(monthlyFinancialSummary).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Fee and Expense Management Types
+export type FeeCategory = typeof feeCategories.$inferSelect;
+export type FeeStructureDetail = typeof feeStructureDetails.$inferSelect;
+export type FeeReceipt = typeof feeReceipts.$inferSelect;
+export type ExpenseCategory = typeof expenseCategories.$inferSelect;
+export type Expense = typeof expenses.$inferSelect;
+export type MonthlyFinancialSummary = typeof monthlyFinancialSummary.$inferSelect;
+
+export type InsertFeeCategory = z.infer<typeof insertFeeCategorySchema>;
+export type InsertFeeStructureDetail = z.infer<typeof insertFeeStructureDetailSchema>;
+export type InsertFeeReceipt = z.infer<typeof insertFeeReceiptSchema>;
+export type InsertExpenseCategory = z.infer<typeof insertExpenseCategorySchema>;
+export type InsertExpense = z.infer<typeof insertExpenseSchema>;
+export type InsertMonthlyFinancialSummary = z.infer<typeof insertMonthlyFinancialSummarySchema>;

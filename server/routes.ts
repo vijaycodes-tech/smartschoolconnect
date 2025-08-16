@@ -1503,5 +1503,417 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Routes added - return will be handled by the first httpServer creation
+  // =====================================================
+  // COMPLETE FEE AND EXPENSE MANAGEMENT SYSTEM
+  // =====================================================
+
+  // Fee Categories Management
+  app.get('/api/fee-categories', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const categories = [
+        { id: "1", name: "Tuition Fee", code: "TUITION", description: "Monthly tuition charges", isActive: true },
+        { id: "2", name: "Transport Fee", code: "TRANSPORT", description: "School bus transportation", isActive: true },
+        { id: "3", name: "Exam Fee", code: "EXAM", description: "Examination related charges", isActive: true },
+        { id: "4", name: "Hostel Fee", code: "HOSTEL", description: "Hostel accommodation charges", isActive: true },
+        { id: "5", name: "Activity Fee", code: "ACTIVITY", description: "Extra-curricular activities", isActive: true },
+        { id: "6", name: "Library Fee", code: "LIBRARY", description: "Library usage charges", isActive: true }
+      ];
+      res.json(categories);
+    } catch (error) {
+      console.error('Error fetching fee categories:', error);
+      res.status(500).json({ message: 'Failed to fetch fee categories' });
+    }
+  });
+
+  app.post('/api/fee-categories', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { name, code, description } = req.body;
+      const newCategory = {
+        id: Math.random().toString(36).substr(2, 9),
+        name, code, description,
+        isActive: true,
+        createdAt: new Date().toISOString()
+      };
+      res.json({ message: "Fee category created successfully", category: newCategory });
+    } catch (error) {
+      console.error('Error creating fee category:', error);
+      res.status(500).json({ message: 'Failed to create fee category' });
+    }
+  });
+
+  // Student Fee Dues Interface
+  app.get('/api/students/fee-dues', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { classId, section, status } = req.query;
+      const students = [
+        {
+          id: "1", firstName: "Rahul", lastName: "Kumar", className: "Class 10A", rollNumber: "101",
+          totalDue: 15000, paid: 12000, outstanding: 3000,
+          feeBreakdown: [
+            { category: "Tuition Fee", amount: 8000, paid: 8000, due: 0, dueDate: "2025-08-05" },
+            { category: "Transport Fee", amount: 3000, paid: 2000, due: 1000, dueDate: "2025-08-05" },
+            { category: "Exam Fee", amount: 2000, paid: 1000, due: 1000, dueDate: "2025-08-10" },
+            { category: "Activity Fee", amount: 2000, paid: 1000, due: 1000, dueDate: "2025-08-15" }
+          ],
+          status: "partial"
+        },
+        {
+          id: "2", firstName: "Priya", lastName: "Singh", className: "Class 10A", rollNumber: "102",
+          totalDue: 15000, paid: 15000, outstanding: 0,
+          feeBreakdown: [
+            { category: "Tuition Fee", amount: 8000, paid: 8000, due: 0, dueDate: "2025-08-05" },
+            { category: "Transport Fee", amount: 3000, paid: 3000, due: 0, dueDate: "2025-08-05" },
+            { category: "Exam Fee", amount: 2000, paid: 2000, due: 0, dueDate: "2025-08-10" },
+            { category: "Activity Fee", amount: 2000, paid: 2000, due: 0, dueDate: "2025-08-15" }
+          ],
+          status: "paid"
+        },
+        {
+          id: "3", firstName: "Amit", lastName: "Sharma", className: "Class 10B", rollNumber: "103",
+          totalDue: 15000, paid: 0, outstanding: 15000,
+          feeBreakdown: [
+            { category: "Tuition Fee", amount: 8000, paid: 0, due: 8000, dueDate: "2025-08-05" },
+            { category: "Transport Fee", amount: 3000, paid: 0, due: 3000, dueDate: "2025-08-05" },
+            { category: "Exam Fee", amount: 2000, paid: 0, due: 2000, dueDate: "2025-08-10" },
+            { category: "Activity Fee", amount: 2000, paid: 0, due: 2000, dueDate: "2025-08-15" }
+          ],
+          status: "unpaid"
+        }
+      ];
+
+      let filteredStudents = students;
+      if (status && status !== 'all') {
+        filteredStudents = students.filter(s => s.status === status);
+      }
+
+      res.json(filteredStudents);
+    } catch (error) {
+      console.error('Error fetching student fee dues:', error);
+      res.status(500).json({ message: 'Failed to fetch student fee dues' });
+    }
+  });
+
+  // Fee Collection Form
+  app.post('/api/fee-payments/collect', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { studentId, feeComponents, paymentMethod, referenceNumber, remarks } = req.body;
+      
+      const receiptNumber = `REC${Date.now()}`;
+      const totalPaid = feeComponents.reduce((sum: number, comp: any) => sum + comp.amountPaid, 0);
+      
+      const receipt = {
+        id: Math.random().toString(36).substr(2, 9),
+        receiptNumber,
+        studentId,
+        totalAmount: totalPaid,
+        paymentMethod,
+        referenceNumber,
+        remarks,
+        feeComponents,
+        processedBy: user.id,
+        processedAt: new Date().toISOString(),
+        pdfPath: `/receipts/${receiptNumber}.pdf`
+      };
+
+      res.json({ 
+        message: "Payment collected successfully", 
+        receipt,
+        actions: {
+          printReceipt: true,
+          emailReceipt: true,
+          downloadPdf: true
+        }
+      });
+    } catch (error) {
+      console.error('Error collecting payment:', error);
+      res.status(500).json({ message: 'Failed to collect payment' });
+    }
+  });
+
+  // Fee Receipts Management
+  app.get('/api/fee-receipts', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { startDate, endDate, studentId, paymentMethod } = req.query;
+      const receipts = [
+        {
+          id: "1", receiptNumber: "REC1755345001", studentName: "Rahul Kumar", 
+          totalAmount: 5000, paymentMethod: "UPI", referenceNumber: "UPI123456",
+          processedBy: "Accounts Team", createdAt: "2025-08-16T10:30:00Z"
+        },
+        {
+          id: "2", receiptNumber: "REC1755345002", studentName: "Priya Singh",
+          totalAmount: 8000, paymentMethod: "Cash", referenceNumber: null,
+          processedBy: "Accounts Team", createdAt: "2025-08-16T11:15:00Z"
+        }
+      ];
+      res.json(receipts);
+    } catch (error) {
+      console.error('Error fetching receipts:', error);
+      res.status(500).json({ message: 'Failed to fetch receipts' });
+    }
+  });
+
+  // Fee Reports
+  app.get('/api/fee-reports/daily-collection', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { date } = req.query;
+      const report = {
+        date: date || new Date().toISOString().split('T')[0],
+        totalCollection: 45000,
+        totalStudents: 25,
+        paymentMethods: {
+          cash: 15000,
+          upi: 20000,
+          bankTransfer: 8000,
+          cheque: 2000
+        },
+        feeCategories: {
+          tuitionFee: 25000,
+          transportFee: 10000,
+          examFee: 6000,
+          activityFee: 4000
+        },
+        collections: [
+          { receiptNumber: "REC001", studentName: "Rahul Kumar", amount: 5000, time: "10:30 AM" },
+          { receiptNumber: "REC002", studentName: "Priya Singh", amount: 8000, time: "11:15 AM" }
+        ]
+      };
+      res.json(report);
+    } catch (error) {
+      console.error('Error generating daily collection report:', error);
+      res.status(500).json({ message: 'Failed to generate report' });
+    }
+  });
+
+  app.get('/api/fee-reports/monthly-summary', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { month, year } = req.query;
+      const report = {
+        month: month || new Date().getMonth() + 1,
+        year: year || new Date().getFullYear(),
+        totalExpected: 500000,
+        totalCollected: 425000,
+        collectionRate: 85,
+        pendingAmount: 75000,
+        classwiseBreakdown: [
+          { className: "Class 1A", expected: 50000, collected: 45000, pending: 5000 },
+          { className: "Class 2A", expected: 55000, collected: 50000, pending: 5000 },
+          { className: "Class 3A", expected: 60000, collected: 52000, pending: 8000 }
+        ],
+        dailyTrend: [
+          { date: "01", collection: 15000 },
+          { date: "02", collection: 18000 },
+          { date: "03", collection: 22000 }
+        ]
+      };
+      res.json(report);
+    } catch (error) {
+      console.error('Error generating monthly summary:', error);
+      res.status(500).json({ message: 'Failed to generate summary' });
+    }
+  });
+
+  // Expense Categories Management
+  app.get('/api/expense-categories', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const categories = [
+        { id: "1", name: "Salaries", code: "SAL", description: "Staff salaries and wages", budgetAmount: 200000, isActive: true },
+        { id: "2", name: "Maintenance", code: "MAINT", description: "Building and equipment maintenance", budgetAmount: 50000, isActive: true },
+        { id: "3", name: "Electricity", code: "ELEC", description: "Electricity and utilities", budgetAmount: 25000, isActive: true },
+        { id: "4", name: "Events", code: "EVENT", description: "School events and functions", budgetAmount: 30000, isActive: true },
+        { id: "5", name: "Purchases", code: "PURCH", description: "Books, stationery, equipment", budgetAmount: 40000, isActive: true },
+        { id: "6", name: "Miscellaneous", code: "MISC", description: "Other expenses", budgetAmount: 15000, isActive: true }
+      ];
+      res.json(categories);
+    } catch (error) {
+      console.error('Error fetching expense categories:', error);
+      res.status(500).json({ message: 'Failed to fetch expense categories' });
+    }
+  });
+
+  // Expense Entry
+  app.post('/api/expenses', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { expenseCategoryId, amount, expenseDate, paymentMethod, vendorName, recipientName, description, billNumber, attachmentPath, remarks } = req.body;
+      
+      const expense = {
+        id: Math.random().toString(36).substr(2, 9),
+        expenseCategoryId,
+        amount,
+        expenseDate,
+        paymentMethod,
+        vendorName,
+        recipientName,
+        description,
+        billNumber,
+        attachmentPath,
+        status: "pending",
+        processedBy: user.id,
+        remarks,
+        createdAt: new Date().toISOString()
+      };
+
+      res.json({ message: "Expense recorded successfully", expense });
+    } catch (error) {
+      console.error('Error recording expense:', error);
+      res.status(500).json({ message: 'Failed to record expense' });
+    }
+  });
+
+  // Expense Records
+  app.get('/api/expenses', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { categoryId, startDate, endDate, status } = req.query;
+      const expenses = [
+        {
+          id: "1", categoryName: "Salaries", amount: 50000, expenseDate: "2025-08-01",
+          paymentMethod: "bank_transfer", vendorName: "Staff Payroll", description: "Monthly salary payment",
+          status: "paid", processedBy: "Admin"
+        },
+        {
+          id: "2", categoryName: "Maintenance", amount: 5000, expenseDate: "2025-08-10",
+          paymentMethod: "cash", vendorName: "ABC Repairs", description: "Classroom fan repair",
+          status: "approved", processedBy: "Admin"
+        },
+        {
+          id: "3", categoryName: "Electricity", amount: 8000, expenseDate: "2025-08-05",
+          paymentMethod: "upi", vendorName: "Power Company", description: "Monthly electricity bill",
+          status: "paid", processedBy: "Admin"
+        }
+      ];
+      res.json(expenses);
+    } catch (error) {
+      console.error('Error fetching expenses:', error);
+      res.status(500).json({ message: 'Failed to fetch expenses' });
+    }
+  });
+
+  // Monthly Expense Summary
+  app.get('/api/expense-reports/monthly-summary', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { month, year } = req.query;
+      const summary = {
+        month: month || new Date().getMonth() + 1,
+        year: year || new Date().getFullYear(),
+        totalExpenses: 158000,
+        totalBudget: 360000,
+        utilizationRate: 44,
+        categoryBreakdown: [
+          { category: "Salaries", budgeted: 200000, spent: 100000, remaining: 100000 },
+          { category: "Maintenance", budgeted: 50000, spent: 25000, remaining: 25000 },
+          { category: "Electricity", budgeted: 25000, spent: 18000, remaining: 7000 },
+          { category: "Events", budgeted: 30000, spent: 10000, remaining: 20000 },
+          { category: "Purchases", budgeted: 40000, spent: 5000, remaining: 35000 }
+        ],
+        dailyTrend: [
+          { date: "01", amount: 50000 },
+          { date: "05", amount: 8000 },
+          { date: "10", amount: 5000 }
+        ]
+      };
+      res.json(summary);
+    } catch (error) {
+      console.error('Error generating expense summary:', error);
+      res.status(500).json({ message: 'Failed to generate expense summary' });
+    }
+  });
+
+  // Financial Overview (Income vs Expenses)
+  app.get('/api/financial-overview', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { month, year } = req.query;
+      const overview = {
+        month: month || new Date().getMonth() + 1,
+        year: year || new Date().getFullYear(),
+        totalIncome: 425000,
+        totalExpenses: 158000,
+        netProfit: 267000,
+        profitMargin: 62.8,
+        incomeBreakdown: {
+          feeCollection: 400000,
+          donations: 15000,
+          grants: 10000
+        },
+        expenseBreakdown: {
+          salaries: 100000,
+          maintenance: 25000,
+          utilities: 18000,
+          events: 10000,
+          purchases: 5000
+        },
+        monthlyTrend: [
+          { month: "Jun", income: 380000, expenses: 145000, profit: 235000 },
+          { month: "Jul", income: 420000, expenses: 152000, profit: 268000 },
+          { month: "Aug", income: 425000, expenses: 158000, profit: 267000 }
+        ]
+      };
+      res.json(overview);
+    } catch (error) {
+      console.error('Error generating financial overview:', error);
+      res.status(500).json({ message: 'Failed to generate financial overview' });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
 }

@@ -1,0 +1,161 @@
+Design a Complete Fee and Expense Management Module for Accounts Team Dashboard
+
+In a school management system, the Accounts Team plays a critical role in managing both student fees and institutional expenses. This prompt outlines the key features, workflows, and UI components that need to be built to support their responsibilities.
+
+🧾 Fee Collection Workflow
+
+Fee Structure Setup:
+
+Define multiple types of fees (e.g., Tuition Fee, Transport Fee, Exam Fee, Hostel Fee, etc.).
+
+Support class-wise, term-wise, and custom fee breakdowns.
+
+Set due dates and auto-calculate late fees (optional).
+
+Student Fee Dues Interface:
+
+Accounts team should see a searchable list of students.
+
+On selecting a student, the system should show:
+
+Total fee due
+
+Fee already paid
+
+Outstanding balance
+
+Fee breakdown per category (with due dates)
+
+UI must support filtering by class, section, fee status (Paid, Partial, Unpaid).
+
+Fee Collection Form (Entry UI):
+
+Allow the accounts team to:
+
+Select which fee components are being paid now.
+
+Accept payments in Cash / UPI / Bank Transfer / Cheque.
+
+Enter reference number if applicable.
+
+Enter remarks (e.g., "Paid ₹500 advance for hostel").
+
+On submission:
+
+Update the student’s fee history.
+
+Auto-generate a receipt (print/download/email).
+
+Reflect payment in the backend for future audits.
+
+📄 Student Fee Receipts & Reports
+
+Generate downloadable PDF receipts with:
+
+School name/logo
+
+Student details
+
+Paid fee breakdown
+
+Balance (if any)
+
+Receipt number and payment date
+
+Admin can view:
+
+Daily/weekly/monthly collection reports
+
+Payment mode-wise report (cash, UPI, cheque, etc.)
+
+💸 Expense Management Workflow
+
+Expense Categories Setup:
+
+Create and manage categories like:
+
+Salaries
+
+Maintenance
+
+Electricity
+
+Events
+
+Purchases (e.g., books, benches)
+
+Miscellaneous
+
+Add Expense Entry UI:
+
+Fields:
+
+Date
+
+Expense type (dropdown)
+
+Amount
+
+Payment mode
+
+Vendor or recipient name
+
+Optional notes
+
+Option to attach receipts/invoice (PDF/image upload)
+
+View Expense Records:
+
+Show expense list with filters:
+
+By category
+
+Date range
+
+Amount
+
+Export to Excel or PDF
+
+Monthly Expense Summary:
+
+Pie chart or bar graph showing expense distribution by category
+
+Monthly trends (graph) for financial analysis
+
+🧑‍💼 Accounts Dashboard Features
+
+You mentioned you already have an Accounts Team Dashboard UI. Based on that, ensure the following sections are present:
+
+Fee Section
+
+“Pending Fees” quick stats
+
+Fee collection form
+
+Paid history
+
+Student search and filters
+
+Expense Section
+
+Add new expense
+
+View expense list
+
+Monthly expense report
+
+Reports Section
+
+Download daily collection
+
+Fee summary per class
+
+Expense vs. Income report
+
+Settings Section
+
+Define/edit fee categories
+
+Define/edit expense categories
+
+Manage receipt formats
