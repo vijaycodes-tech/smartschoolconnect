@@ -235,9 +235,13 @@ export default function TeacherDashboard() {
             </div>
           </div>
         <div className="flex items-center space-x-3">
-          <Button className="btn-professional shadow-sm">
-            <Clock className="h-4 w-4 mr-2" />
-            Schedule
+          <Button 
+            variant="outline" 
+            className="shadow-sm"
+            onClick={() => setSelectedTab("dashboard-access")}
+          >
+            <Settings className="h-4 w-4 mr-2" />
+            Dashboard Access
           </Button>
           <Button variant="outline" className="shadow-sm">
             <MessageSquare className="h-4 w-4 mr-2" />
@@ -455,35 +459,16 @@ export default function TeacherDashboard() {
               variant="outline" 
               className="w-full" 
               data-testid="button-mark-attendance"
-              onClick={() => showConfirmation(
-                "Mark Attendance",
-                "Record student attendance for today's classes.",
-                () => {
-                  setMarkAttendanceDialog(true)
-                  toast({ title: "Attendance", description: "Opening attendance marking system..." })
-                }
-              )}
+              onClick={() => {
+                setMarkAttendanceDialog(true)
+                toast({ title: "Attendance", description: "Opening attendance marking system..." })
+              }}
             >
               <CheckCircle className="h-4 w-4 mr-2" />
               Mark Attendance
             </Button>
             
-            <Button 
-              variant="outline" 
-              className="w-full" 
-              data-testid="button-grade-assignments"
-              onClick={() => showConfirmation(
-                "Grade Assignments",
-                "Review and grade submitted student assignments.",
-                () => {
-                  setSelectedTab("assignments")
-                  toast({ title: "Grading", description: "Loading assignments for grading..." })
-                }
-              )}
-            >
-              <ClipboardCheck className="h-4 w-4 mr-2" />
-              Grade Assignments
-            </Button>
+
             
             <Button 
               variant="outline" 
@@ -524,14 +509,10 @@ export default function TeacherDashboard() {
               variant="outline" 
               className="w-full" 
               data-testid="button-class-analytics"
-              onClick={() => showConfirmation(
-                "Class Analytics",
-                "View detailed performance analytics for your classes.",
-                () => {
-                  setSelectedTab("analytics")
-                  toast({ title: "Analytics", description: "Loading class performance data..." })
-                }
-              )}
+              onClick={() => {
+                setSelectedTab("analytics")
+                toast({ title: "Analytics", description: "Loading class performance data..." })
+              }}
             >
               <TrendingUp className="h-4 w-4 mr-2" />
               Class Analytics
@@ -541,14 +522,10 @@ export default function TeacherDashboard() {
               variant="outline" 
               className="w-full" 
               data-testid="button-homework-assign"
-              onClick={() => showConfirmation(
-                "Assign Homework",
-                "Create and assign homework tasks to students.",
-                () => {
-                  setSelectedTab("homework")
-                  toast({ title: "Homework", description: "Opening homework assignment system..." })
-                }
-              )}
+              onClick={() => {
+                setCreateAssignmentDialog(true)
+                toast({ title: "Homework", description: "Opening homework assignment system..." })
+              }}
             >
               <BookOpen className="h-4 w-4 mr-2" />
               Assign Homework
@@ -591,22 +568,7 @@ export default function TeacherDashboard() {
               Resources
             </Button>
             
-            <Button 
-              variant="outline" 
-              className="w-full" 
-              data-testid="button-classroom-management"
-              onClick={() => showConfirmation(
-                "Classroom Management",
-                "Access classroom management tools and seating arrangements.",
-                () => {
-                  toast({ title: "Classroom Management", description: "Loading classroom tools..." })
-                  showUndoToast({ message: "Classroom management access", onUndo: () => toast({ title: "Undone", description: "Classroom tools were closed." }) })
-                }
-              )}
-            >
-              <ShieldCheck className="h-4 w-4 mr-2" />
-              Classroom Tools
-            </Button>
+
             
             <Link href="/exam-management">
               <Button 
@@ -624,69 +586,62 @@ export default function TeacherDashboard() {
       {/* Main Dashboard Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6 animate-fade-in">
         <div className="bg-white rounded-xl border shadow-sm p-2">
-          <TabsList className="grid w-full grid-cols-9 bg-gray-50 rounded-lg p-1">
+          <TabsList className="grid w-full grid-cols-7 bg-gray-50 rounded-lg p-1">
             <TabsTrigger 
               value="classes"
               className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
             >
               <GraduationCap className="h-4 w-4 mr-1" />
-              My Classes
+              Class Management
             </TabsTrigger>
             <TabsTrigger 
               value="assignments"
               className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
             >
               <FileText className="h-4 w-4 mr-1" />
-              Assignments
+              Student Work
             </TabsTrigger>
             <TabsTrigger 
               value="attendance"
               className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
             >
               <CheckCircle className="h-4 w-4 mr-1" />
-              Attendance
-            </TabsTrigger>
-            <TabsTrigger 
-              value="homework"
-              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
-            >
-              <BookOpen className="h-4 w-4 mr-1" />
-              Homework
+              Daily Attendance
             </TabsTrigger>
             <TabsTrigger 
               value="analytics"
               className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
             >
               <BarChart3 className="h-4 w-4 mr-1" />
-              Analytics
+              Performance Reports
             </TabsTrigger>
             <TabsTrigger 
               value="lesson-plans"
               className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
             >
               <Calendar className="h-4 w-4 mr-1" />
-              Lesson Plans
+              Teaching Resources
             </TabsTrigger>
             <TabsTrigger 
               value="parent-messages"
               className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
             >
               <MessageSquare className="h-4 w-4 mr-1" />
-              Parent Messages
+              Parent Communication
             </TabsTrigger>
             <TabsTrigger 
               value="profile"
               className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
             >
               <User className="h-4 w-4 mr-1" />
-              Teacher Profile
+              My Profile
             </TabsTrigger>
             <TabsTrigger 
               value="dashboard-access"
               className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
             >
               <Settings className="h-4 w-4 mr-1" />
-              Dashboard Access
+              System Access
             </TabsTrigger>
           </TabsList>
         </div>
@@ -1111,7 +1066,7 @@ export default function TeacherDashboard() {
                   <div className="text-sm text-muted-foreground space-y-1">
                     {attendanceMode === 'per-class' ? (
                       <>
-                        <p>Current Period: 3 Present, 1 Absent (75% attendance)</p>
+                        <p>Current Period: 22 Present, 3 Absent (88% attendance)</p>
                         <p>Student with Pattern Issues: Rajesh Kumar (absent P3 & P4)</p>
                         <p>Cross-Class Comparison: This class performing 5% below average</p>
                       </>
@@ -1171,21 +1126,21 @@ export default function TeacherDashboard() {
           </Card>
         </TabsContent>
 
-        {/* Homework Tab */}
-        <TabsContent value="homework" className="space-y-4">
+        {/* Analytics Tab */}
+        <TabsContent value="analytics" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Homework Management</CardTitle>
-              <CardDescription>Post homework messages with images and send to students via app & WhatsApp</CardDescription>
+              <CardTitle>Class Performance Analytics</CardTitle>
+              <CardDescription>Detailed analytics and performance metrics for your classes</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Class Selection for Multi-Class Teachers */}
               {teacherClasses && teacherClasses.length > 1 && (
                 <div className="space-y-2">
-                  <Label htmlFor="homework-class">Select Class</Label>
+                  <Label htmlFor="analytics-class">Select Class for Analytics</Label>
                   <Select>
                     <SelectTrigger>
-                      <SelectValue placeholder="Choose class to send homework" />
+                      <SelectValue placeholder="Choose class to view analytics" />
                     </SelectTrigger>
                     <SelectContent>
                       {teacherClasses.map((cls: any) => (
@@ -1198,165 +1153,75 @@ export default function TeacherDashboard() {
                 </div>
               )}
 
-              {/* Homework Content */}
+              {/* Analytics Charts */}
               <div className="space-y-4 border rounded-lg p-4">
-                <h4 className="font-medium">Post New Homework</h4>
-                <div className="space-y-2">
-                  <Label htmlFor="homework-message">Homework Message</Label>
-                  <Textarea 
-                    id="homework-message"
-                    placeholder="Type your homework instructions here..."
-                    className="min-h-[100px]"
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="homework-image">Attach Image (Optional)</Label>
-                  <Input type="file" id="homework-image" accept="image/*" />
-                </div>
-
-                <div className="flex gap-2">
-                  <Button 
-                    disabled={!isPresentToday}
-                    onClick={() => {
-                      const homeworkText = (document.getElementById('homework-message') as HTMLTextAreaElement)?.value
-                      if (!homeworkText?.trim()) {
-                        toast({
-                          title: "Error",
-                          description: "Please enter homework message before sending",
-                          variant: "destructive"
-                        })
-                        return
-                      }
-                      
-                      showConfirmation(
-                        "Send Homework",
-                        `Send homework to all students via app and WhatsApp? This will reach ${teacherClasses?.[0]?.studentsCount || 'all'} students.`,
-                        () => {
-                          const undoAction = () => {
-                            toast({
-                              title: "Undone",
-                              description: "Homework message sending cancelled (if possible)",
-                            })
-                          }
-                          saveWithUndo(
-                            'SEND_HOMEWORK',
-                            { message: homeworkText, recipients: teacherClasses?.[0]?.studentsCount || 0 },
-                            undoAction,
-                            "Homework sent to students via app and WhatsApp"
-                          )
-                        }
-                      )
-                    }}
-                    data-testid="send-homework"
-                  >
-                    <Send className="h-4 w-4 mr-2" />
-                    Send to App & WhatsApp
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    disabled={!isPresentToday}
-                    onClick={() => {
-                      const homeworkText = (document.getElementById('homework-message') as HTMLTextAreaElement)?.value
-                      if (!homeworkText?.trim()) {
-                        toast({
-                          title: "Error",
-                          description: "Please enter homework message before saving",
-                          variant: "destructive"
-                        })
-                        return
-                      }
-                      
-                      showConfirmation(
-                        "Save Draft",
-                        "Save homework message as draft? You can send it later.",
-                        () => {
-                          const undoAction = () => {
-                            toast({
-                              title: "Undone",
-                              description: "Draft deleted",
-                            })
-                          }
-                          saveWithUndo(
-                            'SAVE_HOMEWORK_DRAFT',
-                            { message: homeworkText },
-                            undoAction,
-                            "Homework saved as draft"
-                          )
-                        }
-                      )
-                    }}
-                    data-testid="save-homework-draft"
-                  >
-                    <Upload className="h-4 w-4 mr-2" />
-                    Save as Draft
-                  </Button>
-                </div>
-              </div>
-
-              {/* Student Contact Information */}
-              <div className="space-y-4">
-                <h4 className="font-medium">Student Contact Details (Selected Class)</h4>
-                <div className="border rounded-lg max-h-64 overflow-y-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Student ID</TableHead>
-                        <TableHead>Name</TableHead>
-                        <TableHead>WhatsApp Number</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      <TableRow>
-                        <TableCell>STU001</TableCell>
-                        <TableCell>Arjun Sharma</TableCell>
-                        <TableCell>+91 9876543210</TableCell>
-                        <TableCell><Badge variant="outline">Active</Badge></TableCell>
-                      </TableRow>
-                      <TableRow>
-                        <TableCell>STU002</TableCell>
-                        <TableCell>Priya Patel</TableCell>
-                        <TableCell>+91 9876543211</TableCell>
-                        <TableCell><Badge variant="outline">Active</Badge></TableCell>
-                      </TableRow>
-                      <TableRow>
-                        <TableCell>STU003</TableCell>
-                        <TableCell>Rajesh Kumar</TableCell>
-                        <TableCell>+91 9876543212</TableCell>
-                        <TableCell><Badge variant="outline">Active</Badge></TableCell>
-                      </TableRow>
-                      <TableRow>
-                        <TableCell>STU004</TableCell>
-                        <TableCell>Anita Singh</TableCell>
-                        <TableCell>+91 9876543213</TableCell>
-                        <TableCell><Badge variant="outline">Active</Badge></TableCell>
-                      </TableRow>
-                    </TableBody>
-                  </Table>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  💡 Homework messages will be sent to all active students in the selected class via both app notifications and WhatsApp.
-                </p>
-              </div>
-
-              {/* Recent Homework History */}
-              <div className="space-y-2">
-                <h4 className="font-medium">Recent Homework Sent</h4>
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                    <div>
-                      <span className="text-sm font-medium">Math Problems - Chapter 5</span>
-                      <p className="text-xs text-muted-foreground">Sent to Class 8A • 2 hours ago</p>
-                    </div>
-                    <Badge>Delivered to 18 students</Badge>
+                <h4 className="font-medium">Class Performance Overview</h4>
+                {/* Analytics Charts */}
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <h5 className="font-medium mb-2">Weekly Attendance Trend</h5>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <LineChart data={weeklyAttendance}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="day" />
+                        <YAxis />
+                        <Tooltip />
+                        <Line type="monotone" dataKey="attendance" stroke="#8884d8" strokeWidth={2} />
+                      </LineChart>
+                    </ResponsiveContainer>
                   </div>
-                  <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                  
+                  <div>
+                    <h5 className="font-medium mb-2">Grade Distribution</h5>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <BarChart data={gradeDistribution}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="grade" />
+                        <YAxis />
+                        <Tooltip />
+                        <Bar dataKey="count" fill="#8884d8" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+
+              {/* Class Performance Summary */}
+              <div className="space-y-4">
+                <h4 className="font-medium">Class Performance Summary</h4>
+                <div className="grid gap-4 md:grid-cols-3">
+                  <Card className="p-4">
+                    <div className="text-2xl font-bold text-green-600">88%</div>
+                    <div className="text-sm text-muted-foreground">Average Attendance</div>
+                  </Card>
+                  <Card className="p-4">
+                    <div className="text-2xl font-bold text-blue-600">82%</div>
+                    <div className="text-sm text-muted-foreground">Assignment Completion</div>
+                  </Card>
+                  <Card className="p-4">
+                    <div className="text-2xl font-bold text-purple-600">B+</div>
+                    <div className="text-sm text-muted-foreground">Class Average Grade</div>
+                  </Card>
+                </div>
+              </div>
+
+              {/* Top Performers */}
+              <div className="space-y-2">
+                <h4 className="font-medium">Top Performers This Month</h4>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center p-2 bg-green-50 rounded">
                     <div>
-                      <span className="text-sm font-medium">Science Project Guidelines</span>
-                      <p className="text-xs text-muted-foreground">Sent to Class 7B • Yesterday</p>
+                      <span className="text-sm font-medium">Priya Patel</span>
+                      <p className="text-xs text-muted-foreground">95% Attendance • All Assignments Completed</p>
                     </div>
-                    <Badge variant="outline">Delivered to 20 students</Badge>
+                    <Badge className="bg-green-100 text-green-800">Excellent</Badge>
+                  </div>
+                  <div className="flex justify-between items-center p-2 bg-blue-50 rounded">
+                    <div>
+                      <span className="text-sm font-medium">Arjun Sharma</span>
+                      <p className="text-xs text-muted-foreground">92% Attendance • High Quiz Scores</p>
+                    </div>
+                    <Badge className="bg-blue-100 text-blue-800">Very Good</Badge>
                   </div>
                 </div>
               </div>
