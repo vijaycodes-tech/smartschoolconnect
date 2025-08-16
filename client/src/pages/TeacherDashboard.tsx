@@ -241,7 +241,7 @@ export default function TeacherDashboard() {
             onClick={() => setSelectedTab("dashboard-access")}
           >
             <Settings className="h-4 w-4 mr-2" />
-            Dashboard Access
+            System Access
           </Button>
           <Button variant="outline" className="shadow-sm">
             <MessageSquare className="h-4 w-4 mr-2" />
@@ -636,13 +636,7 @@ export default function TeacherDashboard() {
               <User className="h-4 w-4 mr-1" />
               My Profile
             </TabsTrigger>
-            <TabsTrigger 
-              value="dashboard-access"
-              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
-            >
-              <Settings className="h-4 w-4 mr-1" />
-              System Access
-            </TabsTrigger>
+
           </TabsList>
         </div>
 
@@ -2142,6 +2136,231 @@ export default function TeacherDashboard() {
               </div>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Resource Library Dialog */}
+      <Dialog open={resourceLibraryDialog} onOpenChange={setResourceLibraryDialog}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>Teaching Resources Library</DialogTitle>
+            <DialogDescription>
+              Access and manage your teaching materials, lesson plans, and educational resources
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6">
+            {/* Resource Categories */}
+            <div className="grid gap-4 md:grid-cols-3">
+              <Card className="p-4 hover:shadow-md transition-shadow">
+                <div className="flex items-center gap-3 mb-3">
+                  <FileText className="h-8 w-8 text-blue-600" />
+                  <div>
+                    <h3 className="font-semibold">Lesson Plans</h3>
+                    <p className="text-sm text-muted-foreground">12 files</p>
+                  </div>
+                </div>
+                <Button variant="outline" size="sm">Browse Files</Button>
+              </Card>
+              
+              <Card className="p-4 hover:shadow-md transition-shadow">
+                <div className="flex items-center gap-3 mb-3">
+                  <BookOpen className="h-8 w-8 text-green-600" />
+                  <div>
+                    <h3 className="font-semibold">Worksheets</h3>
+                    <p className="text-sm text-muted-foreground">25 files</p>
+                  </div>
+                </div>
+                <Button variant="outline" size="sm">Browse Files</Button>
+              </Card>
+              
+              <Card className="p-4 hover:shadow-md transition-shadow">
+                <div className="flex items-center gap-3 mb-3">
+                  <Upload className="h-8 w-8 text-purple-600" />
+                  <div>
+                    <h3 className="font-semibold">Upload New</h3>
+                    <p className="text-sm text-muted-foreground">Add resources</p>
+                  </div>
+                </div>
+                <Button variant="outline" size="sm">Upload Files</Button>
+              </Card>
+            </div>
+
+            {/* Recent Resources */}
+            <div>
+              <h4 className="font-medium mb-3">Recently Added Resources</h4>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <FileText className="h-5 w-5 text-blue-600" />
+                    <div>
+                      <p className="font-medium">Chapter 5 - Algebra Basics</p>
+                      <p className="text-sm text-muted-foreground">Mathematics • Added 2 days ago</p>
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="sm">View</Button>
+                </div>
+                
+                <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <BookOpen className="h-5 w-5 text-green-600" />
+                    <div>
+                      <p className="font-medium">Practice Worksheet - Fractions</p>
+                      <p className="text-sm text-muted-foreground">Mathematics • Added 1 week ago</p>
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="sm">View</Button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setResourceLibraryDialog(false)}>
+              Close
+            </Button>
+            <Button>
+              <Upload className="h-4 w-4 mr-2" />
+              Upload New Resource
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Parent Meeting Dialog */}
+      <Dialog open={parentMeetingDialog} onOpenChange={setParentMeetingDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Schedule Parent Meetings</DialogTitle>
+            <DialogDescription>
+              Organize parent-teacher conferences and meetings for student discussions
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6">
+            {/* Meeting Type Selection */}
+            <div className="space-y-3">
+              <Label>Meeting Type</Label>
+              <div className="grid gap-3 md:grid-cols-2">
+                <Button variant="outline" className="h-20 flex-col">
+                  <Users className="h-6 w-6 mb-2" />
+                  Individual Meeting
+                  <span className="text-xs text-muted-foreground">One-on-one with parent</span>
+                </Button>
+                <Button variant="outline" className="h-20 flex-col">
+                  <MessageSquare className="h-6 w-6 mb-2" />
+                  Group Meeting
+                  <span className="text-xs text-muted-foreground">Multiple parents</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Student Selection */}
+            <div className="space-y-2">
+              <Label htmlFor="student-select">Select Student(s)</Label>
+              <Select>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose student for meeting" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="student1">Arjun Sharma - Class 10A</SelectItem>
+                  <SelectItem value="student2">Priya Patel - Class 10A</SelectItem>
+                  <SelectItem value="student3">Rajesh Kumar - Class 10A</SelectItem>
+                  <SelectItem value="student4">Anita Singh - Class 10A</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Date and Time */}
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="meeting-date">Meeting Date</Label>
+                <Input 
+                  id="meeting-date"
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="meeting-time">Meeting Time</Label>
+                <Select>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select time slot" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="09:00">9:00 AM</SelectItem>
+                    <SelectItem value="10:00">10:00 AM</SelectItem>
+                    <SelectItem value="11:00">11:00 AM</SelectItem>
+                    <SelectItem value="14:00">2:00 PM</SelectItem>
+                    <SelectItem value="15:00">3:00 PM</SelectItem>
+                    <SelectItem value="16:00">4:00 PM</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Meeting Purpose */}
+            <div className="space-y-2">
+              <Label htmlFor="meeting-purpose">Meeting Purpose</Label>
+              <Textarea 
+                id="meeting-purpose"
+                placeholder="Describe the reason for this meeting (e.g., discuss academic progress, behavior concerns, exam preparation, etc.)"
+                className="min-h-[100px]"
+              />
+            </div>
+
+            {/* Communication Method */}
+            <div className="space-y-3">
+              <Label>Send Meeting Invitation Via</Label>
+              <div className="flex gap-4">
+                <label className="flex items-center space-x-2">
+                  <input type="checkbox" defaultChecked />
+                  <span className="text-sm">WhatsApp</span>
+                </label>
+                <label className="flex items-center space-x-2">
+                  <input type="checkbox" defaultChecked />
+                  <span className="text-sm">App Notification</span>
+                </label>
+                <label className="flex items-center space-x-2">
+                  <input type="checkbox" />
+                  <span className="text-sm">SMS</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setParentMeetingDialog(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => {
+                showConfirmation(
+                  "Schedule Meeting",
+                  "Send meeting invitation to selected parent(s)?",
+                  () => {
+                    const undoAction = () => {
+                      toast({
+                        title: "Undone",
+                        description: "Meeting invitation cancelled",
+                      })
+                    }
+                    saveWithUndo(
+                      'SCHEDULE_PARENT_MEETING',
+                      { 
+                        date: selectedDate,
+                        students: ['Selected Student'],
+                        purpose: 'Parent-Teacher Meeting'
+                      },
+                      undoAction,
+                      "Meeting invitation sent to parent(s)"
+                    )
+                    setParentMeetingDialog(false)
+                  }
+                )
+              }}
+            >
+              <Calendar className="h-4 w-4 mr-2" />
+              Schedule Meeting
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
