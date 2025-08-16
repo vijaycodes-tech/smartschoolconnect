@@ -101,6 +101,9 @@ export default function ExamManagement() {
   const [studentReportDialog, setStudentReportDialog] = useState(false)
   const [selectedStudent, setSelectedStudent] = useState<any>(null)
   const [selectedExamType, setSelectedExamType] = useState<string>("")
+  const [selectedClass, setSelectedClass] = useState<string>("")
+  const [selectedGrade, setSelectedGrade] = useState<string>("")
+  const [studentSearch, setStudentSearch] = useState<string>("")
   const [marksData, setMarksData] = useState<StudentMark[]>([])
   const [studentCompleteMarks, setStudentCompleteMarks] = useState<any[]>([])
 
@@ -526,217 +529,324 @@ export default function ExamManagement() {
         {/* Student Complete Reports Tab */}
         <TabsContent value="student-reports" className="tab-content">
           <div className="grid gap-6">
-            {/* Student Report Selection */}
+            {/* Filter and Search Controls */}
             <Card className="shadow-professional">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Users className="h-5 w-5 text-blue-600" />
-                  Student Complete Report Viewer
+                  Student Report Management Center
                 </CardTitle>
                 <CardDescription>
-                  View how all subject marks combine for each student per exam type
+                  Comprehensive student performance analysis and report generation system
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid md:grid-cols-2 gap-4">
+                <div className="grid md:grid-cols-4 gap-4">
                   <div>
-                    <Label htmlFor="exam-type">Select Exam Type</Label>
+                    <Label htmlFor="exam-type-filter">Exam Type</Label>
                     <Select value={selectedExamType} onValueChange={setSelectedExamType}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Choose an exam type" />
+                        <SelectValue placeholder="All Exam Types" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="">All Types</SelectItem>
                         {examTypes.map((type) => (
                           <SelectItem key={type.id} value={type.id}>
-                            {type.name} ({type.code})
+                            {type.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
+                  <div>
+                    <Label htmlFor="class-filter">Class</Label>
+                    <Select value={selectedClass} onValueChange={setSelectedClass}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All Classes" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">All Classes</SelectItem>
+                        <SelectItem value="10-A">Class 10-A</SelectItem>
+                        <SelectItem value="10-B">Class 10-B</SelectItem>
+                        <SelectItem value="9-A">Class 9-A</SelectItem>
+                        <SelectItem value="9-B">Class 9-B</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="grade-filter">Performance Grade</Label>
+                    <Select value={selectedGrade} onValueChange={setSelectedGrade}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All Grades" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">All Grades</SelectItem>
+                        <SelectItem value="A+">Grade A+</SelectItem>
+                        <SelectItem value="A">Grade A</SelectItem>
+                        <SelectItem value="B+">Grade B+</SelectItem>
+                        <SelectItem value="B">Grade B</SelectItem>
+                        <SelectItem value="C">Grade C</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                   <div className="flex items-end">
-                    <Button className="w-full">
+                    <Button className="w-full" onClick={() => {}}>
                       <Search className="h-4 w-4 mr-2" />
-                      Load Student Reports
+                      Apply Filters
+                    </Button>
+                  </div>
+                </div>
+                
+                <div className="flex gap-4">
+                  <div className="flex-1">
+                    <Label htmlFor="student-search">Search Student</Label>
+                    <Input
+                      id="student-search"
+                      placeholder="Search by name, roll number, or ID..."
+                      value={studentSearch}
+                      onChange={(e) => setStudentSearch(e.target.value)}
+                      className="mt-1"
+                    />
+                  </div>
+                  <div className="flex items-end gap-2">
+                    <Button variant="outline">
+                      <Filter className="h-4 w-4 mr-2" />
+                      Advanced Filter
+                    </Button>
+                    <Button variant="outline">
+                      <Download className="h-4 w-4 mr-2" />
+                      Export Reports
                     </Button>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Example Student Complete Report */}
+            {/* Quick Stats Overview */}
+            <div className="stats-grid">
+              <Card className="card-hover shadow-professional">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+                  <Users className="h-4 w-4 text-blue-600" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">156</div>
+                  <p className="text-xs text-muted-foreground">Across all classes</p>
+                </CardContent>
+              </Card>
+              
+              <Card className="card-hover shadow-professional">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Reports Generated</CardTitle>
+                  <FileText className="h-4 w-4 text-green-600" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">89</div>
+                  <p className="text-xs text-muted-foreground">This exam cycle</p>
+                </CardContent>
+              </Card>
+              
+              <Card className="card-hover shadow-professional">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Average Performance</CardTitle>
+                  <TrendingUp className="h-4 w-4 text-yellow-600" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">84.2%</div>
+                  <p className="text-xs text-muted-foreground">Class average</p>
+                </CardContent>
+              </Card>
+              
+              <Card className="card-hover shadow-professional">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Top Performers</CardTitle>
+                  <Award className="h-4 w-4 text-purple-600" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">23</div>
+                  <p className="text-xs text-muted-foreground">Grade A+ students</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Student Reports Grid */}
             {selectedExamType && (
               <Card className="shadow-professional">
                 <CardHeader>
-                  <CardTitle>Student Marks Summary - {examTypes.find(t => t.id === selectedExamType)?.name}</CardTitle>
-                  <CardDescription>Complete marks from all subject teachers</CardDescription>
+                  <CardTitle className="flex items-center justify-between">
+                    <span>Student Performance Reports - {examTypes.find(t => t.id === selectedExamType)?.name}</span>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline">
+                        <BarChart3 className="h-4 w-4 mr-2" />
+                        Class Analytics
+                      </Button>
+                      <Button size="sm" variant="outline">
+                        <Download className="h-4 w-4 mr-2" />
+                        Bulk Download
+                      </Button>
+                    </div>
+                  </CardTitle>
+                  <CardDescription>Detailed performance analysis for each student</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-6">
-                    {/* Sample student data showing complete marks */}
-                    <div className="grid gap-4">
-                      <div className="p-4 border rounded-lg">
+                  <div className="space-y-4">
+                    {/* Student Performance Cards */}
+                    {[
+                      { 
+                        id: "STD001", 
+                        name: "John Doe", 
+                        rollNo: "2024001", 
+                        class: "10-A", 
+                        totalMarks: 425, 
+                        maxMarks: 500, 
+                        percentage: 85.0, 
+                        grade: "A", 
+                        rank: 5,
+                        subjects: {
+                          "Mathematics": { obtained: 85, max: 100, grade: "A" },
+                          "Science": { obtained: 92, max: 100, grade: "A+" },
+                          "English": { obtained: 78, max: 100, grade: "B+" },
+                          "Social Studies": { obtained: 88, max: 100, grade: "A" },
+                          "Hindi": { obtained: 82, max: 100, grade: "A" }
+                        }
+                      },
+                      { 
+                        id: "STD002", 
+                        name: "Sarah Johnson", 
+                        rollNo: "2024002", 
+                        class: "10-A", 
+                        totalMarks: 445, 
+                        maxMarks: 500, 
+                        percentage: 89.0, 
+                        grade: "A+", 
+                        rank: 3,
+                        subjects: {
+                          "Mathematics": { obtained: 95, max: 100, grade: "A+" },
+                          "Science": { obtained: 89, max: 100, grade: "A" },
+                          "English": { obtained: 88, max: 100, grade: "A" },
+                          "Social Studies": { obtained: 91, max: 100, grade: "A+" },
+                          "Hindi": { obtained: 82, max: 100, grade: "A" }
+                        }
+                      },
+                      { 
+                        id: "STD003", 
+                        name: "Michael Chen", 
+                        rollNo: "2024003", 
+                        class: "10-A", 
+                        totalMarks: 398, 
+                        maxMarks: 500, 
+                        percentage: 79.6, 
+                        grade: "B+", 
+                        rank: 8,
+                        subjects: {
+                          "Mathematics": { obtained: 82, max: 100, grade: "A" },
+                          "Science": { obtained: 85, max: 100, grade: "A" },
+                          "English": { obtained: 75, max: 100, grade: "B+" },
+                          "Social Studies": { obtained: 78, max: 100, grade: "B+" },
+                          "Hindi": { obtained: 78, max: 100, grade: "B+" }
+                        }
+                      }
+                    ].map((student) => (
+                      <div key={student.id} className="border rounded-lg p-6 hover:bg-gray-50 transition-colors">
                         <div className="flex justify-between items-start mb-4">
-                          <div>
-                            <h4 className="font-semibold">John Doe (Roll: 2024001)</h4>
-                            <p className="text-sm text-gray-600">Class 10-A</p>
+                          <div className="flex items-center gap-4">
+                            <div className="bg-blue-100 p-3 rounded-full">
+                              <Users className="h-6 w-6 text-blue-600" />
+                            </div>
+                            <div>
+                              <h4 className="font-semibold text-lg">{student.name}</h4>
+                              <div className="flex items-center gap-4 text-sm text-gray-600">
+                                <span>Roll: {student.rollNo}</span>
+                                <span>Class: {student.class}</span>
+                                <span>Rank: #{student.rank}</span>
+                              </div>
+                            </div>
                           </div>
-                          <Button 
-                            size="sm" 
-                            variant="outline"
-                            onClick={() => {
-                              setSelectedStudent({ name: "John Doe", rollNo: "2024001" })
-                              setStudentReportDialog(true)
-                            }}
-                          >
-                            <Eye className="h-4 w-4 mr-1" />
-                            View Complete Report
-                          </Button>
+                          
+                          <div className="flex items-center gap-3">
+                            <div className="text-right">
+                              <div className="text-2xl font-bold text-blue-600">{student.percentage}%</div>
+                              <Badge 
+                                variant={student.grade === 'A+' ? 'default' : student.grade === 'A' ? 'default' : 'secondary'}
+                                className={student.grade === 'A+' ? 'bg-green-100 text-green-800' : student.grade === 'A' ? 'bg-blue-100 text-blue-800' : 'bg-yellow-100 text-yellow-800'}
+                              >
+                                Grade {student.grade}
+                              </Badge>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                onClick={() => {
+                                  setSelectedStudent({ name: student.name, rollNo: student.rollNo })
+                                  setStudentReportDialog(true)
+                                }}
+                              >
+                                <Eye className="h-4 w-4 mr-1" />
+                                View Report
+                              </Button>
+                              <Button 
+                                size="sm" 
+                                onClick={() => downloadProgressReport(student.name, student.rollNo)}
+                              >
+                                <Download className="h-4 w-4 mr-1" />
+                                Download PDF
+                              </Button>
+                            </div>
+                          </div>
                         </div>
                         
-                        <div className="grid md:grid-cols-3 gap-4">
-                          <div className="space-y-2">
-                            <h5 className="font-medium text-sm">Subject-wise Marks</h5>
-                            <div className="text-xs space-y-1">
-                              <div className="flex justify-between">
-                                <span>Mathematics:</span>
-                                <span className="font-medium">85/100</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>Science:</span>
-                                <span className="font-medium">92/100</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>English:</span>
-                                <span className="font-medium">78/100</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>Social Studies:</span>
-                                <span className="font-medium">88/100</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>Hindi:</span>
-                                <span className="font-medium">82/100</span>
-                              </div>
+                        <div className="grid md:grid-cols-2 gap-6">
+                          <div>
+                            <h5 className="font-medium text-sm mb-3 text-gray-700">Subject-wise Performance</h5>
+                            <div className="space-y-2">
+                              {Object.entries(student.subjects).map(([subject, marks]) => (
+                                <div key={subject} className="flex items-center justify-between text-sm">
+                                  <span className="text-gray-600">{subject}:</span>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-medium">{marks.obtained}/{marks.max}</span>
+                                    <Badge 
+                                      variant="outline" 
+                                      className={
+                                        marks.grade === 'A+' ? 'border-green-200 text-green-700' :
+                                        marks.grade === 'A' ? 'border-blue-200 text-blue-700' :
+                                        'border-yellow-200 text-yellow-700'
+                                      }
+                                    >
+                                      {marks.grade}
+                                    </Badge>
+                                  </div>
+                                </div>
+                              ))}
                             </div>
                           </div>
                           
-                          <div className="space-y-2">
-                            <h5 className="font-medium text-sm">Overall Performance</h5>
-                            <div className="text-xs space-y-1">
+                          <div>
+                            <h5 className="font-medium text-sm mb-3 text-gray-700">Performance Metrics</h5>
+                            <div className="space-y-2 text-sm">
                               <div className="flex justify-between">
-                                <span>Total Marks:</span>
-                                <span className="font-medium">425/500</span>
+                                <span className="text-gray-600">Total Marks:</span>
+                                <span className="font-medium">{student.totalMarks}/{student.maxMarks}</span>
                               </div>
                               <div className="flex justify-between">
-                                <span>Percentage:</span>
-                                <span className="font-medium text-green-600">85%</span>
+                                <span className="text-gray-600">Percentage:</span>
+                                <span className="font-medium text-green-600">{student.percentage}%</span>
                               </div>
                               <div className="flex justify-between">
-                                <span>Grade:</span>
-                                <span className="font-medium text-blue-600">A</span>
-                              </div>
-                            </div>
-                          </div>
-                          
-                          <div className="space-y-2">
-                            <h5 className="font-medium text-sm">Status</h5>
-                            <div className="text-xs space-y-1">
-                              <div className="flex justify-between">
-                                <span>All Marks Entered:</span>
-                                <span className="text-green-600">✓ Yes</span>
+                                <span className="text-gray-600">Class Rank:</span>
+                                <span className="font-medium text-blue-600">#{student.rank}</span>
                               </div>
                               <div className="flex justify-between">
-                                <span>Report Generated:</span>
-                                <span className="text-green-600">✓ Yes</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>Parent Acknowledged:</span>
-                                <span className="text-orange-600">⏳ Pending</span>
+                                <span className="text-gray-600">Status:</span>
+                                <Badge variant="default" className="bg-green-100 text-green-800">
+                                  Complete
+                                </Badge>
                               </div>
                             </div>
                           </div>
                         </div>
                       </div>
-
-                      {/* Additional students... */}
-                      <div className="p-4 border rounded-lg">
-                        <div className="flex justify-between items-start mb-4">
-                          <div>
-                            <h4 className="font-semibold">Sarah Smith (Roll: 2024002)</h4>
-                            <p className="text-sm text-gray-600">Class 10-A</p>
-                          </div>
-                          <Button size="sm" variant="outline" disabled>
-                            <AlertTriangle className="h-4 w-4 mr-1 text-orange-500" />
-                            Marks Pending
-                          </Button>
-                        </div>
-                        
-                        <div className="grid md:grid-cols-3 gap-4">
-                          <div className="space-y-2">
-                            <h5 className="font-medium text-sm">Subject-wise Marks</h5>
-                            <div className="text-xs space-y-1">
-                              <div className="flex justify-between">
-                                <span>Mathematics:</span>
-                                <span className="font-medium">91/100</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>Science:</span>
-                                <span className="font-medium">88/100</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>English:</span>
-                                <span className="text-orange-600">Pending</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>Social Studies:</span>
-                                <span className="font-medium">85/100</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>Hindi:</span>
-                                <span className="text-orange-600">Pending</span>
-                              </div>
-                            </div>
-                          </div>
-                          
-                          <div className="space-y-2">
-                            <h5 className="font-medium text-sm">Overall Performance</h5>
-                            <div className="text-xs space-y-1">
-                              <div className="flex justify-between">
-                                <span>Total Marks:</span>
-                                <span className="text-orange-600">Incomplete</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>Percentage:</span>
-                                <span className="text-orange-600">-</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>Grade:</span>
-                                <span className="text-orange-600">-</span>
-                              </div>
-                            </div>
-                          </div>
-                          
-                          <div className="space-y-2">
-                            <h5 className="font-medium text-sm">Status</h5>
-                            <div className="text-xs space-y-1">
-                              <div className="flex justify-between">
-                                <span>All Marks Entered:</span>
-                                <span className="text-orange-600">⏳ 3/5 Complete</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>Report Generated:</span>
-                                <span className="text-gray-400">✗ No</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span>Parent Acknowledged:</span>
-                                <span className="text-gray-400">✗ No</span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 </CardContent>
               </Card>
