@@ -1995,7 +1995,7 @@ export default function SuperAdminDashboard() {
                     variant="outline" 
                     className="w-full justify-start h-12"
                     onClick={() => {
-                      setLocation('/admin')
+                      setLocation('/admin-dashboard')
                       setSystemAccessPopup(false)
                     }}
                   >
@@ -2025,7 +2025,7 @@ export default function SuperAdminDashboard() {
                     variant="outline" 
                     className="w-full justify-start h-12"
                     onClick={() => {
-                      setLocation('/student')
+                      setLocation('/student-dashboard')
                       setSystemAccessPopup(false)
                     }}
                   >

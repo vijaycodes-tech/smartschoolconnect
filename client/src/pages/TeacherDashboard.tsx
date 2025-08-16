@@ -2390,7 +2390,7 @@ export default function TeacherDashboard() {
                     variant="outline" 
                     className="w-full justify-start h-12"
                     onClick={() => {
-                      setLocation('/student')
+                      setLocation('/student-dashboard')
                       setSystemAccessPopup(false)
                     }}
                   >
