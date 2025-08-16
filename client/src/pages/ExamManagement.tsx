@@ -89,11 +89,15 @@ export default function ExamManagement() {
   const { user } = useAuth()
   const { toast } = useToast()
   const queryClient = useQueryClient()
-  const [selectedTab, setSelectedTab] = useState("exams")
+  const [selectedTab, setSelectedTab] = useState("workflow")
   const [selectedExam, setSelectedExam] = useState<Exam | null>(null)
   const [marksDialog, setMarksDialog] = useState(false)
   const [reportsDialog, setReportsDialog] = useState(false)
+  const [studentReportDialog, setStudentReportDialog] = useState(false)
+  const [selectedStudent, setSelectedStudent] = useState<any>(null)
+  const [selectedExamType, setSelectedExamType] = useState<string>("")
   const [marksData, setMarksData] = useState<StudentMark[]>([])
+  const [studentCompleteMarks, setStudentCompleteMarks] = useState<any[]>([])
 
   // Fetch teacher profile
   const { data: teacherProfile } = useQuery({
@@ -251,14 +255,18 @@ export default function ExamManagement() {
 
       {/* Main Content */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="animate-slide-in">
-        <TabsList className="grid w-full grid-cols-4 mb-6">
-          <TabsTrigger value="exams" className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4" />
-            Exams
+        <TabsList className="grid w-full grid-cols-5 mb-6">
+          <TabsTrigger value="workflow" className="flex items-center gap-2">
+            <Target className="h-4 w-4" />
+            Workflow
           </TabsTrigger>
           <TabsTrigger value="marks" className="flex items-center gap-2">
             <Edit className="h-4 w-4" />
             Marks Entry
+          </TabsTrigger>
+          <TabsTrigger value="student-reports" className="flex items-center gap-2">
+            <Users className="h-4 w-4" />
+            Student Reports
           </TabsTrigger>
           <TabsTrigger value="reports" className="flex items-center gap-2">
             <FileText className="h-4 w-4" />
@@ -270,8 +278,406 @@ export default function ExamManagement() {
           </TabsTrigger>
         </TabsList>
 
-        {/* Exams Tab */}
-        <TabsContent value="exams" className="tab-content">
+        {/* Workflow Tab - Explaining the Complete Process */}
+        <TabsContent value="workflow" className="tab-content">
+          <div className="grid gap-6">
+            {/* Overview Card */}
+            <Card className="shadow-professional border-l-4 border-l-blue-500">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Target className="h-5 w-5 text-blue-600" />
+                  Digital Exam Marks & Progress Reports Workflow
+                </CardTitle>
+                <CardDescription>
+                  Understanding how marks flow from individual subject teachers to complete student progress reports
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Step-by-Step Workflow */}
+                <div className="grid gap-4">
+                  <div className="flex items-start gap-4 p-4 bg-blue-50 rounded-lg">
+                    <div className="flex items-center justify-center w-8 h-8 bg-blue-600 text-white rounded-full text-sm font-bold">1</div>
+                    <div>
+                      <h4 className="font-semibold text-blue-900">Subject Teacher Marks Entry</h4>
+                      <p className="text-sm text-blue-800 mt-1">
+                        Each subject teacher enters marks for their subject in the "Marks Entry" tab. 
+                        For example: Math teacher enters Math marks, Science teacher enters Science marks.
+                      </p>
+                      <div className="mt-2 text-xs bg-blue-100 p-2 rounded">
+                        <strong>Data Flow:</strong> Student + Subject + Exam Type → Individual Subject Marks
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-4 p-4 bg-green-50 rounded-lg">
+                    <div className="flex items-center justify-center w-8 h-8 bg-green-600 text-white rounded-full text-sm font-bold">2</div>
+                    <div>
+                      <h4 className="font-semibold text-green-900">System Aggregation</h4>
+                      <p className="text-sm text-green-800 mt-1">
+                        The system automatically collects marks from ALL subject teachers for the same exam type and student.
+                        It calculates total marks, percentage, and overall grade.
+                      </p>
+                      <div className="mt-2 text-xs bg-green-100 p-2 rounded">
+                        <strong>Data Flow:</strong> All Subject Marks → Complete Student Performance for that Exam
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-4 p-4 bg-purple-50 rounded-lg">
+                    <div className="flex items-center justify-center w-8 h-8 bg-purple-600 text-white rounded-full text-sm font-bold">3</div>
+                    <div>
+                      <h4 className="font-semibold text-purple-900">Progress Report Generation</h4>
+                      <p className="text-sm text-purple-800 mt-1">
+                        Class teachers generate comprehensive progress reports that include all subjects for each student.
+                        PDF reports are automatically generated with digital signatures.
+                      </p>
+                      <div className="mt-2 text-xs bg-purple-100 p-2 rounded">
+                        <strong>Data Flow:</strong> Complete Student Marks → PDF Progress Report with Signatures
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-4 p-4 bg-orange-50 rounded-lg">
+                    <div className="flex items-center justify-center w-8 h-8 bg-orange-600 text-white rounded-full text-sm font-bold">4</div>
+                    <div>
+                      <h4 className="font-semibold text-orange-900">Parent Acknowledgment</h4>
+                      <p className="text-sm text-orange-800 mt-1">
+                        Parents receive progress reports and can digitally acknowledge them with signature capture.
+                        The system tracks acknowledgment status and maintains audit trail.
+                      </p>
+                      <div className="mt-2 text-xs bg-orange-100 p-2 rounded">
+                        <strong>Data Flow:</strong> PDF Report → Parent Portal → Digital Acknowledgment
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Data Schema Explanation */}
+            <Card className="shadow-professional">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-5 w-5 text-indigo-600" />
+                  How Student Gets All Subject Marks
+                </CardTitle>
+                <CardDescription>Database schema and data aggregation explained</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <h4 className="font-semibold text-gray-900">Subject-wise Marks Storage</h4>
+                    <div className="space-y-3">
+                      <div className="p-3 bg-gray-50 rounded-lg">
+                        <div className="font-medium text-sm">Student Marks Table</div>
+                        <div className="text-xs text-gray-600 mt-1">
+                          • Student ID + Exam ID + Subject ID = Individual Mark Entry<br/>
+                          • Each subject teacher creates one record per student per exam
+                        </div>
+                      </div>
+                      <div className="p-3 bg-blue-50 rounded-lg">
+                        <div className="font-medium text-sm">Example for John Doe - Unit Test 1</div>
+                        <div className="text-xs text-blue-700 mt-1">
+                          • Math Teacher: John → Math → Unit Test 1 → 85/100<br/>
+                          • Science Teacher: John → Science → Unit Test 1 → 92/100<br/>
+                          • English Teacher: John → English → Unit Test 1 → 78/100
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-4">
+                    <h4 className="font-semibold text-gray-900">Complete Report Generation</h4>
+                    <div className="space-y-3">
+                      <div className="p-3 bg-green-50 rounded-lg">
+                        <div className="font-medium text-sm">Progress Report Aggregation</div>
+                        <div className="text-xs text-green-700 mt-1">
+                          • System queries ALL subjects for student + exam type<br/>
+                          • Calculates total: 255/300 = 85% (Grade A)
+                        </div>
+                      </div>
+                      <div className="p-3 bg-purple-50 rounded-lg">
+                        <div className="font-medium text-sm">Complete Student View</div>
+                        <div className="text-xs text-purple-700 mt-1">
+                          • Student Report shows: All subjects + Total + Grade<br/>
+                          • Parents see complete academic performance
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Quick Actions */}
+            <Card className="shadow-professional">
+              <CardHeader>
+                <CardTitle>Quick Navigation</CardTitle>
+                <CardDescription>Jump directly to different workflow steps</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid md:grid-cols-4 gap-4">
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={() => setSelectedTab("marks")}
+                  >
+                    <Edit className="h-4 w-4 mr-2" />
+                    Enter Marks
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={() => setSelectedTab("student-reports")}
+                  >
+                    <Users className="h-4 w-4 mr-2" />
+                    Student Reports
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={() => setSelectedTab("reports")}
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    Progress Reports
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={() => setSelectedTab("analytics")}
+                  >
+                    <TrendingUp className="h-4 w-4 mr-2" />
+                    Analytics
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Student Complete Reports Tab */}
+        <TabsContent value="student-reports" className="tab-content">
+          <div className="grid gap-6">
+            {/* Student Report Selection */}
+            <Card className="shadow-professional">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-blue-600" />
+                  Student Complete Report Viewer
+                </CardTitle>
+                <CardDescription>
+                  View how all subject marks combine for each student per exam type
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="exam-type">Select Exam Type</Label>
+                    <Select value={selectedExamType} onValueChange={setSelectedExamType}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Choose an exam type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {examTypes.map((type) => (
+                          <SelectItem key={type.id} value={type.id}>
+                            {type.name} ({type.code})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-end">
+                    <Button className="w-full">
+                      <Search className="h-4 w-4 mr-2" />
+                      Load Student Reports
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Example Student Complete Report */}
+            {selectedExamType && (
+              <Card className="shadow-professional">
+                <CardHeader>
+                  <CardTitle>Student Marks Summary - {examTypes.find(t => t.id === selectedExamType)?.name}</CardTitle>
+                  <CardDescription>Complete marks from all subject teachers</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-6">
+                    {/* Sample student data showing complete marks */}
+                    <div className="grid gap-4">
+                      <div className="p-4 border rounded-lg">
+                        <div className="flex justify-between items-start mb-4">
+                          <div>
+                            <h4 className="font-semibold">John Doe (Roll: 2024001)</h4>
+                            <p className="text-sm text-gray-600">Class 10-A</p>
+                          </div>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => {
+                              setSelectedStudent({ name: "John Doe", rollNo: "2024001" })
+                              setStudentReportDialog(true)
+                            }}
+                          >
+                            <Eye className="h-4 w-4 mr-1" />
+                            View Complete Report
+                          </Button>
+                        </div>
+                        
+                        <div className="grid md:grid-cols-3 gap-4">
+                          <div className="space-y-2">
+                            <h5 className="font-medium text-sm">Subject-wise Marks</h5>
+                            <div className="text-xs space-y-1">
+                              <div className="flex justify-between">
+                                <span>Mathematics:</span>
+                                <span className="font-medium">85/100</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Science:</span>
+                                <span className="font-medium">92/100</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>English:</span>
+                                <span className="font-medium">78/100</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Social Studies:</span>
+                                <span className="font-medium">88/100</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Hindi:</span>
+                                <span className="font-medium">82/100</span>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <h5 className="font-medium text-sm">Overall Performance</h5>
+                            <div className="text-xs space-y-1">
+                              <div className="flex justify-between">
+                                <span>Total Marks:</span>
+                                <span className="font-medium">425/500</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Percentage:</span>
+                                <span className="font-medium text-green-600">85%</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Grade:</span>
+                                <span className="font-medium text-blue-600">A</span>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <h5 className="font-medium text-sm">Status</h5>
+                            <div className="text-xs space-y-1">
+                              <div className="flex justify-between">
+                                <span>All Marks Entered:</span>
+                                <span className="text-green-600">✓ Yes</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Report Generated:</span>
+                                <span className="text-green-600">✓ Yes</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Parent Acknowledged:</span>
+                                <span className="text-orange-600">⏳ Pending</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Additional students... */}
+                      <div className="p-4 border rounded-lg">
+                        <div className="flex justify-between items-start mb-4">
+                          <div>
+                            <h4 className="font-semibold">Sarah Smith (Roll: 2024002)</h4>
+                            <p className="text-sm text-gray-600">Class 10-A</p>
+                          </div>
+                          <Button size="sm" variant="outline" disabled>
+                            <AlertTriangle className="h-4 w-4 mr-1 text-orange-500" />
+                            Marks Pending
+                          </Button>
+                        </div>
+                        
+                        <div className="grid md:grid-cols-3 gap-4">
+                          <div className="space-y-2">
+                            <h5 className="font-medium text-sm">Subject-wise Marks</h5>
+                            <div className="text-xs space-y-1">
+                              <div className="flex justify-between">
+                                <span>Mathematics:</span>
+                                <span className="font-medium">91/100</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Science:</span>
+                                <span className="font-medium">88/100</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>English:</span>
+                                <span className="text-orange-600">Pending</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Social Studies:</span>
+                                <span className="font-medium">85/100</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Hindi:</span>
+                                <span className="text-orange-600">Pending</span>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <h5 className="font-medium text-sm">Overall Performance</h5>
+                            <div className="text-xs space-y-1">
+                              <div className="flex justify-between">
+                                <span>Total Marks:</span>
+                                <span className="text-orange-600">Incomplete</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Percentage:</span>
+                                <span className="text-orange-600">-</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Grade:</span>
+                                <span className="text-orange-600">-</span>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <h5 className="font-medium text-sm">Status</h5>
+                            <div className="text-xs space-y-1">
+                              <div className="flex justify-between">
+                                <span>All Marks Entered:</span>
+                                <span className="text-orange-600">⏳ 3/5 Complete</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Report Generated:</span>
+                                <span className="text-gray-400">✗ No</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Parent Acknowledged:</span>
+                                <span className="text-gray-400">✗ No</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </TabsContent>
+
+        {/* Marks Entry Tab */}
+        <TabsContent value="marks" className="tab-content">
           <div className="grid gap-6">
             {/* Quick Stats */}
             <div className="stats-grid">
@@ -1067,7 +1473,163 @@ export default function ExamManagement() {
         </DialogContent>
       </Dialog>
 
+      {/* Student Complete Report Dialog */}
+      <Dialog open={studentReportDialog} onOpenChange={setStudentReportDialog}>
+        <DialogContent className="max-w-6xl">
+          <DialogHeader>
+            <DialogTitle>Complete Student Report - {selectedStudent?.name}</DialogTitle>
+            <DialogDescription>
+              All subject marks for {selectedExamType && examTypes.find(t => t.id === selectedExamType)?.name} - Roll No: {selectedStudent?.rollNo}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6">
+            {/* Complete Subject Marks Table */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Subject-wise Performance</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Subject</TableHead>
+                      <TableHead>Teacher</TableHead>
+                      <TableHead>Max Marks</TableHead>
+                      <TableHead>Marks Obtained</TableHead>
+                      <TableHead>Percentage</TableHead>
+                      <TableHead>Grade</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableRow>
+                      <TableCell className="font-medium">Mathematics</TableCell>
+                      <TableCell>Mr. Sharma</TableCell>
+                      <TableCell>100</TableCell>
+                      <TableCell>85</TableCell>
+                      <TableCell>85%</TableCell>
+                      <TableCell><Badge variant="default">A</Badge></TableCell>
+                      <TableCell><Badge className="bg-green-100 text-green-800">Entered</Badge></TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell className="font-medium">Science</TableCell>
+                      <TableCell>Ms. Patel</TableCell>
+                      <TableCell>100</TableCell>
+                      <TableCell>92</TableCell>
+                      <TableCell>92%</TableCell>
+                      <TableCell><Badge variant="default">A+</Badge></TableCell>
+                      <TableCell><Badge className="bg-green-100 text-green-800">Entered</Badge></TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell className="font-medium">English</TableCell>
+                      <TableCell>Mrs. Singh</TableCell>
+                      <TableCell>100</TableCell>
+                      <TableCell>78</TableCell>
+                      <TableCell>78%</TableCell>
+                      <TableCell><Badge variant="secondary">B+</Badge></TableCell>
+                      <TableCell><Badge className="bg-green-100 text-green-800">Entered</Badge></TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell className="font-medium">Social Studies</TableCell>
+                      <TableCell>Mr. Kumar</TableCell>
+                      <TableCell>100</TableCell>
+                      <TableCell>88</TableCell>
+                      <TableCell>88%</TableCell>
+                      <TableCell><Badge variant="default">A</Badge></TableCell>
+                      <TableCell><Badge className="bg-green-100 text-green-800">Entered</Badge></TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell className="font-medium">Hindi</TableCell>
+                      <TableCell>Ms. Gupta</TableCell>
+                      <TableCell>100</TableCell>
+                      <TableCell>82</TableCell>
+                      <TableCell>82%</TableCell>
+                      <TableCell><Badge variant="default">A</Badge></TableCell>
+                      <TableCell><Badge className="bg-green-100 text-green-800">Entered</Badge></TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
 
+            {/* Overall Summary */}
+            <div className="grid md:grid-cols-3 gap-4">
+              <Card className="border-l-4 border-l-green-500">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm">Total Marks</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">425/500</div>
+                </CardContent>
+              </Card>
+              <Card className="border-l-4 border-l-blue-500">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm">Overall Percentage</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-green-600">85%</div>
+                </CardContent>
+              </Card>
+              <Card className="border-l-4 border-l-purple-500">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm">Overall Grade</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-blue-600">A</div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Progress Report Status */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Progress Report Status</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm">All Marks Entered:</span>
+                      <Badge className="bg-green-100 text-green-800">✓ Complete</Badge>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm">Progress Report Generated:</span>
+                      <Badge className="bg-green-100 text-green-800">✓ Generated</Badge>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm">Class Teacher Signature:</span>
+                      <Badge className="bg-green-100 text-green-800">✓ Signed</Badge>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm">Principal Signature:</span>
+                      <Badge className="bg-green-100 text-green-800">✓ Signed</Badge>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm">Sent to Parent:</span>
+                      <Badge className="bg-green-100 text-green-800">✓ Sent</Badge>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm">Parent Acknowledgment:</span>
+                      <Badge className="bg-orange-100 text-orange-800">⏳ Pending</Badge>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setStudentReportDialog(false)}>
+              Close
+            </Button>
+            <Button>
+              <Download className="h-4 w-4 mr-2" />
+              Download PDF Report
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
