@@ -469,6 +469,23 @@ export default function TeacherDashboard() {
             <Button 
               variant="outline" 
               className="w-full" 
+              data-testid="button-grade-assignments"
+              onClick={() => showConfirmation(
+                "Grade Assignments",
+                "Review and grade submitted student assignments.",
+                () => {
+                  setSelectedTab("assignments")
+                  toast({ title: "Grading", description: "Loading assignments for grading..." })
+                }
+              )}
+            >
+              <ClipboardCheck className="h-4 w-4 mr-2" />
+              Grade Assignments
+            </Button>
+            
+            <Button 
+              variant="outline" 
+              className="w-full" 
               data-testid="button-lesson-plan"
               onClick={() => showConfirmation(
                 "Create Lesson Plan",
