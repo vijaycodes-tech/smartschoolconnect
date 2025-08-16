@@ -36,7 +36,10 @@ import {
   GraduationCap,
   BookOpen,
   Utensils,
-  User
+  User,
+  Phone,
+  MessageSquare,
+  Send
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
 
@@ -66,6 +69,24 @@ export default function FeeManagementDashboard() {
   const { data: financialOverview, isLoading: overviewLoading } = useQuery({
     queryKey: ['/api/financial-overview', selectedManagementLevel],
     queryFn: () => apiRequest(`/api/financial-overview?managementLevel=${selectedManagementLevel}`),
+  });
+
+  // Fetch payment reminder statistics
+  const { data: reminderStats } = useQuery({
+    queryKey: ['/api/payment-reminders/stats'],
+    queryFn: () => apiRequest('/api/payment-reminders/stats'),
+  });
+
+  // Fetch outstanding dues by class/student
+  const { data: outstandingDues } = useQuery({
+    queryKey: ['/api/outstanding-dues', selectedManagementLevel],
+    queryFn: () => apiRequest(`/api/outstanding-dues?managementLevel=${selectedManagementLevel}`),
+  });
+
+  // Fetch fee collection tracking data
+  const { data: collectionTracking } = useQuery({
+    queryKey: ['/api/fee-collection-tracking', selectedManagementLevel],
+    queryFn: () => apiRequest(`/api/fee-collection-tracking?managementLevel=${selectedManagementLevel}`),
   });
 
   // Fetch students with fee dues
@@ -151,6 +172,50 @@ export default function FeeManagementDashboard() {
       amountPaid: 0,
     })));
     setFeeCollectionDialogOpen(true);
+  };
+
+  // Management level configurations for different institution sizes
+  const managementLevels = {
+    micro: { 
+      name: 'Micro School', 
+      studentRange: '100-500', 
+      features: 'Basic fee management, SMS reminders',
+      campusCount: 1,
+      paymentMethods: ['Cash', 'UPI', 'Bank Transfer'],
+      reminderChannels: ['SMS', 'Email']
+    },
+    small: { 
+      name: 'Small School', 
+      studentRange: '500-1500', 
+      features: 'Advanced analytics, WhatsApp integration',
+      campusCount: '1-2',
+      paymentMethods: ['Cash', 'UPI', 'Bank Transfer', 'Online Portal'],
+      reminderChannels: ['SMS', 'Email', 'WhatsApp']
+    },
+    medium: { 
+      name: 'Medium School', 
+      studentRange: '1500-3500', 
+      features: 'Multi-campus support, IVR reminders',
+      campusCount: '2-5',
+      paymentMethods: ['Cash', 'UPI', 'Bank Transfer', 'Online Portal', 'Card'],
+      reminderChannels: ['SMS', 'Email', 'WhatsApp', 'IVR Calls']
+    },
+    large: { 
+      name: 'Large School', 
+      studentRange: '3500-7500', 
+      features: 'Enterprise analytics, Automated collections',
+      campusCount: '5-15',
+      paymentMethods: ['All Payment Methods', 'Custom Gateway'],
+      reminderChannels: ['Multi-channel Automation', 'AI-powered']
+    },
+    corporate: { 
+      name: 'Corporate Level', 
+      studentRange: '7500+', 
+      features: 'Full automation & AI, Regional management',
+      campusCount: '15+ across regions',
+      paymentMethods: ['Enterprise Payment Solutions', 'Custom Integration'],
+      reminderChannels: ['Full Automation Suite', 'AI-driven Campaigns']
+    }
   };
 
   const formatCurrency = (amount: number) => {
@@ -241,6 +306,38 @@ export default function FeeManagementDashboard() {
           </CardContent>
         </Card>
 
+        <Card data-testid="metric-whatsapp-reminders">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">WhatsApp Reminders</CardTitle>
+            <svg className="h-4 w-4 text-green-600" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.531 3.542"/>
+            </svg>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600">
+              {(reminderStats as any)?.whatsappSent || 0}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Sent this month • {(reminderStats as any)?.whatsappResponseRate || 0}% response rate
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="metric-ivr-calls">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">IVR Calls</CardTitle>
+            <Phone className="h-4 w-4 text-blue-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-blue-600">
+              {(reminderStats as any)?.ivrCallsMade || 0}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Made this month • {(reminderStats as any)?.ivrSuccessRate || 0}% answered
+            </p>
+          </CardContent>
+        </Card>
+
         <Card data-testid="metric-today-collection">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Today's Collection</CardTitle>
@@ -274,9 +371,10 @@ export default function FeeManagementDashboard() {
 
       {/* Main Dashboard Tabs */}
       <Tabs defaultValue="collection" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="collection" data-testid="tab-collection">Fee Collection</TabsTrigger>
           <TabsTrigger value="analytics" data-testid="tab-analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="reminders" data-testid="tab-reminders">Payment Reminders</TabsTrigger>
           <TabsTrigger value="students" data-testid="tab-students">Student Fees</TabsTrigger>
           <TabsTrigger value="teachers" data-testid="tab-teachers">Teacher Fees</TabsTrigger>
           <TabsTrigger value="expenses" data-testid="tab-expenses">Expenses</TabsTrigger>
@@ -450,6 +548,148 @@ export default function FeeManagementDashboard() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        {/* Payment Reminders Tab */}
+        <TabsContent value="reminders" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-medium">Payment Reminder Management</h3>
+            <div className="flex gap-2">
+              <Button>
+                <Send className="h-4 w-4 mr-2" />
+                Send Bulk Reminders
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Reminder Statistics */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Reminder Statistics</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4 text-green-600" />
+                    <span className="text-sm">WhatsApp</span>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-medium">{(reminderStats as any)?.whatsappSent || 0}</p>
+                    <p className="text-xs text-muted-foreground">{(reminderStats as any)?.whatsappResponseRate || 0}% response</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Phone className="h-4 w-4 text-blue-600" />
+                    <span className="text-sm">IVR Calls</span>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-medium">{(reminderStats as any)?.ivrCallsMade || 0}</p>
+                    <p className="text-xs text-muted-foreground">{(reminderStats as any)?.ivrSuccessRate || 0}% answered</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-orange-600" />
+                    <span className="text-sm">Pending</span>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-medium text-orange-600">{(reminderStats as any)?.pendingReminders || 0}</p>
+                    <p className="text-xs text-muted-foreground">Students</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Outstanding Dues by Class */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Outstanding by Class</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {Array.isArray(outstandingDues) ? outstandingDues.map((classData: any, index: number) => (
+                    <div key={index} className="flex justify-between items-center p-3 border rounded-lg">
+                      <div>
+                        <p className="font-medium">{classData.className}</p>
+                        <p className="text-sm text-muted-foreground">{classData.studentCount} students</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-bold text-red-600">{formatCurrency(classData.totalOutstanding)}</p>
+                        <p className="text-xs text-muted-foreground">{classData.studentsWithDues} with dues</p>
+                      </div>
+                    </div>
+                  )) : (
+                    <div className="text-center text-muted-foreground">No outstanding dues data available</div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Fee Collection Tracking */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Collection Tracking</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div>
+                    <div className="flex justify-between text-sm mb-1">
+                      <span>Target Achievement</span>
+                      <span>{(collectionTracking as any)?.targetPercentage || 0}%</span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div 
+                        className="bg-blue-600 h-2 rounded-full" 
+                        style={{ width: `${(collectionTracking as any)?.targetPercentage || 0}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <p className="text-sm text-muted-foreground">This Month</p>
+                    <p className="text-lg font-bold">{formatCurrency((collectionTracking as any)?.monthlyCollection || 0)}</p>
+                  </div>
+                  
+                  <div>
+                    <p className="text-sm text-muted-foreground">Average Daily</p>
+                    <p className="text-lg font-bold">{formatCurrency((collectionTracking as any)?.dailyAverage || 0)}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Reminder Actions by Management Level */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Automated Reminder Configuration</CardTitle>
+              <CardDescription>
+                Configure reminder settings based on your institution size ({managementLevels[selectedManagementLevel as keyof typeof managementLevels].name})
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {managementLevels[selectedManagementLevel as keyof typeof managementLevels].reminderChannels.map((channel: string, index: number) => (
+                  <Card key={index} className="p-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      {channel.includes('WhatsApp') && <MessageSquare className="h-4 w-4 text-green-600" />}
+                      {channel.includes('IVR') && <Phone className="h-4 w-4 text-blue-600" />}
+                      {channel.includes('SMS') && <Send className="h-4 w-4 text-purple-600" />}
+                      {channel.includes('Email') && <Clock className="h-4 w-4 text-orange-600" />}
+                      <span className="text-sm font-medium">{channel}</span>
+                    </div>
+                    <Button size="sm" className="w-full">
+                      Configure
+                    </Button>
+                  </Card>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Student Fees Tab */}
