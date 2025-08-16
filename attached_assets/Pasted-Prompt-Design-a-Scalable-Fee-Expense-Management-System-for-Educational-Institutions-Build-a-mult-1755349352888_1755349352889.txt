@@ -1,0 +1,260 @@
+Prompt: Design a Scalable Fee & Expense Management System for Educational Institutions
+
+Build a multi-level accounting and finance dashboard for schools that supports:
+
+Student and teacher fee collection
+
+Expense management
+
+Micro to macro accounting
+
+Customizable fee structures per school/campus
+
+Role-based access (admin, accountant, auditor)
+
+The system must be clean, scalable, and intuitive enough for both small private schools and large educational chains with multiple campuses.
+
+🎯 Goals
+
+Track and collect all types of fees based on the student, teacher, and school profile.
+
+Automatically calculate, display, and update fee dues and balances.
+
+Maintain detailed audit trails of all transactions.
+
+Support centralized and branch-wise accounting.
+
+Enable clean UI/UX for Accounts Team to easily manage finance without errors.
+
+👥 1. Types of Users and Fee Scenarios
+🧑‍🎓 Students:
+
+Each student might have to pay different types of fees:
+
+Tuition Fee (monthly/term/annual)
+
+Transport Fee (based on route or distance)
+
+Exam Fee
+
+Library Fee
+
+Lab Fee
+
+Hostel Fee
+
+Activity or Event Fee
+
+Miscellaneous Charges (e.g., ID card reissue)
+
+Each student can belong to different:
+
+Classes/grades
+
+Campuses/branches
+
+Categories (E.g., Scholarship, RTE, Full-paying)
+
+👨‍🏫 Teachers:
+
+In some schools, teachers may pay:
+
+Cafeteria or mess charges
+
+Hostel fees (if staying on campus)
+
+Workshop or training fees
+
+Uniforms or ID card replacements
+
+All teacher fees should also be recorded under expense contribution and audit logs.
+
+🧩 2. Fee Calculation Basis
+
+The system should automatically determine the fee structure for each student or teacher based on:
+
+Campus or branch
+
+Class and section
+
+Route/transport zone
+
+Scholarship or concession status
+
+Admission year and fee plan
+
+Installment or one-time payment mode
+
+✅ Fee Rules Engine:
+A backend logic engine must calculate:
+
+What the user owes
+
+What they have paid
+
+What is pending
+
+Next due date
+
+Late fee if applicable
+
+💸 3. Payment Flow
+🖊️ Fee Collection UI (Accounts Dashboard):
+
+Search student/teacher by name, ID, or phone number.
+
+Display:
+
+Fee summary (total, paid, due)
+
+Detailed breakdown of each fee head
+
+Next due date and any applicable fines
+
+Allow:
+
+Partial/full payment
+
+Multiple payment modes (Cash, UPI, Card, Bank Transfer, Cheque)
+
+Uploading receipts or notes
+
+Auto-generate:
+
+Digital receipt with QR code/barcode
+
+Email/SMS confirmation
+
+Updates to student record and balance due
+
+✅ Track payment history per user.
+✅ Allow reprinting or downloading receipts.
+✅ Allow refunds (admin-only access) with reason logging.
+
+📊 4. Expense Management Flow
+
+Add new expense entry with:
+
+Date
+
+Vendor/Supplier
+
+Category (Salary, Maintenance, Books, Uniforms, Electricity, Events)
+
+Amount
+
+Payment method
+
+Supporting documents (invoice, photo, PDF)
+
+Show:
+
+Total expenses for day/week/month
+
+Expense category-wise graph
+
+Exportable Excel/PDF reports
+
+✅ Filterable by campus, department, and time.
+
+🧑‍💼 5. Dashboard Features (Micro to Macro Management)
+For Small Schools (Micro Accounts):
+
+Minimalist UI
+
+One-click fee collection per student
+
+Visual pie chart: Collected vs. Pending
+
+Manual expense logging
+
+Downloadable daybook (PDF)
+
+For Large Corporate Institutions (Macro Accounts):
+
+Multi-campus toggle
+
+Centralized fee templates with per-branch overrides
+
+Campus-wise finance analytics
+
+Teacher fee tracking
+
+Monthly/yearly financial summary dashboards
+
+Graphs: Fee collection trend, expense vs income
+
+Permissions: Admin, Accountant, Auditor, Campus Manager
+
+🖥️ 6. Dashboard Layout (Well-Formatted UI)
+📁 Main Sections:
+
+Fee Dashboard
+
+Total fee due/collected
+
+Fee type distribution
+
+Due reminders
+
+Defaulters list (downloadable)
+
+Payment mode analytics
+
+Student / Teacher Ledger
+
+Transaction history
+
+Fee plan view
+
+Balance overview
+
+Expense Dashboard
+
+Expense category-wise analytics
+
+Graph: Daily, Weekly, Monthly spend
+
+Export reports
+
+Reports
+
+Daily collection report
+
+Receipts history
+
+Year-end financial statement
+
+Fee Structure Management
+
+Class-wise/campus-wise fee setup
+
+Discounts/scholarship modules
+
+Transport zoning setup
+
+Settings & Permissions
+
+Create/edit roles
+
+Access control per feature
+
+Customize receipt design
+
+✅ Must-Have Features
+
+Role-based access: Admin, Accountant, Campus Head
+
+Export to Excel/PDF
+
+Filters by class, campus, fee type, status
+
+Date-wise analytics
+
+Daily cash register or bank deposit report
+
+Integration-ready (e.g., UPI QR or Razorpay/Stripe)
+
+Auto SMS/Email reminders for due fees
+
+Audit logging of all changes
