@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { 
   FileText, 
   Edit, 
@@ -106,6 +107,15 @@ export default function ExamManagement() {
   const [studentSearch, setStudentSearch] = useState<string>("")
   const [marksData, setMarksData] = useState<StudentMark[]>([])
   const [studentCompleteMarks, setStudentCompleteMarks] = useState<any[]>([])
+
+  // Grade distribution data
+  const gradeDistribution = [
+    { grade: 'A', count: 12 },
+    { grade: 'B', count: 18 },
+    { grade: 'C', count: 15 },
+    { grade: 'D', count: 8 },
+    { grade: 'F', count: 3 }
+  ]
 
   // Fetch teacher profile
   const { data: teacherProfile } = useQuery({
@@ -1439,6 +1449,47 @@ export default function ExamManagement() {
                     Digital signatures will be automatically added by Class Teacher and Principal
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Grade Distribution Chart */}
+            <Card className="shadow-professional">
+              <CardHeader>
+                <CardTitle>Grade Distribution</CardTitle>
+                <CardDescription>Current grade distribution across all classes</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={gradeDistribution} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                    <XAxis 
+                      dataKey="grade" 
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 12, fill: '#666' }}
+                    />
+                    <YAxis 
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 12, fill: '#666' }}
+                    />
+                    <Tooltip 
+                      contentStyle={{ 
+                        backgroundColor: 'white', 
+                        border: '1px solid #e2e8f0', 
+                        borderRadius: '8px',
+                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                      }}
+                    />
+                    <Bar 
+                      dataKey="count" 
+                      fill="#82ca9d" 
+                      radius={[4, 4, 0, 0]}
+                      stroke="#6bb88a"
+                      strokeWidth={1}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
               </CardContent>
             </Card>
 

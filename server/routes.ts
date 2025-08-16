@@ -389,14 +389,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           attendanceRate: 92,
           schedule: 'Mon, Wed, Fri 10:00 AM'
         },
-        { 
-          id: 2, 
-          name: 'Algebra Advanced', 
-          subject: 'Mathematics', 
-          studentsCount: 18, 
-          attendanceRate: 88,
-          schedule: 'Tue, Thu 2:00 PM'
-        }
+
       ];
       res.json(classes);
     } catch (error) {

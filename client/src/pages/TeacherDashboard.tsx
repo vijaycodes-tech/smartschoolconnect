@@ -624,7 +624,7 @@ export default function TeacherDashboard() {
       {/* Main Dashboard Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6 animate-fade-in">
         <div className="bg-white rounded-xl border shadow-sm p-2">
-          <TabsList className="grid w-full grid-cols-10 bg-gray-50 rounded-lg p-1">
+          <TabsList className="grid w-full grid-cols-9 bg-gray-50 rounded-lg p-1">
             <TabsTrigger 
               value="classes"
               className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
@@ -661,13 +661,6 @@ export default function TeacherDashboard() {
               Analytics
             </TabsTrigger>
             <TabsTrigger 
-              value="student-reports"
-              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
-            >
-              <FileText className="h-4 w-4 mr-1" />
-              Student Reports
-            </TabsTrigger>
-            <TabsTrigger 
               value="lesson-plans"
               className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
             >
@@ -697,72 +690,6 @@ export default function TeacherDashboard() {
             </TabsTrigger>
           </TabsList>
         </div>
-
-        {/* Classes Tab */}
-        <TabsContent value="classes" className="space-y-4">
-
-          {/* Grade Distribution Chart */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Grade Distribution</CardTitle>
-                <CardDescription>Current grade distribution across all classes</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={gradeDistribution}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="grade" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="count" fill="#82ca9d" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Upcoming Assignments</CardTitle>
-                <CardDescription>Assignments due soon across all classes</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-8">
-                  {assignmentsLoading ? (
-                    <div className="text-center text-sm text-muted-foreground">
-                      Loading assignments...
-                    </div>
-                  ) : upcomingAssignments && upcomingAssignments.length > 0 ? (
-                    upcomingAssignments.slice(0, 5).map((assignment: Assignment) => (
-                      <div key={assignment.id} className="flex items-center">
-                        <div className="space-y-1">
-                          <p className="text-sm font-medium leading-none">
-                            {assignment.title}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            Due: {format(new Date(assignment.dueDate), 'MMM dd, yyyy')}
-                          </p>
-                        </div>
-                        <div className="ml-auto">
-                          <Badge 
-                            variant={assignment.status === 'pending' ? 'secondary' : 
-                                   assignment.status === 'overdue' ? 'destructive' : 'default'}
-                          >
-                            {assignment.status}
-                          </Badge>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-center text-sm text-muted-foreground">
-                      No upcoming assignments
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
 
         {/* Classes Tab */}
         <TabsContent value="classes" className="space-y-4">
@@ -2089,114 +2016,7 @@ export default function TeacherDashboard() {
           </Card>
         </TabsContent>
 
-        {/* Student Reports Tab */}
-        <TabsContent value="student-reports" className="space-y-6">
-          <div className="grid gap-6">
-            {/* Grade Distribution Chart */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Grade Distribution</CardTitle>
-                <CardDescription>Current grade distribution across all classes</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={gradeDistribution} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                    <XAxis 
-                      dataKey="grade" 
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 12, fill: '#666' }}
-                    />
-                    <YAxis 
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 12, fill: '#666' }}
-                    />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: 'white', 
-                        border: '1px solid #e2e8f0', 
-                        borderRadius: '8px',
-                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                      }}
-                    />
-                    <Bar 
-                      dataKey="count" 
-                      fill="#82ca9d" 
-                      radius={[4, 4, 0, 0]}
-                      stroke="#6bb88a"
-                      strokeWidth={1}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
 
-            {/* Additional Student Reports Content */}
-            <div className="grid gap-4 md:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Users className="h-5 w-5 text-blue-500" />
-                    Class Performance Summary
-                  </CardTitle>
-                  <CardDescription>Overall student performance metrics</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid gap-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">Average Grade</span>
-                      <span className="text-sm font-medium text-green-600">B+</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">Students Above Average</span>
-                      <span className="text-sm font-medium">30/56 (54%)</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">Attendance Rate</span>
-                      <span className="text-sm font-medium text-blue-600">92%</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">Assignment Completion</span>
-                      <span className="text-sm font-medium text-purple-600">88%</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5 text-green-500" />
-                    Recent Trends
-                  </CardTitle>
-                  <CardDescription>Performance trends over time</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                      <span className="text-sm">Math scores improved 15%</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                      <span className="text-sm">Science participation up 20%</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                      <span className="text-sm">Reading comprehension stable</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
-                      <span className="text-sm">Overall engagement increased</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </TabsContent>
 
         <TabsContent value="dashboard-access" className="space-y-4">
           <div className="grid gap-3 md:grid-cols-1 lg:grid-cols-2">
