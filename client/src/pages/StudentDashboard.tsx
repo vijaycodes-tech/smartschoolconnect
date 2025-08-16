@@ -35,6 +35,7 @@ export default function StudentDashboard() {
   const { toast } = useToast()
   const { showUndoToast } = useUndoToast()
   const [selectedTab, setSelectedTab] = useState("overview")
+  const [systemAccessPopup, setSystemAccessPopup] = useState(false)
   
 
   
@@ -206,6 +207,14 @@ export default function StudentDashboard() {
         </div>
         <div className="flex items-center space-x-2">
           <Button 
+            variant="outline" 
+            className="shadow-sm"
+            onClick={() => setSystemAccessPopup(!systemAccessPopup)}
+          >
+            <User className="h-4 w-4 mr-2" />
+            System Access
+          </Button>
+          <Button 
             variant="destructive" 
             size="sm"
             onClick={() => window.location.href = '/api/logout'}
@@ -280,7 +289,7 @@ export default function StudentDashboard() {
           <TabsTrigger value="attendance">Attendance</TabsTrigger>
           <TabsTrigger value="messages">Messages</TabsTrigger>
           <TabsTrigger value="parent-feedback">Parent Feedback</TabsTrigger>
-          <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
+          <TabsTrigger value="parent-portal">Parent Portal</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -646,23 +655,127 @@ export default function StudentDashboard() {
           </div>
         </TabsContent>
 
-        <TabsContent value="dashboard-access" className="space-y-4">
-          <div className="grid gap-3 md:grid-cols-1 lg:grid-cols-1">
-            <Button
-              variant="default"
-              className="h-auto p-4 flex flex-col items-center gap-2"
-            >
-              <GraduationCap className="h-8 w-8" />
-              <div className="text-center">
-                <div className="font-medium">Student</div>
-                <div className="text-xs text-muted-foreground mt-1">
-                  Primary Role
+        <TabsContent value="parent-portal" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {/* Student Progress Reports */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <ClipboardCheck className="h-5 w-5" />
+                  Progress Reports
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center p-2 bg-green-50 rounded">
+                    <span className="text-sm">Q1 Report Card</span>
+                    <Badge variant="default">Available</Badge>
+                  </div>
+                  <div className="flex justify-between items-center p-2 bg-yellow-50 rounded">
+                    <span className="text-sm">Mid-term Report</span>
+                    <Badge variant="secondary">Pending</Badge>
+                  </div>
+                  <Button className="w-full" size="sm">View All Reports</Button>
                 </div>
-              </div>
-            </Button>
+              </CardContent>
+            </Card>
+
+            {/* Communication with Teachers */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5" />
+                  Teacher Communication
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="p-2 border rounded text-sm">
+                    <div className="font-medium">Ms. Johnson (Math)</div>
+                    <div className="text-muted-foreground">Great progress in algebra!</div>
+                  </div>
+                  <div className="p-2 border rounded text-sm">
+                    <div className="font-medium">Mr. Smith (Science)</div>
+                    <div className="text-muted-foreground">Needs more practice in chemistry</div>
+                  </div>
+                  <Button className="w-full" size="sm">Send Message</Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Upcoming Events */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  School Events
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="p-2 border rounded text-sm">
+                    <div className="font-medium">Parent-Teacher Meeting</div>
+                    <div className="text-muted-foreground">Aug 25, 2025 at 3:00 PM</div>
+                  </div>
+                  <div className="p-2 border rounded text-sm">
+                    <div className="font-medium">Science Fair</div>
+                    <div className="text-muted-foreground">Sep 5, 2025</div>
+                  </div>
+                  <Button className="w-full" size="sm">View Calendar</Button>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* System Access Popup */}
+      {systemAccessPopup && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-2xl max-w-md w-full mx-4 max-h-[80vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-semibold text-gray-900">System Access</h3>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => setSystemAccessPopup(false)}
+                  className="h-8 w-8 p-0"
+                >
+                  <XCircle className="h-4 w-4" />
+                </Button>
+              </div>
+              
+              <div className="space-y-4">
+                {/* Student has no downstream roles - only current role access */}
+                <div className="text-center p-6">
+                  <GraduationCap className="h-12 w-12 mx-auto text-blue-600 mb-3" />
+                  <h4 className="font-medium text-gray-900 mb-2">Student Dashboard</h4>
+                  <p className="text-sm text-muted-foreground">
+                    You are currently viewing your student portal
+                  </p>
+                </div>
+                
+                <hr className="my-4" />
+                
+                <div className="text-center">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    No additional dashboard access available
+                  </p>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setSystemAccessPopup(false)}
+                    className="w-full"
+                  >
+                    Close
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirmation Dialog */}
       <ConfirmationDialog

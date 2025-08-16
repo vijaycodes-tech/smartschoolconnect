@@ -51,6 +51,7 @@ export default function AdminDashboard() {
   const [selectedTab, setSelectedTab] = useState("overview")
   const [searchQuery, setSearchQuery] = useState("")
   const [location, setLocation] = useLocation()
+  const [systemAccessPopup, setSystemAccessPopup] = useState(false)
   
 
   
@@ -214,9 +215,13 @@ export default function AdminDashboard() {
           <Badge variant={systemHealth?.status === 'healthy' ? 'default' : 'destructive'}>
             {systemHealth?.status === 'healthy' ? '🟢 System Healthy' : '🔴 System Issues'}
           </Badge>
-          <Button variant="outline" size="sm">
+          <Button 
+            variant="outline" 
+            className="shadow-sm"
+            onClick={() => setSystemAccessPopup(!systemAccessPopup)}
+          >
             <Settings className="h-4 w-4 mr-2" />
-            Settings
+            System Access
           </Button>
           <Button 
             variant="destructive" 
@@ -324,7 +329,7 @@ export default function AdminDashboard() {
 
       {/* Main Dashboard Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-9">
+        <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="overview">Dashboard</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="classes">Classes</TabsTrigger>
@@ -333,7 +338,6 @@ export default function AdminDashboard() {
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
           <TabsTrigger value="messages">Messages</TabsTrigger>
           <TabsTrigger value="system">System</TabsTrigger>
-          <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -901,6 +905,78 @@ export default function AdminDashboard() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* System Access Popup */}
+      {systemAccessPopup && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-2xl max-w-md w-full mx-4 max-h-[80vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-semibold text-gray-900">System Access</h3>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => setSystemAccessPopup(false)}
+                  className="h-8 w-8 p-0"
+                >
+                  <XCircle className="h-4 w-4" />
+                </Button>
+              </div>
+              
+              <div className="space-y-4">
+                <div className="grid gap-3">
+                  {/* Admin can access Teacher and Student dashboards (downstream roles) */}
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start h-12"
+                    onClick={() => {
+                      setLocation('/teacher-dashboard')
+                      setSystemAccessPopup(false)
+                    }}
+                  >
+                    <Users className="h-5 w-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-medium">Teacher Dashboard</div>
+                      <div className="text-xs text-muted-foreground">Teaching interface</div>
+                    </div>
+                  </Button>
+                  
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start h-12"
+                    onClick={() => {
+                      setLocation('/student')
+                      setSystemAccessPopup(false)
+                    }}
+                  >
+                    <GraduationCap className="h-5 w-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-medium">Student Dashboard</div>
+                      <div className="text-xs text-muted-foreground">Student portal view</div>
+                    </div>
+                  </Button>
+                </div>
+                
+                <hr className="my-4" />
+                
+                <div className="text-center">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Quick access to different system dashboards
+                  </p>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setSystemAccessPopup(false)}
+                    className="w-full"
+                  >
+                    Close
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirmation Dialog */}
       <ConfirmationDialog

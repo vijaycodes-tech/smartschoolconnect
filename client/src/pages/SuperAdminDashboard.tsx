@@ -23,6 +23,7 @@ export default function SuperAdminDashboard() {
   const [selectedTab, setSelectedTab] = useState("overview")
   const [searchQuery, setSearchQuery] = useState("")
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
+  const [systemAccessPopup, setSystemAccessPopup] = useState(false)
   
 
   const [confirmDialog, setConfirmDialog] = useState({
@@ -187,16 +188,11 @@ export default function SuperAdminDashboard() {
         <div className="flex items-center space-x-2">
           <Button 
             variant="outline" 
-            size="sm"
-            onClick={() => setLocation("/accounts-dashboard")}
-            data-testid="accounts-dashboard-button"
+            className="shadow-sm"
+            onClick={() => setSystemAccessPopup(!systemAccessPopup)}
           >
-            <Calculator className="h-4 w-4 mr-2" />
-            Accounts Team
-          </Button>
-          <Button variant="outline" size="sm">
             <Settings className="h-4 w-4 mr-2" />
-            Settings
+            System Access
           </Button>
           <Button 
             variant="destructive" 
@@ -466,7 +462,7 @@ export default function SuperAdminDashboard() {
           <TabsTrigger value="system">System & Compliance</TabsTrigger>
           <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
           <TabsTrigger value="enterprise">Enterprise Controls</TabsTrigger>
-          <TabsTrigger value="dashboard-access">Dashboard Access</TabsTrigger>
+
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
@@ -1965,6 +1961,112 @@ export default function SuperAdminDashboard() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* System Access Popup */}
+      {systemAccessPopup && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-2xl max-w-md w-full mx-4 max-h-[80vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-semibold text-gray-900">System Access</h3>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => setSystemAccessPopup(false)}
+                  className="h-8 w-8 p-0"
+                >
+                  <XCircle className="h-4 w-4" />
+                </Button>
+              </div>
+              
+              <div className="space-y-4">
+                <div className="grid gap-3">
+                  {/* Super Admin can access ALL dashboards */}
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start h-12"
+                    onClick={() => {
+                      setLocation('/admin')
+                      setSystemAccessPopup(false)
+                    }}
+                  >
+                    <ShieldCheck className="h-5 w-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-medium">Admin Dashboard</div>
+                      <div className="text-xs text-muted-foreground">School administration panel</div>
+                    </div>
+                  </Button>
+                  
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start h-12"
+                    onClick={() => {
+                      setLocation('/teacher-dashboard')
+                      setSystemAccessPopup(false)
+                    }}
+                  >
+                    <Users className="h-5 w-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-medium">Teacher Dashboard</div>
+                      <div className="text-xs text-muted-foreground">Teaching interface</div>
+                    </div>
+                  </Button>
+                  
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start h-12"
+                    onClick={() => {
+                      setLocation('/student')
+                      setSystemAccessPopup(false)
+                    }}
+                  >
+                    <GraduationCap className="h-5 w-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-medium">Student Dashboard</div>
+                      <div className="text-xs text-muted-foreground">Student portal view</div>
+                    </div>
+                  </Button>
+                  
+                  {/* Accounts tab for Super Admin only */}
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start h-12"
+                    onClick={() => {
+                      toast({
+                        title: "Accounts Dashboard",
+                        description: "Opening financial management system..."
+                      })
+                      setSystemAccessPopup(false)
+                    }}
+                  >
+                    <Calculator className="h-5 w-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-medium">Accounts</div>
+                      <div className="text-xs text-muted-foreground">Financial management</div>
+                    </div>
+                  </Button>
+                </div>
+                
+                <hr className="my-4" />
+                
+                <div className="text-center">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Quick access to different system dashboards
+                  </p>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setSystemAccessPopup(false)}
+                    className="w-full"
+                  >
+                    Close
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirmation Dialog */}
       <ConfirmationDialog

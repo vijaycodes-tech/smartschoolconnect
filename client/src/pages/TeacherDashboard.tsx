@@ -2385,36 +2385,7 @@ export default function TeacherDashboard() {
               
               <div className="space-y-4">
                 <div className="grid gap-3">
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start h-12"
-                    onClick={() => {
-                      setLocation('/admin')
-                      setSystemAccessPopup(false)
-                    }}
-                  >
-                    <ShieldCheck className="h-5 w-5 mr-3" />
-                    <div className="text-left">
-                      <div className="font-medium">Admin Dashboard</div>
-                      <div className="text-xs text-muted-foreground">School administration panel</div>
-                    </div>
-                  </Button>
-                  
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start h-12"
-                    onClick={() => {
-                      setLocation('/super-admin')
-                      setSystemAccessPopup(false)
-                    }}
-                  >
-                    <Star className="h-5 w-5 mr-3" />
-                    <div className="text-left">
-                      <div className="font-medium">Super Admin Panel</div>
-                      <div className="text-xs text-muted-foreground">System-wide controls</div>
-                    </div>
-                  </Button>
-                  
+                  {/* Teacher can access Student Dashboard (downstream role) */}
                   <Button 
                     variant="outline" 
                     className="w-full justify-start h-12"
@@ -2427,21 +2398,6 @@ export default function TeacherDashboard() {
                     <div className="text-left">
                       <div className="font-medium">Student Dashboard</div>
                       <div className="text-xs text-muted-foreground">Student portal view</div>
-                    </div>
-                  </Button>
-                  
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start h-12"
-                    onClick={() => {
-                      setLocation('/parent-portal')
-                      setSystemAccessPopup(false)
-                    }}
-                  >
-                    <Users className="h-5 w-5 mr-3" />
-                    <div className="text-left">
-                      <div className="font-medium">Parent Portal</div>
-                      <div className="text-xs text-muted-foreground">Parent communication hub</div>
                     </div>
                   </Button>
                 </div>
