@@ -33,7 +33,8 @@ import {
   Target,
   Mail,
   MessageSquare,
-  Calculator
+  Calculator,
+  ArrowLeft
 } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState, useEffect } from "react"
@@ -309,16 +310,28 @@ export default function ExamManagement() {
       <div className="animate-fade-in">
         <div className="bg-gradient-to-r from-white to-blue-50 rounded-xl p-6 shadow-professional border border-blue-100">
           <div className="flex justify-between items-center">
-            <div>
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-blue-100 rounded-lg">
-                  <FileText className="h-6 w-6 text-blue-600" />
+            <div className="flex items-center gap-4">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => window.history.back()}
+                className="flex items-center gap-2 hover:bg-gray-50"
+                data-testid="button-back-to-dashboard"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back to Dashboard
+              </Button>
+              <div>
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-blue-100 rounded-lg">
+                    <FileText className="h-6 w-6 text-blue-600" />
+                  </div>
+                  <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
+                    Exam Management & Progress Reports
+                  </h1>
                 </div>
-                <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
-                  Exam Management & Progress Reports
-                </h1>
+                <p className="text-gray-600 mt-2">Digital exam marks entry and progress report generation system</p>
               </div>
-              <p className="text-gray-600 mt-2">Digital exam marks entry and progress report generation system</p>
             </div>
             <div className="flex items-center space-x-3">
               <Button className="btn-professional shadow-sm">
