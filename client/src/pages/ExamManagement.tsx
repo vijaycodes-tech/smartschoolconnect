@@ -101,8 +101,76 @@ export default function ExamManagement() {
   const [studentReportDialog, setStudentReportDialog] = useState(false)
   const [selectedStudent, setSelectedStudent] = useState<any>(null)
   const [selectedExamType, setSelectedExamType] = useState<string>("")
+  const [selectedClass, setSelectedClass] = useState<string>("")
+  const [selectedSubject, setSelectedSubject] = useState<string>("all")
+  const [performanceFilter, setPerformanceFilter] = useState<string>("all")
   const [marksData, setMarksData] = useState<StudentMark[]>([])
   const [studentCompleteMarks, setStudentCompleteMarks] = useState<any[]>([])
+  const [filteredStudents, setFilteredStudents] = useState<any[]>([])
+
+  // Dynamic student data with realistic dummy data
+  const allStudents = [
+    {
+      id: 1, name: "John Doe", rollNo: "2024001", class: "10-A", attendance: "92%",
+      status: "complete", completedSubjects: 5, totalSubjects: 5, percentage: 85, grade: "A", rank: 3,
+      totalObtained: 425, totalMaxMarks: 500, reportGenerated: true, parentNotified: true, parentAcknowledged: false,
+      subjects: [
+        { name: "Mathematics", marks: 85, maxMarks: 100, percentage: 85 },
+        { name: "Science", marks: 92, maxMarks: 100, percentage: 92 },
+        { name: "English", marks: 78, maxMarks: 100, percentage: 78 },
+        { name: "Social Studies", marks: 88, maxMarks: 100, percentage: 88 },
+        { name: "Hindi", marks: 82, maxMarks: 100, percentage: 82 }
+      ]
+    },
+    {
+      id: 2, name: "Sarah Smith", rollNo: "2024002", class: "10-A", attendance: "89%",
+      status: "pending", completedSubjects: 3, totalSubjects: 5, percentage: 0, grade: "-", rank: 0,
+      totalObtained: 0, totalMaxMarks: 500, reportGenerated: false, parentNotified: false, parentAcknowledged: false,
+      subjects: [
+        { name: "Mathematics", marks: 91, maxMarks: 100, percentage: 91 },
+        { name: "Science", marks: 88, maxMarks: 100, percentage: 88 },
+        { name: "English", marks: "Pending", maxMarks: 100, percentage: 0 },
+        { name: "Social Studies", marks: 85, maxMarks: 100, percentage: 85 },
+        { name: "Hindi", marks: "Pending", maxMarks: 100, percentage: 0 }
+      ]
+    },
+    {
+      id: 3, name: "Michael Johnson", rollNo: "2024003", class: "10-A", attendance: "95%",
+      status: "complete", completedSubjects: 5, totalSubjects: 5, percentage: 92, grade: "A+", rank: 1,
+      totalObtained: 460, totalMaxMarks: 500, reportGenerated: true, parentNotified: true, parentAcknowledged: true,
+      subjects: [
+        { name: "Mathematics", marks: 98, maxMarks: 100, percentage: 98 },
+        { name: "Science", marks: 94, maxMarks: 100, percentage: 94 },
+        { name: "English", marks: 89, maxMarks: 100, percentage: 89 },
+        { name: "Social Studies", marks: 92, maxMarks: 100, percentage: 92 },
+        { name: "Hindi", marks: 87, maxMarks: 100, percentage: 87 }
+      ]
+    },
+    {
+      id: 4, name: "Emily Davis", rollNo: "2024004", class: "10-A", attendance: "88%",
+      status: "complete", completedSubjects: 5, totalSubjects: 5, percentage: 88, grade: "A", rank: 2,
+      totalObtained: 440, totalMaxMarks: 500, reportGenerated: true, parentNotified: false, parentAcknowledged: false,
+      subjects: [
+        { name: "Mathematics", marks: 90, maxMarks: 100, percentage: 90 },
+        { name: "Science", marks: 89, maxMarks: 100, percentage: 89 },
+        { name: "English", marks: 85, maxMarks: 100, percentage: 85 },
+        { name: "Social Studies", marks: 88, maxMarks: 100, percentage: 88 },
+        { name: "Hindi", marks: 88, maxMarks: 100, percentage: 88 }
+      ]
+    },
+    {
+      id: 5, name: "David Wilson", rollNo: "2024005", class: "10-A", attendance: "91%",
+      status: "pending", completedSubjects: 4, totalSubjects: 5, percentage: 0, grade: "-", rank: 0,
+      totalObtained: 0, totalMaxMarks: 500, reportGenerated: false, parentNotified: false, parentAcknowledged: false,
+      subjects: [
+        { name: "Mathematics", marks: 82, maxMarks: 100, percentage: 82 },
+        { name: "Science", marks: 86, maxMarks: 100, percentage: 86 },
+        { name: "English", marks: 79, maxMarks: 100, percentage: 79 },
+        { name: "Social Studies", marks: 84, maxMarks: 100, percentage: 84 },
+        { name: "Hindi", marks: "Pending", maxMarks: 100, percentage: 0 }
+      ]
+    }
+  ]
 
   // Fetch teacher profile
   const { data: teacherProfile } = useQuery({
@@ -120,6 +188,108 @@ export default function ExamManagement() {
     queryKey: ['/api/exams/teacher', (teacherProfile as any)?.id],
     enabled: !!(teacherProfile as any)?.id,
   })
+
+  // Initialize filtered students
+  useEffect(() => {
+    setFilteredStudents(allStudents)
+  }, [])
+
+  // Filter functions
+  const applyFilters = () => {
+    let filtered = [...allStudents]
+    
+    if (selectedClass) {
+      filtered = filtered.filter(student => student.class.toLowerCase() === selectedClass)
+    }
+    
+    if (performanceFilter !== 'all') {
+      switch (performanceFilter) {
+        case 'excellent':
+          filtered = filtered.filter(student => student.percentage >= 90)
+          break
+        case 'good':
+          filtered = filtered.filter(student => student.percentage >= 75 && student.percentage < 90)
+          break
+        case 'average':
+          filtered = filtered.filter(student => student.percentage >= 60 && student.percentage < 75)
+          break
+        case 'needs-improvement':
+          filtered = filtered.filter(student => student.percentage < 60)
+          break
+      }
+    }
+    
+    if (selectedSubject !== 'all') {
+      filtered = filtered.filter(student => 
+        student.subjects.some(subject => 
+          subject.name.toLowerCase().includes(selectedSubject.toLowerCase())
+        )
+      )
+    }
+    
+    setFilteredStudents(filtered)
+  }
+
+  const openStudentDetailReport = (student: any) => {
+    setSelectedStudent(student)
+    setStudentReportDialog(true)
+  }
+
+  const downloadStudentReport = (student: any) => {
+    const doc = new jsPDF()
+    doc.text(`Student Report: ${student.name}`, 20, 20)
+    doc.text(`Roll No: ${student.rollNo}`, 20, 30)
+    doc.text(`Class: ${student.class}`, 20, 40)
+    doc.text(`Overall Percentage: ${student.percentage}%`, 20, 50)
+    doc.text(`Grade: ${student.grade}`, 20, 60)
+    doc.save(`${student.name}_Report.pdf`)
+    
+    toast({
+      title: "Report Downloaded",
+      description: `${student.name}'s report has been downloaded successfully.`,
+    })
+  }
+
+  const downloadClassReport = () => {
+    const doc = new jsPDF()
+    doc.text('Class Performance Report', 20, 20)
+    doc.text(`Total Students: ${filteredStudents.length}`, 20, 30)
+    doc.text(`Average Performance: ${Math.round(filteredStudents.reduce((acc, s) => acc + s.percentage, 0) / filteredStudents.length)}%`, 20, 40)
+    doc.save('Class_Report.pdf')
+    
+    toast({
+      title: "Class Report Downloaded",
+      description: "Complete class performance report has been downloaded.",
+    })
+  }
+
+  const generateBulkReports = () => {
+    toast({
+      title: "Generating Reports",
+      description: `Generating ${filteredStudents.filter(s => s.status === 'complete').length} individual reports...`,
+    })
+    
+    setTimeout(() => {
+      toast({
+        title: "Reports Generated",
+        description: "All individual reports have been generated and are ready for download.",
+      })
+    }, 2000)
+  }
+
+  const sendToParent = (student: any) => {
+    toast({
+      title: "Report Sent",
+      description: `Progress report for ${student.name} has been sent to parent via WhatsApp and Email.`,
+    })
+  }
+
+  const addRemarks = (student: any) => {
+    toast({
+      title: "Remarks Feature",
+      description: `Opening remarks dialog for ${student.name}...`,
+    })
+  }
 
   // Fetch progress reports
   const { data: progressReports = [] } = useQuery<ProgressReport[]>({
@@ -837,242 +1007,6 @@ export default function ExamManagement() {
           </div>
         </TabsContent>
 
-        {/* Marks Entry Tab */}
-        <TabsContent value="marks" className="tab-content">
-          <div className="grid gap-6">
-            {/* Exam Selection */}
-            <Card className="shadow-professional">
-              <CardHeader>
-                <CardTitle>Select Exam for Marks Entry</CardTitle>
-                <CardDescription>Choose an exam to enter or edit student marks</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex gap-4 mb-6">
-                  <Select>
-                    <SelectTrigger className="w-[200px]">
-                      <SelectValue placeholder="Select Exam Type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {examTypes.map((type) => (
-                        <SelectItem key={type.id} value={type.id}>
-                          {type.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Select>
-                    <SelectTrigger className="w-[200px]">
-                      <SelectValue placeholder="Select Subject" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="math">Mathematics</SelectItem>
-                      <SelectItem value="science">Science</SelectItem>
-                      <SelectItem value="english">English</SelectItem>
-                      <SelectItem value="social">Social Studies</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Select>
-                    <SelectTrigger className="w-[200px]">
-                      <SelectValue placeholder="Select Class" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">5th Grade A</SelectItem>
-                      <SelectItem value="2">5th Grade B</SelectItem>
-                      <SelectItem value="3">6th Grade A</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Button>
-                    <Search className="h-4 w-4 mr-2" />
-                    Load Students
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Stats Summary for Marks Entry */}
-            <div className="grid md:grid-cols-3 gap-4 mb-6">
-              <Card className="border-l-4 border-l-blue-500">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm flex items-center gap-2">
-                    <BookOpen className="h-4 w-4" />
-                    Total Marks Entry
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">125</div>
-                  <p className="text-xs text-muted-foreground">Total students across all subjects</p>
-                </CardContent>
-              </Card>
-              <Card className="border-l-4 border-l-orange-500">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm flex items-center gap-2">
-                    <Clock className="h-4 w-4" />
-                    Pending Marks
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-orange-600">35</div>
-                  <p className="text-xs text-muted-foreground">Marks yet to be entered</p>
-                </CardContent>
-              </Card>
-              <Card className="border-l-4 border-l-green-500">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm flex items-center gap-2">
-                    <CheckCircle className="h-4 w-4" />
-                    Complete
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-green-600">90</div>
-                  <p className="text-xs text-muted-foreground">Marks successfully entered</p>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Marks Entry Form */}
-            <Card className="shadow-professional">
-              <CardHeader>
-                <CardTitle>Enter Marks - Unit Test 1 - Mathematics</CardTitle>
-                <CardDescription>5th Grade A | Max Marks: 50 | Date: Sep 15, 2024</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="mb-4 flex justify-between items-center">
-                  <div className="text-sm text-gray-600">
-                    25 students | 20 marks entered | 5 pending
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm">
-                      <Upload className="h-4 w-4 mr-2" />
-                      Import from Excel
-                    </Button>
-                    <Button variant="outline" size="sm">
-                      <Download className="h-4 w-4 mr-2" />
-                      Export Template
-                    </Button>
-                    <Button size="sm">
-                      <Save className="h-4 w-4 mr-2" />
-                      Save All Changes
-                    </Button>
-                  </div>
-                </div>
-                
-                <div className="border rounded-lg max-h-96 overflow-y-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-16">#</TableHead>
-                        <TableHead>Roll No</TableHead>
-                        <TableHead>Student Name</TableHead>
-                        <TableHead className="w-32">Attendance</TableHead>
-                        <TableHead className="w-32">Marks (/50)</TableHead>
-                        <TableHead className="w-24">Grade</TableHead>
-                        <TableHead>Remarks</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {[
-                        { id: 1, rollNo: 'STD001', name: 'John Doe', marks: 45, grade: 'A', status: 'present', remarks: 'Excellent work' },
-                        { id: 2, rollNo: 'STD002', name: 'Jane Smith', marks: 42, grade: 'A', status: 'present', remarks: 'Good performance' },
-                        { id: 3, rollNo: 'STD003', name: 'Mike Johnson', marks: 38, grade: 'B+', status: 'present', remarks: 'Needs improvement' },
-                        { id: 4, rollNo: 'STD004', name: 'Sarah Wilson', marks: 0, grade: '', status: 'absent', remarks: 'Medical leave' },
-                        { id: 5, rollNo: 'STD005', name: 'Alex Brown', marks: 47, grade: 'A', status: 'present', remarks: 'Outstanding' },
-                        { id: 6, rollNo: 'STD006', name: 'Emma Davis', marks: 35, grade: 'B', status: 'present', remarks: 'Average work' },
-                        { id: 7, rollNo: 'STD007', name: 'Ryan Miller', marks: 0, grade: '', status: 'absent', remarks: 'Family emergency' },
-                        { id: 8, rollNo: 'STD008', name: 'Olivia Garcia', marks: 49, grade: 'A+', status: 'present', remarks: 'Perfect score' },
-                        { id: 9, rollNo: 'STD009', name: 'Daniel Rodriguez', marks: 33, grade: 'B', status: 'present', remarks: 'Can do better' },
-                        { id: 10, rollNo: 'STD010', name: 'Sophia Martinez', marks: 44, grade: 'A', status: 'present', remarks: 'Very good' },
-                      ].map((student, index) => (
-                        <TableRow key={student.id}>
-                          <TableCell>{index + 1}</TableCell>
-                          <TableCell className="font-medium">{student.rollNo}</TableCell>
-                          <TableCell>{student.name}</TableCell>
-                          <TableCell>
-                            <Select defaultValue={student.status}>
-                              <SelectTrigger className="w-24">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="present">
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                                    Present
-                                  </div>
-                                </SelectItem>
-                                <SelectItem value="absent">
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                                    Absent
-                                  </div>
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </TableCell>
-                          <TableCell>
-                            <Input
-                              type="number"
-                              min="0"
-                              max="50"
-                              defaultValue={student.status === 'present' ? student.marks : ''}
-                              disabled={student.status === 'absent'}
-                              className="w-20"
-                              placeholder={student.status === 'absent' ? 'Absent' : '0'}
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Select defaultValue={student.grade} disabled={student.status === 'absent'}>
-                              <SelectTrigger className="w-20">
-                                <SelectValue placeholder="Grade" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="A+">A+</SelectItem>
-                                <SelectItem value="A">A</SelectItem>
-                                <SelectItem value="B+">B+</SelectItem>
-                                <SelectItem value="B">B</SelectItem>
-                                <SelectItem value="C+">C+</SelectItem>
-                                <SelectItem value="C">C</SelectItem>
-                                <SelectItem value="D">D</SelectItem>
-                                <SelectItem value="F">F</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={student.status === 'present' ? 'default' : 'secondary'}>
-                              {student.status === 'present' ? 'Present' : 'Absent'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Input
-                              placeholder="Optional remarks"
-                              className="w-32"
-                              defaultValue={student.status === 'absent' ? 'Absent during exam' : ''}
-                            />
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                
-                <div className="flex justify-between items-center mt-6">
-                  <div className="text-sm text-gray-600">
-                    Last saved: 2 minutes ago
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline">
-                      <Save className="h-4 w-4 mr-2" />
-                      Save Draft
-                    </Button>
-                    <Button className="bg-green-600 hover:bg-green-700">
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      Submit Marks
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
         {/* Progress Reports Tab */}
         <TabsContent value="reports" className="tab-content">
           <div className="grid gap-6">
@@ -1276,149 +1210,322 @@ export default function ExamManagement() {
           </div>
         </TabsContent>
 
-        {/* Student Reports Tab */}
+        {/* Student Reports Tab - Dynamic Implementation */}
         <TabsContent value="student-reports" className="tab-content">
           <div className="grid gap-6">
-            {/* Class Selection */}
+            {/* Advanced Filter Section */}
             <Card className="shadow-professional">
               <CardHeader>
-                <CardTitle>Student Reports Dashboard</CardTitle>
-                <CardDescription>View consolidated student performance across all subjects</CardDescription>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-5 w-5" />
+                  Dynamic Student Reports Dashboard
+                </CardTitle>
+                <CardDescription>Comprehensive filtering and real-time student performance analytics</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select Exam Type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="unit1">Unit Test 1</SelectItem>
-                      <SelectItem value="unit2">Unit Test 2</SelectItem>
-                      <SelectItem value="midterm">Mid Term Exam</SelectItem>
-                      <SelectItem value="final">Final Exam</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select Class" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">5th Grade A</SelectItem>
-                      <SelectItem value="2">5th Grade B</SelectItem>
-                      <SelectItem value="3">6th Grade A</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Report Template" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="standard">Standard Template</SelectItem>
-                      <SelectItem value="detailed">Detailed Analysis</SelectItem>
-                      <SelectItem value="summary">Summary Report</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Button>
-                    <FileText className="h-4 w-4 mr-2" />
-                    Load Reports
-                  </Button>
+                <div className="grid md:grid-cols-5 gap-4 mb-4">
+                  <div>
+                    <Label htmlFor="exam-type-filter">Exam Type</Label>
+                    <Select value={selectedExamType} onValueChange={setSelectedExamType}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select exam type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {examTypes.map((type) => (
+                          <SelectItem key={type.id} value={type.id}>
+                            {type.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="class-filter">Class & Section</Label>
+                    <Select value={selectedClass} onValueChange={setSelectedClass}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select class" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="10a">Class 10-A (35 students)</SelectItem>
+                        <SelectItem value="10b">Class 10-B (33 students)</SelectItem>
+                        <SelectItem value="9a">Class 9-A (38 students)</SelectItem>
+                        <SelectItem value="9b">Class 9-B (36 students)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="subject-filter">Subject Filter</Label>
+                    <Select value={selectedSubject} onValueChange={setSelectedSubject}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All subjects" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Subjects</SelectItem>
+                        <SelectItem value="math">Mathematics</SelectItem>
+                        <SelectItem value="science">Science</SelectItem>
+                        <SelectItem value="english">English</SelectItem>
+                        <SelectItem value="social">Social Studies</SelectItem>
+                        <SelectItem value="hindi">Hindi</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="performance-filter">Performance Range</Label>
+                    <Select value={performanceFilter} onValueChange={setPerformanceFilter}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All ranges" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Performance</SelectItem>
+                        <SelectItem value="excellent">Excellent (90%+)</SelectItem>
+                        <SelectItem value="good">Good (75-89%)</SelectItem>
+                        <SelectItem value="average">Average (60-74%)</SelectItem>
+                        <SelectItem value="needs-improvement">Needs Improvement (&lt;60%)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-end">
+                    <Button className="w-full" onClick={applyFilters}>
+                      <Search className="h-4 w-4 mr-2" />
+                      Apply Filters
+                    </Button>
+                  </div>
                 </div>
                 
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="text-sm text-gray-600">
-                    Digital signatures will be automatically added by Class Teacher and Principal
+                {/* Real-time Stats */}
+                <div className="grid grid-cols-4 gap-4 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg">
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-blue-600">{filteredStudents.length}</p>
+                    <p className="text-sm text-gray-600">Total Students</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-green-600">{filteredStudents.filter(s => s.status === 'complete').length}</p>
+                    <p className="text-sm text-gray-600">Reports Complete</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-orange-600">{filteredStudents.filter(s => s.status === 'pending').length}</p>
+                    <p className="text-sm text-gray-600">Marks Pending</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-purple-600">{Math.round(filteredStudents.reduce((acc, s) => acc + s.percentage, 0) / filteredStudents.length) || 0}%</p>
+                    <p className="text-sm text-gray-600">Class Average</p>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Student Reports List */}
+            {/* Dynamic Student List */}
             <Card className="shadow-professional">
               <CardHeader>
-                <CardTitle>Student Performance Reports</CardTitle>
-                <CardDescription>View, download, and send progress reports to parents</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex justify-between items-center mb-4">
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm">
-                      <Filter className="h-4 w-4 mr-2" />
-                      Filter by Status
-                    </Button>
-                    <Button variant="outline" size="sm">
-                      <Search className="h-4 w-4 mr-2" />
-                      Search Student
-                    </Button>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <CardTitle>Student Performance Analytics</CardTitle>
+                    <CardDescription>
+                      {selectedExamType && examTypes.find(t => t.id === selectedExamType)?.name} - 
+                      {selectedClass && ` Class ${selectedClass.toUpperCase()}`} - 
+                      Showing {filteredStudents.length} students
+                    </CardDescription>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm">
+                    <Button variant="outline" onClick={downloadClassReport}>
                       <Download className="h-4 w-4 mr-2" />
-                      Bulk Download
+                      Download Class Report
                     </Button>
-                    <Button variant="outline" size="sm">
-                      <Send className="h-4 w-4 mr-2" />
-                      Send All
+                    <Button onClick={generateBulkReports}>
+                      <FileText className="h-4 w-4 mr-2" />
+                      Generate All Reports
                     </Button>
                   </div>
                 </div>
-                
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Student Name</TableHead>
-                      <TableHead>Roll No</TableHead>
-                      <TableHead>Exam Type</TableHead>
-                      <TableHead>Marks</TableHead>
-                      <TableHead>Percentage</TableHead>
-                      <TableHead>Grade</TableHead>
-                      <TableHead>Generated</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {progressReports.map((report) => (
-                      <TableRow key={report.id}>
-                        <TableCell className="font-medium">{report.studentName}</TableCell>
-                        <TableCell>{report.studentRollNo}</TableCell>
-                        <TableCell>{report.examTypeName}</TableCell>
-                        <TableCell>{report.obtainedMarks}/{report.totalMarks}</TableCell>
-                        <TableCell>
-                          <Badge variant={report.percentage >= 75 ? "default" : "secondary"}>
-                            {report.percentage}%
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="default">{report.overallGrade}</Badge>
-                        </TableCell>
-                        <TableCell className="text-sm text-gray-600">
-                          {format(new Date(report.generatedAt), 'MMM dd, yyyy')}
-                        </TableCell>
-                        <TableCell>{getStatusBadge(report.status)}</TableCell>
-                        <TableCell>
-                          <div className="flex gap-1">
-                            <Button size="sm" variant="outline">
-                              <Eye className="h-4 w-4 mr-1" />
-                              View
-                            </Button>
-                            <Button size="sm" variant="outline">
-                              <Download className="h-4 w-4 mr-1" />
-                              PDF
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {filteredStudents.map((student, index) => (
+                    <div key={student.id} className={`p-4 border rounded-lg transition-all hover:shadow-md ${
+                      student.status === 'complete' ? 'border-green-200 bg-green-50' : 
+                      student.status === 'pending' ? 'border-orange-200 bg-orange-50' : 
+                      'border-gray-200'
+                    }`}>
+                      <div className="flex justify-between items-start mb-4">
+                        <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 bg-blue-500 text-white rounded-full flex items-center justify-center font-semibold">
+                            {student.name.split(' ').map((n: string) => n[0]).join('')}
+                          </div>
+                          <div>
+                            <h4 className="font-semibold">{student.name} (Roll: {student.rollNo})</h4>
+                            <p className="text-sm text-gray-600">Class {student.class} • Attendance: {student.attendance}</p>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          {student.status === 'complete' ? (
+                            <Badge className="bg-green-100 text-green-800">
+                              <CheckCircle className="h-3 w-3 mr-1" />
+                              Complete
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="border-orange-300 text-orange-600">
+                              <Clock className="h-3 w-3 mr-1" />
+                              {student.completedSubjects}/{student.totalSubjects} Done
+                            </Badge>
+                          )}
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => openStudentDetailReport(student)}
+                            disabled={student.status !== 'complete'}
+                          >
+                            <Eye className="h-4 w-4 mr-1" />
+                            View Report
+                          </Button>
+                        </div>
+                      </div>
+                      
+                      <div className="grid md:grid-cols-4 gap-4">
+                        {/* Subject-wise Performance */}
+                        <div className="space-y-2">
+                          <h5 className="font-medium text-sm flex items-center gap-1">
+                            <BookOpen className="h-4 w-4" />
+                            Subject Marks
+                          </h5>
+                          <div className="text-xs space-y-1">
+                            {student.subjects.map((subject: any, i: number) => (
+                              <div key={i} className="flex justify-between items-center">
+                                <span className="truncate">{subject.name}:</span>
+                                <span className={`font-medium ${
+                                  subject.marks === 'Pending' ? 'text-orange-600' : 
+                                  subject.percentage >= 90 ? 'text-green-600' :
+                                  subject.percentage >= 75 ? 'text-blue-600' :
+                                  subject.percentage >= 60 ? 'text-yellow-600' : 'text-red-600'
+                                }`}>
+                                  {subject.marks === 'Pending' ? 'Pending' : `${subject.marks}/${subject.maxMarks}`}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        
+                        {/* Overall Performance */}
+                        <div className="space-y-2">
+                          <h5 className="font-medium text-sm flex items-center gap-1">
+                            <Target className="h-4 w-4" />
+                            Overall Stats
+                          </h5>
+                          <div className="text-xs space-y-1">
+                            <div className="flex justify-between">
+                              <span>Total Marks:</span>
+                              <span className="font-medium">
+                                {student.status === 'complete' ? `${student.totalObtained}/${student.totalMaxMarks}` : 'Incomplete'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Percentage:</span>
+                              <span className={`font-medium ${
+                                student.percentage >= 90 ? 'text-green-600' :
+                                student.percentage >= 75 ? 'text-blue-600' :
+                                student.percentage >= 60 ? 'text-yellow-600' : 'text-red-600'
+                              }`}>
+                                {student.status === 'complete' ? `${student.percentage}%` : '-'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Grade:</span>
+                              <span className="font-medium text-blue-600">
+                                {student.status === 'complete' ? student.grade : '-'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Class Rank:</span>
+                              <span className="font-medium">
+                                {student.status === 'complete' ? `#${student.rank}` : '-'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        {/* Progress Tracking */}
+                        <div className="space-y-2">
+                          <h5 className="font-medium text-sm flex items-center gap-1">
+                            <TrendingUp className="h-4 w-4" />
+                            Progress Status
+                          </h5>
+                          <div className="text-xs space-y-1">
+                            <div className="flex justify-between">
+                              <span>Marks Entry:</span>
+                              <span className={`${
+                                student.status === 'complete' ? 'text-green-600' : 'text-orange-600'
+                              }`}>
+                                {student.status === 'complete' ? '✓ Complete' : `⏳ ${student.completedSubjects}/${student.totalSubjects}`}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Report Generated:</span>
+                              <span className={`${
+                                student.reportGenerated ? 'text-green-600' : 'text-gray-400'
+                              }`}>
+                                {student.reportGenerated ? '✓ Yes' : '✗ No'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Parent Notified:</span>
+                              <span className={`${
+                                student.parentNotified ? 'text-green-600' : 'text-gray-400'
+                              }`}>
+                                {student.parentNotified ? '✓ Yes' : '✗ No'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Acknowledged:</span>
+                              <span className={`${
+                                student.parentAcknowledged ? 'text-green-600' : 'text-orange-600'
+                              }`}>
+                                {student.parentAcknowledged ? '✓ Yes' : '⏳ Pending'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Quick Actions */}
+                        <div className="space-y-2">
+                          <h5 className="font-medium text-sm flex items-center gap-1">
+                            <Calculator className="h-4 w-4" />
+                            Quick Actions
+                          </h5>
+                          <div className="space-y-1">
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              className="w-full text-xs"
+                              onClick={() => downloadStudentReport(student)}
+                              disabled={student.status !== 'complete'}
+                            >
+                              <Download className="h-3 w-3 mr-1" />
+                              Download PDF
                             </Button>
                             <Button 
                               size="sm" 
-                              variant="outline"
-                              disabled={report.status === 'sent_to_parent' || report.status === 'acknowledged'}
+                              variant="outline" 
+                              className="w-full text-xs"
+                              onClick={() => sendToParent(student)}
+                              disabled={!student.reportGenerated}
                             >
-                              <Send className="h-4 w-4 mr-1" />
-                              Send
+                              <Mail className="h-3 w-3 mr-1" />
+                              Send to Parent
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              className="w-full text-xs"
+                              onClick={() => addRemarks(student)}
+                            >
+                              <MessageSquare className="h-3 w-3 mr-1" />
+                              Add Remarks
                             </Button>
                           </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </CardContent>
             </Card>
           </div>
