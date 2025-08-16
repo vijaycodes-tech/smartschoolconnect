@@ -100,9 +100,9 @@ export default function ExamManagement() {
   const [reportsDialog, setReportsDialog] = useState(false)
   const [studentReportDialog, setStudentReportDialog] = useState(false)
   const [selectedStudent, setSelectedStudent] = useState<any>(null)
-  const [selectedExamType, setSelectedExamType] = useState<string>("")
-  const [selectedClass, setSelectedClass] = useState<string>("")
-  const [selectedGrade, setSelectedGrade] = useState<string>("")
+  const [selectedExamType, setSelectedExamType] = useState<string>("all")
+  const [selectedClass, setSelectedClass] = useState<string>("all")
+  const [selectedGrade, setSelectedGrade] = useState<string>("all")
   const [studentSearch, setStudentSearch] = useState<string>("")
   const [marksData, setMarksData] = useState<StudentMark[]>([])
   const [studentCompleteMarks, setStudentCompleteMarks] = useState<any[]>([])
@@ -549,7 +549,7 @@ export default function ExamManagement() {
                         <SelectValue placeholder="All Exam Types" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All Types</SelectItem>
+                        <SelectItem value="all">All Types</SelectItem>
                         {examTypes.map((type) => (
                           <SelectItem key={type.id} value={type.id}>
                             {type.name}
@@ -565,7 +565,7 @@ export default function ExamManagement() {
                         <SelectValue placeholder="All Classes" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All Classes</SelectItem>
+                        <SelectItem value="all">All Classes</SelectItem>
                         <SelectItem value="10-A">Class 10-A</SelectItem>
                         <SelectItem value="10-B">Class 10-B</SelectItem>
                         <SelectItem value="9-A">Class 9-A</SelectItem>
@@ -580,7 +580,7 @@ export default function ExamManagement() {
                         <SelectValue placeholder="All Grades" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All Grades</SelectItem>
+                        <SelectItem value="all">All Grades</SelectItem>
                         <SelectItem value="A+">Grade A+</SelectItem>
                         <SelectItem value="A">Grade A</SelectItem>
                         <SelectItem value="B+">Grade B+</SelectItem>
@@ -674,7 +674,7 @@ export default function ExamManagement() {
               <Card className="shadow-professional">
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between">
-                    <span>Student Performance Reports - {examTypes.find(t => t.id === selectedExamType)?.name}</span>
+                    <span>Student Performance Reports - {selectedExamType === "all" ? "All Exam Types" : examTypes.find(t => t.id === selectedExamType)?.name || 'All Types'}</span>
                     <div className="flex gap-2">
                       <Button size="sm" variant="outline">
                         <BarChart3 className="h-4 w-4 mr-2" />
