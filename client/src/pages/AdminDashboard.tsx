@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, LineChart, Line, ResponsiveContainer } from 'recharts'
-import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut, User, XCircle, Search, Filter, Shield, ShieldCheck } from "lucide-react"
+import { Users, GraduationCap, BookOpen, ClipboardCheck, Bell, TrendingUp, AlertTriangle, CheckCircle, UserCheck, Calendar, MessageSquare, Settings, LogOut, User, XCircle, Search, Filter, Shield, ShieldCheck, Receipt } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { dashboardAPI, userAPI, adminAPI, studentAPI, teacherAPI, attendanceAPI, assignmentAPI, notificationAPI } from "@/lib/api"
 import { useState, useEffect } from "react"
@@ -222,6 +222,13 @@ export default function AdminDashboard() {
           >
             <Settings className="h-4 w-4 mr-2" />
             System Access
+          </Button>
+          <Button 
+            onClick={() => setLocation("/fee-management")}
+            data-testid="button-fee-management"
+          >
+            <Receipt className="h-4 w-4 mr-2" />
+            Fee Management
           </Button>
           <Button 
             variant="destructive" 

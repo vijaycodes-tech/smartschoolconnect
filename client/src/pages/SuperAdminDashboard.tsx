@@ -523,6 +523,13 @@ export default function SuperAdminDashboard() {
               <p className="text-sm text-muted-foreground">Manage all platform users: Students, Teachers, Admins, Principals, Board Members, and Partnership Members</p>
             </div>
             <div className="flex space-x-2">
+              <Button 
+                onClick={() => setLocation("/fee-management")}
+                data-testid="button-fee-management"
+              >
+                <Receipt className="h-4 w-4 mr-2" />
+                Fee Management
+              </Button>
               <Button data-testid="button-add-user">
                 <UserPlus className="h-4 w-4 mr-2" />
                 Add New User
