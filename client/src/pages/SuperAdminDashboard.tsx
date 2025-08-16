@@ -165,8 +165,8 @@ export default function SuperAdminDashboard() {
   }
 
   return (
-    <div className="flex-col md:flex">
-      <div className="space-y-4">
+    <div className="min-h-screen bg-gray-50">
+      <div className="space-y-6 p-6">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-4">
             <div>
