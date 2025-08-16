@@ -432,7 +432,7 @@ export default function TeacherDashboard() {
           <CardDescription className="text-gray-600">Essential daily teaching tools and classroom management features</CardDescription>
         </CardHeader>
         <CardContent className="p-6">
-          <div className="grid gap-4 md:grid-cols-4 lg:grid-cols-8">
+          <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-9">
             <Button 
               variant={selectedTab === "teacher-profile" ? "default" : "outline"}
               className="w-full" 
@@ -536,6 +536,19 @@ export default function TeacherDashboard() {
               <MessageSquare className="h-4 w-4 mr-2" />
               Parent Messages
             </Button>
+            
+            <Button 
+              variant={selectedTab === "examination" ? "default" : "outline"}
+              className="w-full" 
+              data-testid="button-examination"
+              onClick={() => {
+                setSelectedTab("examination")
+                toast({ title: "Examination", description: "Opening examination management..." })
+              }}
+            >
+              <ClipboardCheck className="h-4 w-4 mr-2" />
+              Examination
+            </Button>
           </div>
           
           {/* Dashboard Access Button */}
@@ -559,7 +572,7 @@ export default function TeacherDashboard() {
       {/* Main Dashboard Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6 animate-fade-in">
         <div className="bg-white rounded-xl border shadow-sm p-2">
-          <TabsList className="grid w-full grid-cols-8 bg-gray-50 rounded-lg p-1">
+          <TabsList className="grid w-full grid-cols-9 bg-gray-50 rounded-lg p-1">
             <TabsTrigger 
               value="teacher-profile"
               className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
@@ -615,6 +628,13 @@ export default function TeacherDashboard() {
             >
               <MessageSquare className="h-4 w-4 mr-1" />
               Parent Messages
+            </TabsTrigger>
+            <TabsTrigger 
+              value="examination"
+              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
+            >
+              <ClipboardCheck className="h-4 w-4 mr-1" />
+              Examination
             </TabsTrigger>
             <TabsTrigger 
               value="dashboard-access"
@@ -1677,6 +1697,156 @@ export default function TeacherDashboard() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Examination Tab */}
+        <TabsContent value="examination" className="space-y-4">
+          <div className="grid gap-4">
+            {/* Exam Management Header */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ClipboardCheck className="h-5 w-5" />
+                  Examination Management
+                </CardTitle>
+                <CardDescription>Create, manage, and track examinations and student marks</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                  <Button 
+                    className="w-full"
+                    onClick={() => {
+                      toast({ title: "Create Exam", description: "Opening exam creation form..." })
+                    }}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create New Exam
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => {
+                      toast({ title: "Mark Entry", description: "Opening marks entry system..." })
+                    }}
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    Enter Marks
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => {
+                      toast({ title: "Progress Reports", description: "Opening progress report generator..." })
+                    }}
+                  >
+                    <BarChart3 className="h-4 w-4 mr-2" />
+                    Progress Reports
+                  </Button>
+                  <Link href="/exam-management">
+                    <Button 
+                      variant="outline"
+                      className="w-full"
+                    >
+                      <Settings className="h-4 w-4 mr-2" />
+                      Full Exam Management
+                    </Button>
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Recent Exams */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Examinations</CardTitle>
+                <CardDescription>Your recently created and upcoming exams</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="border rounded-lg p-3">
+                  <div className="flex justify-between items-start mb-2">
+                    <div>
+                      <h4 className="font-medium">Mid-Term Mathematics Exam</h4>
+                      <p className="text-sm text-muted-foreground">Class 10-A • 100 Marks • 2 Hours</p>
+                    </div>
+                    <Badge className="bg-green-100 text-green-800">Completed</Badge>
+                  </div>
+                  <p className="text-sm text-gray-600 mb-2">
+                    Algebra, Geometry, and Trigonometry chapters
+                  </p>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline">View Results</Button>
+                    <Button size="sm" variant="outline">Generate Reports</Button>
+                  </div>
+                </div>
+
+                <div className="border rounded-lg p-3">
+                  <div className="flex justify-between items-start mb-2">
+                    <div>
+                      <h4 className="font-medium">Science Unit Test</h4>
+                      <p className="text-sm text-muted-foreground">Class 10-A • 50 Marks • 1 Hour</p>
+                    </div>
+                    <Badge className="bg-blue-100 text-blue-800">Scheduled</Badge>
+                  </div>
+                  <p className="text-sm text-gray-600 mb-2">
+                    Light, Sound, and Electromagnetic waves
+                  </p>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline">Edit</Button>
+                    <Button size="sm" variant="outline">Notify Students</Button>
+                  </div>
+                </div>
+
+                <div className="border rounded-lg p-3">
+                  <div className="flex justify-between items-start mb-2">
+                    <div>
+                      <h4 className="font-medium">English Literature Quiz</h4>
+                      <p className="text-sm text-muted-foreground">Class 10-A • 25 Marks • 30 Minutes</p>
+                    </div>
+                    <Badge variant="outline">Draft</Badge>
+                  </div>
+                  <p className="text-sm text-gray-600 mb-2">
+                    Poetry analysis and comprehension
+                  </p>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline">Continue</Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Quick Stats */}
+            <div className="grid gap-4 md:grid-cols-3">
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium">Total Exams</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">12</div>
+                  <p className="text-xs text-muted-foreground">This semester</p>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium">Average Score</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-green-600">78.5%</div>
+                  <p className="text-xs text-muted-foreground">Class average</p>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium">Pending Marks</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-orange-600">3</div>
+                  <p className="text-xs text-muted-foreground">Need grading</p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
         </TabsContent>
 
         {/* Lesson Plans Tab */}
