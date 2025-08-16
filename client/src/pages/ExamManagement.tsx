@@ -880,45 +880,7 @@ export default function ExamManagement() {
         {/* Marks Entry Tab */}
         <TabsContent value="marks" className="tab-content">
           <div className="grid gap-6">
-            {/* Quick Stats */}
-            <div className="stats-grid">
-              <Card className="card-hover shadow-professional">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Exams</CardTitle>
-                  <BookOpen className="h-4 w-4 text-blue-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{exams.length}</div>
-                  <p className="text-xs text-muted-foreground">This academic year</p>
-                </CardContent>
-              </Card>
-              
-              <Card className="card-hover shadow-professional">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Pending Marks</CardTitle>
-                  <Clock className="h-4 w-4 text-orange-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
-                    {exams.filter(e => e.status === 'conducted').length}
-                  </div>
-                  <p className="text-xs text-muted-foreground">Marks to be entered</p>
-                </CardContent>
-              </Card>
-              
-              <Card className="card-hover shadow-professional">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Completed</CardTitle>
-                  <CheckCircle className="h-4 w-4 text-green-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
-                    {exams.filter(e => e.status === 'marks_entered').length}
-                  </div>
-                  <p className="text-xs text-muted-foreground">Marks entered</p>
-                </CardContent>
-              </Card>
-            </div>
+
 
             {/* Exams List */}
             <Card className="shadow-professional">
