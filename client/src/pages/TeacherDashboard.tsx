@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
-import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle, LogOut, User, XCircle, Search, Filter, Upload, Send, GraduationCap, ShieldCheck, Star, ThumbsUp, Plus, FileText, Bell, Zap, BarChart3, Award, Settings } from "lucide-react"
+import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle, LogOut, User, XCircle, Search, Filter, Upload, Send, GraduationCap, ShieldCheck, Star, ThumbsUp, Plus, FileText, Bell, Zap, BarChart3, Award, Settings, ChevronLeft, ChevronRight } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { teacherAPI, assignmentAPI, attendanceAPI, studentAPI } from "@/lib/api"
 import { useState } from "react"
@@ -59,6 +59,18 @@ export default function TeacherDashboard() {
   const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'))
   const [selectedClassDashboard, setSelectedClassDashboard] = useState<string>('')
   const [activeClassTab, setActiveClassTab] = useState<string>('')
+  
+  // Tab navigation
+  const allTabs = ["classes", "assignments", "attendance", "analytics", "messages", "resources"]
+  
+  const navigateTab = (direction: 'prev' | 'next') => {
+    const currentIndex = allTabs.indexOf(selectedTab)
+    if (direction === 'prev' && currentIndex > 0) {
+      setSelectedTab(allTabs[currentIndex - 1])
+    } else if (direction === 'next' && currentIndex < allTabs.length - 1) {
+      setSelectedTab(allTabs[currentIndex + 1])
+    }
+  }
   
   // Confirmation dialog states
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -622,6 +634,34 @@ export default function TeacherDashboard() {
       {/* Main Dashboard Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6 animate-fade-in">
         <div className="bg-white rounded-xl border shadow-sm p-2">
+          {/* Navigation Buttons */}
+          <div className="flex items-center justify-between mb-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigateTab('prev')}
+              disabled={allTabs.indexOf(selectedTab) === 0}
+              className="flex items-center gap-1"
+              data-testid="button-tab-prev"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Previous
+            </Button>
+            <span className="text-sm font-medium text-gray-600">
+              {allTabs.indexOf(selectedTab) + 1} of {allTabs.length}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigateTab('next')}
+              disabled={allTabs.indexOf(selectedTab) === allTabs.length - 1}
+              className="flex items-center gap-1"
+              data-testid="button-tab-next"
+            >
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
           <TabsList className="grid w-full grid-cols-8 bg-gray-50 rounded-lg p-1">
             <TabsTrigger 
               value="classes"

@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
-import { BookOpen, ClipboardCheck, Calendar, TrendingUp, Clock, CheckCircle, Award, MessageSquare, LogOut, User, XCircle, CreditCard, GraduationCap, Camera, Trophy, Heart, MessageCircle } from "lucide-react"
+import { BookOpen, ClipboardCheck, Calendar, TrendingUp, Clock, CheckCircle, Award, MessageSquare, LogOut, User, XCircle, CreditCard, GraduationCap, Camera, Trophy, Heart, MessageCircle, ChevronLeft, ChevronRight } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { studentAPI, assignmentAPI, attendanceAPI } from "@/lib/api"
 import { useState } from "react"
@@ -35,6 +35,18 @@ export default function StudentDashboard() {
   const { toast } = useToast()
   const { showUndoToast } = useUndoToast()
   const [selectedTab, setSelectedTab] = useState("overview")
+  
+  // Tab navigation
+  const allTabs = ["overview", "assignments", "attendance", "grades", "schedule", "activities"]
+  
+  const navigateTab = (direction: 'prev' | 'next') => {
+    const currentIndex = allTabs.indexOf(selectedTab)
+    if (direction === 'prev' && currentIndex > 0) {
+      setSelectedTab(allTabs[currentIndex - 1])
+    } else if (direction === 'next' && currentIndex < allTabs.length - 1) {
+      setSelectedTab(allTabs[currentIndex + 1])
+    }
+  }
   
   // Confirmation dialog state
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -271,6 +283,34 @@ export default function StudentDashboard() {
 
       {/* Main Dashboard Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
+        {/* Navigation Buttons */}
+        <div className="flex items-center justify-between mb-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigateTab('prev')}
+            disabled={allTabs.indexOf(selectedTab) === 0}
+            className="flex items-center gap-1"
+            data-testid="button-tab-prev"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Previous
+          </Button>
+          <span className="text-sm font-medium text-gray-600">
+            {allTabs.indexOf(selectedTab) + 1} of {allTabs.length}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigateTab('next')}
+            disabled={allTabs.indexOf(selectedTab) === allTabs.length - 1}
+            className="flex items-center gap-1"
+            data-testid="button-tab-next"
+          >
+            Next
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="assignments">Assignments</TabsTrigger>
