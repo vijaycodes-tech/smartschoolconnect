@@ -53,6 +53,7 @@ export default function TeacherDashboard() {
   const [progressReportDialog, setProgressReportDialog] = useState(false)
   const [parentMeetingDialog, setParentMeetingDialog] = useState(false)
   const [resourceLibraryDialog, setResourceLibraryDialog] = useState(false)
+  const [systemAccessPopup, setSystemAccessPopup] = useState(false)
   const [attendanceMode, setAttendanceMode] = useState<'daily' | 'per-class'>('per-class')
   const [selectedClass, setSelectedClass] = useState<string>('')
   const [selectedPeriod, setSelectedPeriod] = useState<string>('')
@@ -238,7 +239,7 @@ export default function TeacherDashboard() {
           <Button 
             variant="outline" 
             className="shadow-sm"
-            onClick={() => setSelectedTab("dashboard-access")}
+            onClick={() => setSystemAccessPopup(!systemAccessPopup)}
           >
             <Settings className="h-4 w-4 mr-2" />
             System Access
@@ -440,6 +441,7 @@ export default function TeacherDashboard() {
         <CardContent className="p-6">
           <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             <Button 
+              variant="outline"
               className="w-full" 
               data-testid="button-create-assignment"
               onClick={() => showConfirmation(
@@ -2363,6 +2365,107 @@ export default function TeacherDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* System Access Popup */}
+      {systemAccessPopup && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-2xl max-w-md w-full mx-4 max-h-[80vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-semibold text-gray-900">System Access</h3>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => setSystemAccessPopup(false)}
+                  className="h-8 w-8 p-0"
+                >
+                  <XCircle className="h-4 w-4" />
+                </Button>
+              </div>
+              
+              <div className="space-y-4">
+                <div className="grid gap-3">
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start h-12"
+                    onClick={() => {
+                      setLocation('/admin')
+                      setSystemAccessPopup(false)
+                    }}
+                  >
+                    <ShieldCheck className="h-5 w-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-medium">Admin Dashboard</div>
+                      <div className="text-xs text-muted-foreground">School administration panel</div>
+                    </div>
+                  </Button>
+                  
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start h-12"
+                    onClick={() => {
+                      setLocation('/super-admin')
+                      setSystemAccessPopup(false)
+                    }}
+                  >
+                    <Star className="h-5 w-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-medium">Super Admin Panel</div>
+                      <div className="text-xs text-muted-foreground">System-wide controls</div>
+                    </div>
+                  </Button>
+                  
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start h-12"
+                    onClick={() => {
+                      setLocation('/student')
+                      setSystemAccessPopup(false)
+                    }}
+                  >
+                    <GraduationCap className="h-5 w-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-medium">Student Dashboard</div>
+                      <div className="text-xs text-muted-foreground">Student portal view</div>
+                    </div>
+                  </Button>
+                  
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start h-12"
+                    onClick={() => {
+                      setLocation('/parent-portal')
+                      setSystemAccessPopup(false)
+                    }}
+                  >
+                    <Users className="h-5 w-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-medium">Parent Portal</div>
+                      <div className="text-xs text-muted-foreground">Parent communication hub</div>
+                    </div>
+                  </Button>
+                </div>
+                
+                <hr className="my-4" />
+                
+                <div className="text-center">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Quick access to different system dashboards
+                  </p>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setSystemAccessPopup(false)}
+                    className="w-full"
+                  >
+                    Close
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirmation Dialog */}
       <ConfirmationDialog
