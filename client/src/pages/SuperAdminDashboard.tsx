@@ -189,11 +189,11 @@ export default function SuperAdminDashboard() {
           <Button 
             variant="outline" 
             size="sm"
-            onClick={() => setLocation("/accounts-team-dashboard")}
+            onClick={() => setLocation("/accounts-dashboard")}
             data-testid="accounts-dashboard-button"
           >
             <Calculator className="h-4 w-4 mr-2" />
-            Financial Center
+            Accounts Team
           </Button>
           <Button 
             variant="outline" 
@@ -2036,19 +2036,19 @@ export default function SuperAdminDashboard() {
                     </div>
                   </Button>
                   
-                  {/* Financial Management Center for Super Admin only */}
+                  {/* Accounts tab for Super Admin only */}
                   <Button 
                     variant="outline" 
                     className="w-full justify-start h-12"
                     onClick={() => {
-                      setLocation('/accounts-team-dashboard')
+                      setLocation('/accounts-dashboard')
                       setSystemAccessPopup(false)
                     }}
                   >
                     <Calculator className="h-5 w-5 mr-3" />
                     <div className="text-left">
-                      <div className="font-medium">Financial Management Center</div>
-                      <div className="text-xs text-muted-foreground">Accounts team dashboard</div>
+                      <div className="font-medium">Accounts</div>
+                      <div className="text-xs text-muted-foreground">Financial management</div>
                     </div>
                   </Button>
                 </div>
