@@ -1314,56 +1314,6 @@ export default function ExamManagement() {
               </CardContent>
             </Card>
 
-            {/* Grade Distribution Chart */}
-            <Card className="shadow-professional">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BarChart3 className="h-5 w-5" />
-                  Grade Distribution
-                </CardTitle>
-                <CardDescription>Current grade distribution across all classes</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="h-80 w-full">
-                  <div className="grid grid-cols-5 gap-4 h-full items-end">
-                    <div className="flex flex-col items-center">
-                      <div className="bg-green-500 w-full flex items-end justify-center text-white font-semibold text-sm py-2" style={{height: '60%'}}>
-                        12
-                      </div>
-                      <span className="text-sm font-medium mt-2">A</span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <div className="bg-green-400 w-full flex items-end justify-center text-white font-semibold text-sm py-2" style={{height: '85%'}}>
-                        18
-                      </div>
-                      <span className="text-sm font-medium mt-2">B</span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <div className="bg-yellow-500 w-full flex items-end justify-center text-white font-semibold text-sm py-2" style={{height: '70%'}}>
-                        15
-                      </div>
-                      <span className="text-sm font-medium mt-2">C</span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <div className="bg-orange-500 w-full flex items-end justify-center text-white font-semibold text-sm py-2" style={{height: '35%'}}>
-                        8
-                      </div>
-                      <span className="text-sm font-medium mt-2">D</span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <div className="bg-red-500 w-full flex items-end justify-center text-white font-semibold text-sm py-2" style={{height: '15%'}}>
-                        3
-                      </div>
-                      <span className="text-sm font-medium mt-2">F</span>
-                    </div>
-                  </div>
-                  <div className="mt-4 text-center text-sm text-gray-600">
-                    Total Students: 56 | Class Average: 78.5%
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
             {/* Dynamic Student List */}
             <Card className="shadow-professional">
               <CardHeader>
