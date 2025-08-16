@@ -29,13 +29,18 @@ import {
   BarChart3,
   XCircle,
   AlertTriangle,
-  Target
+  Target,
+  Mail,
+  MessageSquare,
+  Calculator
 } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState, useEffect } from "react"
 import { useAuth } from "@/hooks/useAuth"
 import { useToast } from "@/hooks/use-toast"
 import { format } from "date-fns"
+import jsPDF from 'jspdf'
+import html2canvas from 'html2canvas'
 
 interface ExamType {
   id: string;
@@ -206,6 +211,69 @@ export default function ExamManagement() {
       examId: selectedExam.id,
       studentMarks
     })
+  }
+
+  // PDF generation function
+  const downloadProgressReport = async (studentName: string, rollNo: string) => {
+    try {
+      const pdf = new jsPDF()
+      
+      // Add school header
+      pdf.setFontSize(18)
+      pdf.text('SmartSchool Connect', 105, 20, { align: 'center' })
+      pdf.setFontSize(14)
+      pdf.text('Progress Report', 105, 30, { align: 'center' })
+      
+      // Add student details
+      pdf.setFontSize(12)
+      pdf.text(`Student Name: ${studentName}`, 20, 50)
+      pdf.text(`Roll Number: ${rollNo}`, 20, 60)
+      pdf.text(`Class: 5th Grade A`, 20, 70)
+      pdf.text(`Academic Year: 2024-25`, 20, 80)
+      pdf.text(`Exam Type: Unit Test 1`, 20, 90)
+      
+      // Add subject-wise marks table
+      const tableData = [
+        ['Subject', 'Max Marks', 'Obtained', 'Grade', 'Teacher'],
+        ['Mathematics', '50', '45', 'A', 'Ms. Johnson'],
+        ['Science', '50', '42', 'A', 'Mr. Smith'],
+        ['English', '50', '38', 'B+', 'Ms. Brown'],
+        ['Social Studies', '50', '41', 'A', 'Mr. Davis'],
+        ['Hindi', '50', '39', 'B+', 'Ms. Patel']
+      ]
+      
+      let yPosition = 110
+      tableData.forEach((row, index) => {
+        row.forEach((cell, cellIndex) => {
+          pdf.text(cell, 20 + (cellIndex * 30), yPosition)
+        })
+        yPosition += 10
+      })
+      
+      // Add summary
+      pdf.text('Total Marks: 205/250 (82%)', 20, yPosition + 20)
+      pdf.text('Overall Grade: A', 20, yPosition + 30)
+      pdf.text('Class Rank: 5 out of 25', 20, yPosition + 40)
+      
+      // Add digital signatures
+      pdf.text('Class Teacher Signature: [Digital]', 20, yPosition + 70)
+      pdf.text('Principal Signature: [Digital]', 20, yPosition + 80)
+      pdf.text(`Generated on: ${format(new Date(), 'MMM dd, yyyy')}`, 20, yPosition + 90)
+      
+      // Download the PDF
+      pdf.save(`${studentName}_${rollNo}_Progress_Report.pdf`)
+      
+      toast({
+        title: "Success",
+        description: "Progress report downloaded successfully",
+      })
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to generate PDF",
+        variant: "destructive",
+      })
+    }
   }
 
   const getStatusBadge = (status: string) => {
@@ -821,6 +889,46 @@ export default function ExamManagement() {
               </CardContent>
             </Card>
 
+            {/* Stats Summary for Marks Entry */}
+            <div className="grid md:grid-cols-3 gap-4 mb-6">
+              <Card className="border-l-4 border-l-blue-500">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <BookOpen className="h-4 w-4" />
+                    Total Marks Entry
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">125</div>
+                  <p className="text-xs text-muted-foreground">Total students across all subjects</p>
+                </CardContent>
+              </Card>
+              <Card className="border-l-4 border-l-orange-500">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <Clock className="h-4 w-4" />
+                    Pending Marks
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-orange-600">35</div>
+                  <p className="text-xs text-muted-foreground">Marks yet to be entered</p>
+                </CardContent>
+              </Card>
+              <Card className="border-l-4 border-l-green-500">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <CheckCircle className="h-4 w-4" />
+                    Complete
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-green-600">90</div>
+                  <p className="text-xs text-muted-foreground">Marks successfully entered</p>
+                </CardContent>
+              </Card>
+            </div>
+
             {/* Marks Entry Form */}
             <Card className="shadow-professional">
               <CardHeader>
@@ -830,7 +938,7 @@ export default function ExamManagement() {
               <CardContent>
                 <div className="mb-4 flex justify-between items-center">
                   <div className="text-sm text-gray-600">
-                    25 students | 15 marks entered | 10 pending
+                    25 students | 20 marks entered | 5 pending
                   </div>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm">
@@ -840,6 +948,10 @@ export default function ExamManagement() {
                     <Button variant="outline" size="sm">
                       <Download className="h-4 w-4 mr-2" />
                       Export Template
+                    </Button>
+                    <Button size="sm">
+                      <Save className="h-4 w-4 mr-2" />
+                      Save All Changes
                     </Button>
                   </div>
                 </div>
@@ -851,30 +963,56 @@ export default function ExamManagement() {
                         <TableHead className="w-16">#</TableHead>
                         <TableHead>Roll No</TableHead>
                         <TableHead>Student Name</TableHead>
+                        <TableHead className="w-32">Attendance</TableHead>
                         <TableHead className="w-32">Marks (/50)</TableHead>
                         <TableHead className="w-24">Grade</TableHead>
-                        <TableHead className="w-32">Status</TableHead>
                         <TableHead>Remarks</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {[
-                        { id: 1, rollNo: 'STD001', name: 'John Doe', marks: 45, grade: 'A', status: 'present' },
-                        { id: 2, rollNo: 'STD002', name: 'Jane Smith', marks: 42, grade: 'A', status: 'present' },
-                        { id: 3, rollNo: 'STD003', name: 'Mike Johnson', marks: 38, grade: 'B+', status: 'present' },
-                        { id: 4, rollNo: 'STD004', name: 'Sarah Wilson', marks: 0, grade: '', status: 'absent' },
-                        { id: 5, rollNo: 'STD005', name: 'Alex Brown', marks: 47, grade: 'A', status: 'present' },
+                        { id: 1, rollNo: 'STD001', name: 'John Doe', marks: 45, grade: 'A', status: 'present', remarks: 'Excellent work' },
+                        { id: 2, rollNo: 'STD002', name: 'Jane Smith', marks: 42, grade: 'A', status: 'present', remarks: 'Good performance' },
+                        { id: 3, rollNo: 'STD003', name: 'Mike Johnson', marks: 38, grade: 'B+', status: 'present', remarks: 'Needs improvement' },
+                        { id: 4, rollNo: 'STD004', name: 'Sarah Wilson', marks: 0, grade: '', status: 'absent', remarks: 'Medical leave' },
+                        { id: 5, rollNo: 'STD005', name: 'Alex Brown', marks: 47, grade: 'A', status: 'present', remarks: 'Outstanding' },
+                        { id: 6, rollNo: 'STD006', name: 'Emma Davis', marks: 35, grade: 'B', status: 'present', remarks: 'Average work' },
+                        { id: 7, rollNo: 'STD007', name: 'Ryan Miller', marks: 0, grade: '', status: 'absent', remarks: 'Family emergency' },
+                        { id: 8, rollNo: 'STD008', name: 'Olivia Garcia', marks: 49, grade: 'A+', status: 'present', remarks: 'Perfect score' },
+                        { id: 9, rollNo: 'STD009', name: 'Daniel Rodriguez', marks: 33, grade: 'B', status: 'present', remarks: 'Can do better' },
+                        { id: 10, rollNo: 'STD010', name: 'Sophia Martinez', marks: 44, grade: 'A', status: 'present', remarks: 'Very good' },
                       ].map((student, index) => (
                         <TableRow key={student.id}>
                           <TableCell>{index + 1}</TableCell>
                           <TableCell className="font-medium">{student.rollNo}</TableCell>
                           <TableCell>{student.name}</TableCell>
                           <TableCell>
+                            <Select defaultValue={student.status}>
+                              <SelectTrigger className="w-24">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="present">
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                    Present
+                                  </div>
+                                </SelectItem>
+                                <SelectItem value="absent">
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                                    Absent
+                                  </div>
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
                             <Input
                               type="number"
                               min="0"
                               max="50"
-                              defaultValue={student.marks || ''}
+                              defaultValue={student.status === 'present' ? student.marks : ''}
                               disabled={student.status === 'absent'}
                               className="w-20"
                               placeholder={student.status === 'absent' ? 'Absent' : '0'}
@@ -1010,6 +1148,168 @@ export default function ExamManagement() {
                   </Select>
                   <Select>
                     <SelectTrigger>
+                      <SelectValue placeholder="Academic Year" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="2024-25">2024-25</SelectItem>
+                      <SelectItem value="2023-24">2023-24</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button className="w-full">
+                    <FileText className="h-4 w-4 mr-2" />
+                    Generate Reports
+                  </Button>
+                </div>
+                
+                <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-blue-100 rounded-lg">
+                      <FileText className="h-5 w-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <h4 className="font-medium">Digital Signatures Included</h4>
+                      <p className="text-sm text-gray-600">Reports will include Class Teacher and Principal digital signatures</p>
+                    </div>
+                  </div>
+                  <Badge className="bg-blue-100 text-blue-800">Auto-Generated</Badge>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Generated Reports List */}
+            <Card className="shadow-professional">
+              <CardHeader>
+                <CardTitle>Generated Progress Reports</CardTitle>
+                <CardDescription>Download and manage student progress reports</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Student Name</TableHead>
+                      <TableHead>Roll No</TableHead>
+                      <TableHead>Exam Type</TableHead>
+                      <TableHead>Total Marks</TableHead>
+                      <TableHead>Percentage</TableHead>
+                      <TableHead>Grade</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {[
+                      { id: 1, name: 'John Doe', rollNo: 'STD001', examType: 'Unit Test 1', total: '425/500', percentage: '85%', grade: 'A', status: 'sent_to_parent' },
+                      { id: 2, name: 'Jane Smith', rollNo: 'STD002', examType: 'Unit Test 1', total: '445/500', percentage: '89%', grade: 'A+', status: 'acknowledged' },
+                      { id: 3, name: 'Mike Johnson', rollNo: 'STD003', examType: 'Unit Test 1', total: '380/500', percentage: '76%', grade: 'B+', status: 'generated' },
+                      { id: 4, name: 'Sarah Wilson', rollNo: 'STD004', examType: 'Unit Test 1', total: '410/500', percentage: '82%', grade: 'A', status: 'sent_to_parent' },
+                      { id: 5, name: 'Alex Brown', rollNo: 'STD005', examType: 'Unit Test 1', total: '465/500', percentage: '93%', grade: 'A+', status: 'acknowledged' },
+                    ].map((student) => (
+                      <TableRow key={student.id}>
+                        <TableCell className="font-medium">{student.name}</TableCell>
+                        <TableCell>{student.rollNo}</TableCell>
+                        <TableCell>{student.examType}</TableCell>
+                        <TableCell>{student.total}</TableCell>
+                        <TableCell>{student.percentage}</TableCell>
+                        <TableCell>
+                          <Badge variant={student.grade.includes('+') ? 'default' : 'secondary'}>
+                            {student.grade}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={
+                            student.status === 'acknowledged' ? 'default' : 
+                            student.status === 'sent_to_parent' ? 'secondary' : 'outline'
+                          }>
+                            {student.status === 'acknowledged' ? '✓ Acknowledged' : 
+                             student.status === 'sent_to_parent' ? '📤 Sent' : '📄 Generated'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => downloadProgressReport(student.name, student.rollNo)}
+                            >
+                              <Download className="h-4 w-4 mr-1" />
+                              PDF
+                            </Button>
+                            <Button size="sm" variant="outline">
+                              <Send className="h-4 w-4 mr-1" />
+                              Send
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+
+            {/* Bulk Actions */}
+            <Card className="shadow-professional">
+              <CardHeader>
+                <CardTitle>Bulk Actions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid md:grid-cols-4 gap-4">
+                  <Button variant="outline" className="w-full">
+                    <Download className="h-4 w-4 mr-2" />
+                    Download All PDFs
+                  </Button>
+                  <Button variant="outline" className="w-full">
+                    <Send className="h-4 w-4 mr-2" />
+                    Send All Reports
+                  </Button>
+                  <Button variant="outline" className="w-full">
+                    <Mail className="h-4 w-4 mr-2" />
+                    Email to Parents
+                  </Button>
+                  <Button variant="outline" className="w-full">
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    WhatsApp Notify
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Student Reports Tab */}
+        <TabsContent value="student-reports" className="tab-content">
+          <div className="grid gap-6">
+            {/* Class Selection */}
+            <Card className="shadow-professional">
+              <CardHeader>
+                <CardTitle>Student Reports Dashboard</CardTitle>
+                <CardDescription>View consolidated student performance across all subjects</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                  <Select>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Exam Type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unit1">Unit Test 1</SelectItem>
+                      <SelectItem value="unit2">Unit Test 2</SelectItem>
+                      <SelectItem value="midterm">Mid Term Exam</SelectItem>
+                      <SelectItem value="final">Final Exam</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Class" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1">5th Grade A</SelectItem>
+                      <SelectItem value="2">5th Grade B</SelectItem>
+                      <SelectItem value="3">6th Grade A</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select>
+                    <SelectTrigger>
                       <SelectValue placeholder="Report Template" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1018,12 +1318,9 @@ export default function ExamManagement() {
                       <SelectItem value="summary">Summary Report</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Button 
-                    onClick={() => setReportsDialog(true)}
-                    className="bg-purple-600 hover:bg-purple-700"
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Generate Reports
+                  <Button>
+                    <FileText className="h-4 w-4 mr-2" />
+                    Load Reports
                   </Button>
                 </div>
                 
@@ -1035,10 +1332,10 @@ export default function ExamManagement() {
               </CardContent>
             </Card>
 
-            {/* Progress Reports List */}
+            {/* Student Reports List */}
             <Card className="shadow-professional">
               <CardHeader>
-                <CardTitle>Generated Progress Reports</CardTitle>
+                <CardTitle>Student Performance Reports</CardTitle>
                 <CardDescription>View, download, and send progress reports to parents</CardDescription>
               </CardHeader>
               <CardContent>
@@ -1068,7 +1365,7 @@ export default function ExamManagement() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Student</TableHead>
+                      <TableHead>Student Name</TableHead>
                       <TableHead>Roll No</TableHead>
                       <TableHead>Exam Type</TableHead>
                       <TableHead>Marks</TableHead>
@@ -1326,30 +1623,29 @@ export default function ExamManagement() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Roll No</TableHead>
                   <TableHead>Student Name</TableHead>
-                  <TableHead>Marks Obtained</TableHead>
+                  <TableHead>Roll No</TableHead>
+                  <TableHead>Marks</TableHead>
                   <TableHead>Grade</TableHead>
                   <TableHead>Remarks</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {marksData.map((mark, index) => (
-                  <TableRow key={mark.id}>
+                  <TableRow key={mark.studentId}>
+                    <TableCell className="font-medium">{mark.studentName}</TableCell>
                     <TableCell>{mark.studentRollNo}</TableCell>
-                    <TableCell>{mark.studentName}</TableCell>
                     <TableCell>
                       <Input
                         type="number"
-                        min="0"
-                        max={selectedExam?.maxMarks}
                         value={mark.marksObtained}
                         onChange={(e) => {
                           const newMarks = [...marksData]
-                          newMarks[index].marksObtained = parseInt(e.target.value) || 0
+                          newMarks[index].marksObtained = Number(e.target.value)
                           setMarksData(newMarks)
                         }}
                         className="w-20"
+                        max={selectedExam?.maxMarks}
                       />
                     </TableCell>
                     <TableCell>
@@ -1362,7 +1658,7 @@ export default function ExamManagement() {
                         }}
                       >
                         <SelectTrigger className="w-20">
-                          <SelectValue />
+                          <SelectValue placeholder="Grade" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="A+">A+</SelectItem>
@@ -1398,23 +1694,22 @@ export default function ExamManagement() {
               Cancel
             </Button>
             <Button onClick={saveMarks} disabled={marksMutation.isPending}>
-              <Save className="h-4 w-4 mr-2" />
-              {marksMutation.isPending ? 'Saving...' : 'Save Marks'}
+              {marksMutation.isPending ? "Saving..." : "Save Marks"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Generate Reports Dialog */}
+      {/* Reports Generation Dialog */}
       <Dialog open={reportsDialog} onOpenChange={setReportsDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Generate Progress Reports</DialogTitle>
             <DialogDescription>
-              Select parameters to generate progress reports for the class
+              Generate comprehensive progress reports for selected students
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
+          <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="examType">Exam Type</Label>
@@ -1423,11 +1718,10 @@ export default function ExamManagement() {
                     <SelectValue placeholder="Select exam type" />
                   </SelectTrigger>
                   <SelectContent>
-                    {examTypes.map((type) => (
-                      <SelectItem key={type.id} value={type.id}>
-                        {type.name}
-                      </SelectItem>
-                    ))}
+                    <SelectItem value="unit1">Unit Test 1</SelectItem>
+                    <SelectItem value="unit2">Unit Test 2</SelectItem>
+                    <SelectItem value="midterm">Mid Term</SelectItem>
+                    <SelectItem value="final">Final Exam</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1440,192 +1734,138 @@ export default function ExamManagement() {
                   <SelectContent>
                     <SelectItem value="1">5th Grade A</SelectItem>
                     <SelectItem value="2">5th Grade B</SelectItem>
+                    <SelectItem value="3">6th Grade A</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div>
-              <Label>Digital Signatures</Label>
-              <div className="text-sm text-gray-600 mt-1">
-                Reports will be automatically signed by Class Teacher and Principal
-              </div>
+              <Label htmlFor="template">Report Template</Label>
+              <Select>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select template" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="standard">Standard Template</SelectItem>
+                  <SelectItem value="detailed">Detailed Analysis</SelectItem>
+                  <SelectItem value="summary">Summary Report</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="bg-blue-50 p-3 rounded-lg">
+              <p className="text-sm text-blue-800">
+                ✓ Digital signatures will be automatically included<br/>
+                ✓ Reports will be sent to parent portal<br/>
+                ✓ PDF copies will be generated for download
+              </p>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setReportsDialog(false)}>
               Cancel
             </Button>
-            <Button 
-              onClick={() => {
-                generateReportMutation.mutate({
-                  studentId: '1',
-                  examTypeId: '3',
-                  classId: '1'
-                })
-                setReportsDialog(false)
-              }}
-              disabled={generateReportMutation.isPending}
-            >
-              <FileText className="h-4 w-4 mr-2" />
-              {generateReportMutation.isPending ? 'Generating...' : 'Generate Reports'}
+            <Button onClick={() => {
+              generateReportMutation.mutate({ 
+                studentId: "1", 
+                examTypeId: "1", 
+                classId: "1" 
+              })
+              setReportsDialog(false)
+            }}>
+              Generate Reports
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Student Complete Report Dialog */}
+      {/* Student Report Details Dialog */}
       <Dialog open={studentReportDialog} onOpenChange={setStudentReportDialog}>
-        <DialogContent className="max-w-6xl">
+        <DialogContent className="max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Complete Student Report - {selectedStudent?.name}</DialogTitle>
+            <DialogTitle>Complete Student Report</DialogTitle>
             <DialogDescription>
-              All subject marks for {selectedExamType && examTypes.find(t => t.id === selectedExamType)?.name} - Roll No: {selectedStudent?.rollNo}
+              Detailed subject-wise performance breakdown
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-6">
-            {/* Complete Subject Marks Table */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Subject-wise Performance</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Subject</TableHead>
-                      <TableHead>Teacher</TableHead>
-                      <TableHead>Max Marks</TableHead>
-                      <TableHead>Marks Obtained</TableHead>
-                      <TableHead>Percentage</TableHead>
-                      <TableHead>Grade</TableHead>
-                      <TableHead>Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    <TableRow>
-                      <TableCell className="font-medium">Mathematics</TableCell>
-                      <TableCell>Mr. Sharma</TableCell>
-                      <TableCell>100</TableCell>
-                      <TableCell>85</TableCell>
-                      <TableCell>85%</TableCell>
-                      <TableCell><Badge variant="default">A</Badge></TableCell>
-                      <TableCell><Badge className="bg-green-100 text-green-800">Entered</Badge></TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell className="font-medium">Science</TableCell>
-                      <TableCell>Ms. Patel</TableCell>
-                      <TableCell>100</TableCell>
-                      <TableCell>92</TableCell>
-                      <TableCell>92%</TableCell>
-                      <TableCell><Badge variant="default">A+</Badge></TableCell>
-                      <TableCell><Badge className="bg-green-100 text-green-800">Entered</Badge></TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell className="font-medium">English</TableCell>
-                      <TableCell>Mrs. Singh</TableCell>
-                      <TableCell>100</TableCell>
-                      <TableCell>78</TableCell>
-                      <TableCell>78%</TableCell>
-                      <TableCell><Badge variant="secondary">B+</Badge></TableCell>
-                      <TableCell><Badge className="bg-green-100 text-green-800">Entered</Badge></TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell className="font-medium">Social Studies</TableCell>
-                      <TableCell>Mr. Kumar</TableCell>
-                      <TableCell>100</TableCell>
-                      <TableCell>88</TableCell>
-                      <TableCell>88%</TableCell>
-                      <TableCell><Badge variant="default">A</Badge></TableCell>
-                      <TableCell><Badge className="bg-green-100 text-green-800">Entered</Badge></TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell className="font-medium">Hindi</TableCell>
-                      <TableCell>Ms. Gupta</TableCell>
-                      <TableCell>100</TableCell>
-                      <TableCell>82</TableCell>
-                      <TableCell>82%</TableCell>
-                      <TableCell><Badge variant="default">A</Badge></TableCell>
-                      <TableCell><Badge className="bg-green-100 text-green-800">Entered</Badge></TableCell>
-                    </TableRow>
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-
-            {/* Overall Summary */}
-            <div className="grid md:grid-cols-3 gap-4">
-              <Card className="border-l-4 border-l-green-500">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm">Total Marks</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">425/500</div>
-                </CardContent>
-              </Card>
-              <Card className="border-l-4 border-l-blue-500">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm">Overall Percentage</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-green-600">85%</div>
-                </CardContent>
-              </Card>
-              <Card className="border-l-4 border-l-purple-500">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm">Overall Grade</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-blue-600">A</div>
-                </CardContent>
-              </Card>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg">
+              <div>
+                <p className="text-sm text-gray-600">Student Name</p>
+                <p className="font-medium">John Doe</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Roll Number</p>
+                <p className="font-medium">STD001</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Class</p>
+                <p className="font-medium">5th Grade A</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Exam Type</p>
+                <p className="font-medium">Unit Test 1</p>
+              </div>
             </div>
-
-            {/* Progress Report Status */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Progress Report Status</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">All Marks Entered:</span>
-                      <Badge className="bg-green-100 text-green-800">✓ Complete</Badge>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">Progress Report Generated:</span>
-                      <Badge className="bg-green-100 text-green-800">✓ Generated</Badge>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">Class Teacher Signature:</span>
-                      <Badge className="bg-green-100 text-green-800">✓ Signed</Badge>
-                    </div>
-                  </div>
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">Principal Signature:</span>
-                      <Badge className="bg-green-100 text-green-800">✓ Signed</Badge>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">Sent to Parent:</span>
-                      <Badge className="bg-green-100 text-green-800">✓ Sent</Badge>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">Parent Acknowledgment:</span>
-                      <Badge className="bg-orange-100 text-orange-800">⏳ Pending</Badge>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Subject</TableHead>
+                  <TableHead>Teacher</TableHead>
+                  <TableHead>Max Marks</TableHead>
+                  <TableHead>Obtained</TableHead>
+                  <TableHead>Grade</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {[
+                  { subject: 'Mathematics', teacher: 'Ms. Johnson', max: 50, obtained: 45, grade: 'A', status: 'Completed' },
+                  { subject: 'Science', teacher: 'Mr. Smith', max: 50, obtained: 42, grade: 'A', status: 'Completed' },
+                  { subject: 'English', teacher: 'Ms. Brown', max: 50, obtained: 38, grade: 'B+', status: 'Completed' },
+                  { subject: 'Social Studies', teacher: 'Mr. Davis', max: 50, obtained: 41, grade: 'A', status: 'Completed' },
+                  { subject: 'Hindi', teacher: 'Ms. Patel', max: 50, obtained: 39, grade: 'B+', status: 'Completed' },
+                ].map((subject, index) => (
+                  <TableRow key={index}>
+                    <TableCell className="font-medium">{subject.subject}</TableCell>
+                    <TableCell>{subject.teacher}</TableCell>
+                    <TableCell>{subject.max}</TableCell>
+                    <TableCell>{subject.obtained}</TableCell>
+                    <TableCell>
+                      <Badge variant={subject.grade.includes('+') ? 'default' : 'secondary'}>
+                        {subject.grade}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="default">{subject.status}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            
+            <div className="grid grid-cols-3 gap-4 p-4 bg-blue-50 rounded-lg">
+              <div className="text-center">
+                <p className="text-lg font-bold">205/250</p>
+                <p className="text-sm text-gray-600">Total Marks</p>
+              </div>
+              <div className="text-center">
+                <p className="text-lg font-bold">82%</p>
+                <p className="text-sm text-gray-600">Percentage</p>
+              </div>
+              <div className="text-center">
+                <p className="text-lg font-bold">A</p>
+                <p className="text-sm text-gray-600">Overall Grade</p>
+              </div>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setStudentReportDialog(false)}>
               Close
             </Button>
-            <Button>
+            <Button onClick={() => downloadProgressReport('John Doe', 'STD001')}>
               <Download className="h-4 w-4 mr-2" />
-              Download PDF Report
+              Download PDF
             </Button>
           </DialogFooter>
         </DialogContent>
