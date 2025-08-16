@@ -429,10 +429,10 @@ export default function TeacherDashboard() {
             <Zap className="h-5 w-5 text-blue-600" />
             Quick Actions
           </CardTitle>
-          <CardDescription className="text-gray-600">Essential teaching tools and classroom management features</CardDescription>
+          <CardDescription className="text-gray-600">Essential daily teaching tools and classroom management features</CardDescription>
         </CardHeader>
         <CardContent className="p-6">
-          <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
+          <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             <Button 
               className="w-full" 
               data-testid="button-create-assignment"
@@ -533,44 +533,6 @@ export default function TeacherDashboard() {
             >
               <TrendingUp className="h-4 w-4 mr-2" />
               Class Analytics
-            </Button>
-            
-            <Button 
-              variant="outline" 
-              className="w-full" 
-              data-testid="button-schedule-exam"
-              onClick={() => showConfirmation(
-                "Schedule Exam",
-                "Create and schedule exams for your students.",
-                () => {
-                  setSelectedTab("assignments")
-                  setCreateExamDialog(true)
-                  toast({ title: "Exam Scheduler", description: "Opening exam scheduling system..." })
-                  showUndoToast({ message: "Exam scheduling", onUndo: () => toast({ title: "Undone", description: "Exam was cancelled." }) })
-                }
-              )}
-            >
-              <Calendar className="h-4 w-4 mr-2" />
-              Schedule Exam
-            </Button>
-            
-            <Button 
-              variant="outline" 
-              className="w-full" 
-              data-testid="button-student-progress"
-              onClick={() => showConfirmation(
-                "Student Progress Reports",
-                "Generate individual student progress reports.",
-                () => {
-                  setSelectedTab("analytics")
-                  setProgressReportDialog(true)
-                  toast({ title: "Progress Reports", description: "Generating student progress reports..." })
-                  showUndoToast({ message: "Progress report generation", onUndo: () => toast({ title: "Undone", description: "Report generation was cancelled." }) })
-                }
-              )}
-            >
-              <User className="h-4 w-4 mr-2" />
-              Student Progress
             </Button>
             
             <Button 
