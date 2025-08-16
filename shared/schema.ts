@@ -355,6 +355,227 @@ export const monthlyFinancialSummary = pgTable("monthly_financial_summary", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Campus/Branch Management for Multi-School Support
+export const campuses = pgTable("campuses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 100 }).notNull(),
+  code: varchar("code", { length: 20 }).notNull().unique(),
+  address: text("address"),
+  city: varchar("city", { length: 50 }),
+  state: varchar("state", { length: 50 }),
+  pincode: varchar("pincode", { length: 10 }),
+  contactEmail: varchar("contact_email", { length: 100 }),
+  contactPhone: varchar("contact_phone", { length: 15 }),
+  principalId: varchar("principal_id").references(() => users.id),
+  isActive: boolean("is_active").default(true),
+  institutionType: varchar("institution_type", { enum: ["school", "college", "university"] }).default("school"),
+  managementType: varchar("management_type", { enum: ["government", "private", "aided", "corporate"] }).default("private"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Transport Routes and Zones
+export const transportRoutes = pgTable("transport_routes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campusId: varchar("campus_id").references(() => campuses.id).notNull(),
+  routeName: varchar("route_name", { length: 100 }).notNull(),
+  routeCode: varchar("route_code", { length: 20 }).notNull(),
+  startLocation: varchar("start_location", { length: 100 }),
+  endLocation: varchar("end_location", { length: 100 }),
+  distance: decimal("distance", { precision: 6, scale: 2 }), // in kilometers
+  estimatedTime: integer("estimated_time"), // in minutes
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const transportStops = pgTable("transport_stops", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  routeId: varchar("route_id").references(() => transportRoutes.id).notNull(),
+  stopName: varchar("stop_name", { length: 100 }).notNull(),
+  stopOrder: integer("stop_order").notNull(),
+  pickupTime: varchar("pickup_time", { length: 10 }), // HH:MM format
+  dropTime: varchar("drop_time", { length: 10 }),
+  feeAmount: decimal("fee_amount", { precision: 8, scale: 2 }).notNull(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Student Categories for Fee Calculation
+export const studentCategories = pgTable("student_categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 50 }).notNull(), // "Regular", "Scholarship", "RTE", "Staff Child", "Sibling Discount"
+  code: varchar("code", { length: 20 }).notNull().unique(),
+  discountPercentage: decimal("discount_percentage", { precision: 5, scale: 2 }).default("0"),
+  description: text("description"),
+  isActive: boolean("is_active").default(true),
+  campusId: varchar("campus_id").references(() => campuses.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Enhanced Fee Structure for Comprehensive Fee Management
+export const comprehensiveFeeStructure = pgTable("comprehensive_fee_structure", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campusId: varchar("campus_id").references(() => campuses.id).notNull(),
+  classId: varchar("class_id").references(() => classes.id).notNull(),
+  studentCategoryId: varchar("student_category_id").references(() => studentCategories.id).notNull(),
+  academicYear: varchar("academic_year", { length: 10 }).notNull(),
+  
+  // Student Fee Types
+  tuitionFee: decimal("tuition_fee", { precision: 10, scale: 2 }).default("0"),
+  admissionFee: decimal("admission_fee", { precision: 10, scale: 2 }).default("0"),
+  examFee: decimal("exam_fee", { precision: 10, scale: 2 }).default("0"),
+  libraryFee: decimal("library_fee", { precision: 10, scale: 2 }).default("0"),
+  labFee: decimal("lab_fee", { precision: 10, scale: 2 }).default("0"),
+  sportsFee: decimal("sports_fee", { precision: 10, scale: 2 }).default("0"),
+  activityFee: decimal("activity_fee", { precision: 10, scale: 2 }).default("0"),
+  developmentFee: decimal("development_fee", { precision: 10, scale: 2 }).default("0"),
+  hostelFee: decimal("hostel_fee", { precision: 10, scale: 2 }).default("0"),
+  messFee: decimal("mess_fee", { precision: 10, scale: 2 }).default("0"),
+  uniformFee: decimal("uniform_fee", { precision: 10, scale: 2 }).default("0"),
+  booksFee: decimal("books_fee", { precision: 10, scale: 2 }).default("0"),
+  stationeryFee: decimal("stationery_fee", { precision: 10, scale: 2 }).default("0"),
+  idCardFee: decimal("id_card_fee", { precision: 10, scale: 2 }).default("0"),
+  eventFee: decimal("event_fee", { precision: 10, scale: 2 }).default("0"),
+  miscellaneousFee: decimal("miscellaneous_fee", { precision: 10, scale: 2 }).default("0"),
+  
+  // Payment Schedule
+  paymentFrequency: varchar("payment_frequency", { enum: ["monthly", "quarterly", "half_yearly", "yearly"] }).default("monthly"),
+  installmentCount: integer("installment_count").default(1),
+  lateFeeAmount: decimal("late_fee_amount", { precision: 8, scale: 2 }).default("0"),
+  lateFeeAfterDays: integer("late_fee_after_days").default(7),
+  
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Teacher Fee Management (for services like mess, hostel, training)
+export const teacherFeeStructure = pgTable("teacher_fee_structure", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campusId: varchar("campus_id").references(() => campuses.id).notNull(),
+  teacherId: varchar("teacher_id").references(() => teachers.id).notNull(),
+  
+  // Teacher Fee Types
+  hostelFee: decimal("hostel_fee", { precision: 10, scale: 2 }).default("0"),
+  messFee: decimal("mess_fee", { precision: 10, scale: 2 }).default("0"),
+  trainingFee: decimal("training_fee", { precision: 10, scale: 2 }).default("0"),
+  uniformFee: decimal("uniform_fee", { precision: 10, scale: 2 }).default("0"),
+  idCardFee: decimal("id_card_fee", { precision: 10, scale: 2 }).default("0"),
+  eventFee: decimal("event_fee", { precision: 10, scale: 2 }).default("0"),
+  miscellaneousFee: decimal("miscellaneous_fee", { precision: 10, scale: 2 }).default("0"),
+  
+  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull(),
+  paymentFrequency: varchar("payment_frequency", { enum: ["monthly", "quarterly", "yearly"] }).default("monthly"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Enhanced Student Profile with Transport and Category
+export const enhancedStudentProfile = pgTable("enhanced_student_profile", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  campusId: varchar("campus_id").references(() => campuses.id).notNull(),
+  studentCategoryId: varchar("student_category_id").references(() => studentCategories.id),
+  transportStopId: varchar("transport_stop_id").references(() => transportStops.id),
+  
+  // Scholarship and Discount Information
+  scholarshipType: varchar("scholarship_type", { length: 50 }),
+  scholarshipPercentage: decimal("scholarship_percentage", { precision: 5, scale: 2 }).default("0"),
+  scholarshipValidUntil: date("scholarship_valid_until"),
+  siblingDiscountApplicable: boolean("sibling_discount_applicable").default(false),
+  
+  // Hostel Information
+  isHostelResident: boolean("is_hostel_resident").default(false),
+  hostelBlockRoom: varchar("hostel_block_room", { length: 50 }),
+  
+  // Transport Information
+  usesTransport: boolean("uses_transport").default(false),
+  transportRoute: varchar("transport_route", { length: 100 }),
+  
+  // Additional Information
+  previousDues: decimal("previous_dues", { precision: 10, scale: 2 }).default("0"),
+  securityDeposit: decimal("security_deposit", { precision: 10, scale: 2 }).default("0"),
+  guardianIncome: decimal("guardian_income", { precision: 12, scale: 2 }),
+  
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Comprehensive Fee Payment Records
+export const comprehensiveFeePayments = pgTable("comprehensive_fee_payments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  campusId: varchar("campus_id").references(() => campuses.id).notNull(),
+  feeStructureId: varchar("fee_structure_id").references(() => comprehensiveFeeStructure.id).notNull(),
+  
+  // Payment Breakdown
+  tuitionFeePaid: decimal("tuition_fee_paid", { precision: 10, scale: 2 }).default("0"),
+  transportFeePaid: decimal("transport_fee_paid", { precision: 10, scale: 2 }).default("0"),
+  examFeePaid: decimal("exam_fee_paid", { precision: 10, scale: 2 }).default("0"),
+  libraryFeePaid: decimal("library_fee_paid", { precision: 10, scale: 2 }).default("0"),
+  labFeePaid: decimal("lab_fee_paid", { precision: 10, scale: 2 }).default("0"),
+  hostelFeePaid: decimal("hostel_fee_paid", { precision: 10, scale: 2 }).default("0"),
+  messFeesPaid: decimal("mess_fees_paid", { precision: 10, scale: 2 }).default("0"),
+  otherFeesPaid: decimal("other_fees_paid", { precision: 10, scale: 2 }).default("0"),
+  lateFeePaid: decimal("late_fee_paid", { precision: 10, scale: 2 }).default("0"),
+  
+  totalAmountPaid: decimal("total_amount_paid", { precision: 10, scale: 2 }).notNull(),
+  paymentDate: timestamp("payment_date").defaultNow(),
+  paymentMethod: varchar("payment_method", { enum: ["cash", "upi", "bank_transfer", "cheque", "online", "card"] }).notNull(),
+  referenceNumber: varchar("reference_number", { length: 100 }),
+  bankName: varchar("bank_name", { length: 100 }),
+  chequeNumber: varchar("cheque_number", { length: 20 }),
+  upiTransactionId: varchar("upi_transaction_id", { length: 100 }),
+  
+  // Processing Information
+  processedBy: varchar("processed_by").references(() => users.id).notNull(),
+  approvedBy: varchar("approved_by").references(() => users.id),
+  receiptNumber: varchar("receipt_number", { length: 50 }).unique(),
+  
+  // Status and Tracking
+  paymentStatus: varchar("payment_status", { enum: ["pending", "completed", "failed", "refunded", "partial"] }).default("pending"),
+  isPartialPayment: boolean("is_partial_payment").default(false),
+  remarks: text("remarks"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Financial Dashboard Summary for Micro to Macro Management
+export const financialDashboardSummary = pgTable("financial_dashboard_summary", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campusId: varchar("campus_id").references(() => campuses.id),
+  date: date("date").notNull(),
+  
+  // Daily Collection Summary
+  totalFeeCollected: decimal("total_fee_collected", { precision: 12, scale: 2 }).notNull(),
+  totalExpenses: decimal("total_expenses", { precision: 12, scale: 2 }).notNull(),
+  netIncome: decimal("net_income", { precision: 12, scale: 2 }).notNull(),
+  
+  // Fee Type Wise Collection
+  tuitionFeeCollected: decimal("tuition_fee_collected", { precision: 10, scale: 2 }).default("0"),
+  transportFeeCollected: decimal("transport_fee_collected", { precision: 10, scale: 2 }).default("0"),
+  examFeeCollected: decimal("exam_fee_collected", { precision: 10, scale: 2 }).default("0"),
+  hostelFeeCollected: decimal("hostel_fee_collected", { precision: 10, scale: 2 }).default("0"),
+  otherFeesCollected: decimal("other_fees_collected", { precision: 10, scale: 2 }).default("0"),
+  
+  // Payment Method Wise
+  cashCollected: decimal("cash_collected", { precision: 10, scale: 2 }).default("0"),
+  onlineCollected: decimal("online_collected", { precision: 10, scale: 2 }).default("0"),
+  chequeCollected: decimal("cheque_collected", { precision: 10, scale: 2 }).default("0"),
+  upiCollected: decimal("upi_collected", { precision: 10, scale: 2 }).default("0"),
+  
+  // Outstanding Analytics
+  totalPending: decimal("total_pending", { precision: 12, scale: 2 }).notNull(),
+  totalOverdue: decimal("total_overdue", { precision: 12, scale: 2 }).notNull(),
+  studentsWithPendingFees: integer("students_with_pending_fees").default(0),
+  studentsWithOverdueFees: integer("students_with_overdue_fees").default(0),
+  
+  // Management Level Analytics
+  managementLevel: varchar("management_level", { enum: ["micro", "small", "medium", "large", "corporate"] }).default("micro"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ one, many }) => ({
   student: one(students, { fields: [users.id], references: [students.userId] }),
@@ -581,7 +802,114 @@ export const parentAcknowledgmentsRelations = relations(parentAcknowledgments, (
   }),
 }));
 
-// Insert schemas
+// Enhanced Fee Management Relations
+export const campusesRelations = relations(campuses, ({ one, many }) => ({
+  principal: one(users, { fields: [campuses.principalId], references: [users.id] }),
+  transportRoutes: many(transportRoutes),
+  studentCategories: many(studentCategories),
+  comprehensiveFeeStructures: many(comprehensiveFeeStructure),
+  teacherFeeStructures: many(teacherFeeStructure),
+  enhancedStudentProfiles: many(enhancedStudentProfile),
+  comprehensiveFeePayments: many(comprehensiveFeePayments),
+  financialDashboardSummaries: many(financialDashboardSummary),
+}));
+
+export const transportRoutesRelations = relations(transportRoutes, ({ one, many }) => ({
+  campus: one(campuses, { fields: [transportRoutes.campusId], references: [campuses.id] }),
+  transportStops: many(transportStops),
+}));
+
+export const transportStopsRelations = relations(transportStops, ({ one, many }) => ({
+  route: one(transportRoutes, { fields: [transportStops.routeId], references: [transportRoutes.id] }),
+  enhancedStudentProfiles: many(enhancedStudentProfile),
+}));
+
+export const studentCategoriesRelations = relations(studentCategories, ({ one, many }) => ({
+  campus: one(campuses, { fields: [studentCategories.campusId], references: [campuses.id] }),
+  comprehensiveFeeStructures: many(comprehensiveFeeStructure),
+  enhancedStudentProfiles: many(enhancedStudentProfile),
+}));
+
+export const comprehensiveFeeStructureRelations = relations(comprehensiveFeeStructure, ({ one, many }) => ({
+  campus: one(campuses, { fields: [comprehensiveFeeStructure.campusId], references: [campuses.id] }),
+  class: one(classes, { fields: [comprehensiveFeeStructure.classId], references: [classes.id] }),
+  studentCategory: one(studentCategories, { fields: [comprehensiveFeeStructure.studentCategoryId], references: [studentCategories.id] }),
+  comprehensiveFeePayments: many(comprehensiveFeePayments),
+}));
+
+export const teacherFeeStructureRelations = relations(teacherFeeStructure, ({ one }) => ({
+  campus: one(campuses, { fields: [teacherFeeStructure.campusId], references: [campuses.id] }),
+  teacher: one(teachers, { fields: [teacherFeeStructure.teacherId], references: [teachers.id] }),
+}));
+
+export const enhancedStudentProfileRelations = relations(enhancedStudentProfile, ({ one }) => ({
+  student: one(students, { fields: [enhancedStudentProfile.studentId], references: [students.id] }),
+  campus: one(campuses, { fields: [enhancedStudentProfile.campusId], references: [campuses.id] }),
+  studentCategory: one(studentCategories, { fields: [enhancedStudentProfile.studentCategoryId], references: [studentCategories.id] }),
+  transportStop: one(transportStops, { fields: [enhancedStudentProfile.transportStopId], references: [transportStops.id] }),
+}));
+
+export const comprehensiveFeePaymentsRelations = relations(comprehensiveFeePayments, ({ one }) => ({
+  student: one(students, { fields: [comprehensiveFeePayments.studentId], references: [students.id] }),
+  campus: one(campuses, { fields: [comprehensiveFeePayments.campusId], references: [campuses.id] }),
+  feeStructure: one(comprehensiveFeeStructure, { fields: [comprehensiveFeePayments.feeStructureId], references: [comprehensiveFeeStructure.id] }),
+  processedBy: one(users, { fields: [comprehensiveFeePayments.processedBy], references: [users.id] }),
+  approvedBy: one(users, { fields: [comprehensiveFeePayments.approvedBy], references: [users.id] }),
+}));
+
+export const financialDashboardSummaryRelations = relations(financialDashboardSummary, ({ one }) => ({
+  campus: one(campuses, { fields: [financialDashboardSummary.campusId], references: [campuses.id] }),
+}));
+
+// Insert schemas for comprehensive fee management
+export const insertCampusSchema = createInsertSchema(campuses).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTransportRouteSchema = createInsertSchema(transportRoutes).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTransportStopSchema = createInsertSchema(transportStops).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertStudentCategorySchema = createInsertSchema(studentCategories).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertComprehensiveFeeStructureSchema = createInsertSchema(comprehensiveFeeStructure).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTeacherFeeStructureSchema = createInsertSchema(teacherFeeStructure).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertEnhancedStudentProfileSchema = createInsertSchema(enhancedStudentProfile).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertComprehensiveFeePaymentSchema = createInsertSchema(comprehensiveFeePayments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertFinancialDashboardSummarySchema = createInsertSchema(financialDashboardSummary).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Existing insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,

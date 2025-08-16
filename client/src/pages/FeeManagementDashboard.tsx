@@ -1,0 +1,808 @@
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Textarea } from '@/components/ui/textarea';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
+import { 
+  DollarSign, 
+  Users, 
+  TrendingUp, 
+  TrendingDown, 
+  Calendar, 
+  Receipt, 
+  CreditCard, 
+  FileText,
+  Plus,
+  Download,
+  Filter,
+  Search,
+  AlertCircle,
+  CheckCircle,
+  Clock,
+  Building,
+  Bus,
+  GraduationCap,
+  BookOpen,
+  Utensils,
+  User
+} from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
+
+// Schema for fee collection form
+const feeCollectionSchema = z.object({
+  studentId: z.string().min(1, 'Student ID is required'),
+  paymentMethod: z.enum(['cash', 'upi', 'bank_transfer', 'cheque', 'online', 'card']),
+  referenceNumber: z.string().optional(),
+  remarks: z.string().optional(),
+  feeComponents: z.array(z.object({
+    category: z.string(),
+    amountDue: z.number(),
+    amountPaid: z.number().min(0, 'Amount must be positive'),
+  })).min(1, 'At least one fee component is required'),
+});
+
+type FeeCollectionForm = z.infer<typeof feeCollectionSchema>;
+
+export default function FeeManagementDashboard() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [selectedManagementLevel, setSelectedManagementLevel] = useState('micro');
+  const [selectedStudent, setSelectedStudent] = useState<any>(null);
+  const [feeCollectionDialogOpen, setFeeCollectionDialogOpen] = useState(false);
+
+  // Fetch financial overview with management level scaling
+  const { data: financialOverview, isLoading: overviewLoading } = useQuery({
+    queryKey: ['/api/financial-overview', selectedManagementLevel],
+    queryFn: () => apiRequest(`/api/financial-overview?managementLevel=${selectedManagementLevel}`),
+  });
+
+  // Fetch students with fee dues
+  const { data: studentFeeDues, isLoading: studentsLoading } = useQuery({
+    queryKey: ['/api/students/fee-dues'],
+    queryFn: () => apiRequest('/api/students/fee-dues'),
+  });
+
+  // Fetch daily collection report
+  const { data: dailyCollection } = useQuery({
+    queryKey: ['/api/fee-reports/daily-collection'],
+    queryFn: () => apiRequest('/api/fee-reports/daily-collection'),
+  });
+
+  // Fetch monthly summary
+  const { data: monthlySummary } = useQuery({
+    queryKey: ['/api/fee-reports/monthly-summary'],
+    queryFn: () => apiRequest('/api/fee-reports/monthly-summary'),
+  });
+
+  // Fetch teacher fees
+  const { data: teacherFees } = useQuery({
+    queryKey: ['/api/teacher-fees'],
+    queryFn: () => apiRequest('/api/teacher-fees'),
+  });
+
+  // Fetch expense data
+  const { data: expenses } = useQuery({
+    queryKey: ['/api/expenses'],
+    queryFn: () => apiRequest('/api/expenses'),
+  });
+
+  // Fetch expense summary
+  const { data: expenseSummary } = useQuery({
+    queryKey: ['/api/expense-reports/monthly-summary'],
+    queryFn: () => apiRequest('/api/expense-reports/monthly-summary'),
+  });
+
+  // Fee collection form
+  const form = useForm<FeeCollectionForm>({
+    resolver: zodResolver(feeCollectionSchema),
+    defaultValues: {
+      studentId: '',
+      paymentMethod: 'cash',
+      referenceNumber: '',
+      remarks: '',
+      feeComponents: [],
+    },
+  });
+
+  // Fee collection mutation
+  const collectFeeMutation = useMutation({
+    mutationFn: (data: FeeCollectionForm) => apiRequest('/api/fee-payments/collect', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+    onSuccess: (response) => {
+      toast({
+        title: "Payment Collected Successfully",
+        description: `Receipt ${(response as any).receipt?.receiptNumber} generated`,
+        variant: "default",
+      });
+      setFeeCollectionDialogOpen(false);
+      form.reset();
+      queryClient.invalidateQueries({ queryKey: ['/api/students/fee-dues'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/financial-overview'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Payment Collection Failed",
+        description: error.message || "Failed to collect payment",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleStudentSelect = (student: any) => {
+    setSelectedStudent(student);
+    form.setValue('studentId', student.id);
+    form.setValue('feeComponents', student.feeBreakdown.map((fb: any) => ({
+      category: fb.category,
+      amountDue: fb.due,
+      amountPaid: 0,
+    })));
+    setFeeCollectionDialogOpen(true);
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'paid': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
+      case 'partial': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
+      case 'unpaid': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
+      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
+    }
+  };
+
+  // Chart colors
+  const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
+
+  if (overviewLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 p-6" data-testid="fee-management-dashboard">
+      {/* Header with Management Level Selector */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white" data-testid="dashboard-title">
+            Fee & Expense Management
+          </h1>
+          <p className="text-gray-600 dark:text-gray-400">
+            Comprehensive financial management for educational institutions
+          </p>
+        </div>
+        <div className="flex items-center gap-4">
+          <Select value={selectedManagementLevel} onValueChange={setSelectedManagementLevel}>
+            <SelectTrigger className="w-48" data-testid="management-level-selector">
+              <SelectValue placeholder="Management Level" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="micro">Micro (100-300 students)</SelectItem>
+              <SelectItem value="small">Small (300-900 students)</SelectItem>
+              <SelectItem value="medium">Medium (1K-3K students)</SelectItem>
+              <SelectItem value="large">Large (3K-7.5K students)</SelectItem>
+              <SelectItem value="corporate">Corporate (7.5K+ students)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {/* Key Metrics Overview */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card data-testid="metric-total-collection">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Collection</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {formatCurrency((financialOverview as any)?.totalFeeCollected || 0)}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {(financialOverview as any)?.collectionRate || 0}% of target achieved
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="metric-outstanding">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Outstanding</CardTitle>
+            <AlertCircle className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-red-600">
+              {formatCurrency((financialOverview as any)?.totalOutstanding || 0)}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {(financialOverview as any)?.studentsWithDues || 0} students with dues
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="metric-today-collection">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Today's Collection</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600">
+              {formatCurrency((financialOverview as any)?.todayCollection || 0)}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {(financialOverview as any)?.todayTransactions || 0} transactions
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="metric-net-income">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Net Income</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {formatCurrency((financialOverview as any)?.netIncome || 0)}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              After expenses: {formatCurrency((financialOverview as any)?.totalExpenses || 0)}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Main Dashboard Tabs */}
+      <Tabs defaultValue="collection" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-5">
+          <TabsTrigger value="collection" data-testid="tab-collection">Fee Collection</TabsTrigger>
+          <TabsTrigger value="analytics" data-testid="tab-analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="students" data-testid="tab-students">Student Fees</TabsTrigger>
+          <TabsTrigger value="teachers" data-testid="tab-teachers">Teacher Fees</TabsTrigger>
+          <TabsTrigger value="expenses" data-testid="tab-expenses">Expenses</TabsTrigger>
+        </TabsList>
+
+        {/* Fee Collection Tab */}
+        <TabsContent value="collection" className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Daily Collection Summary */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  Today's Collection Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {dailyCollection && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Total Collected</p>
+                        <p className="text-2xl font-bold">{formatCurrency((dailyCollection as any).totalCollected || 0)}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Transactions</p>
+                        <p className="text-2xl font-bold">{(dailyCollection as any).transactionCount || 0}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <h4 className="font-medium">Payment Methods</h4>
+                      {(dailyCollection as any).paymentMethods?.map((method: any, index: number) => (
+                        <div key={method.method} className="flex justify-between items-center">
+                          <span className="text-sm">{method.method}</span>
+                          <span className="font-medium">{formatCurrency(method.amount)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Recent Collections */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Receipt className="h-5 w-5" />
+                  Recent Collections
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {(dailyCollection as any)?.collections && (
+                  <div className="space-y-3">
+                    {(dailyCollection as any).collections.map((collection: any, index: number) => (
+                      <div key={index} className="flex justify-between items-center p-3 border rounded-lg">
+                        <div>
+                          <p className="font-medium">{collection.studentName}</p>
+                          <p className="text-sm text-muted-foreground">{collection.receiptNumber}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold">{formatCurrency(collection.amount)}</p>
+                          <p className="text-sm text-muted-foreground">{collection.time}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Analytics Tab */}
+        <TabsContent value="analytics" className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Collection Trend Chart */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Monthly Collection Trend</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart data={(financialOverview as any)?.monthlyTrend || []}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis />
+                    <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+                    <Legend />
+                    <Line type="monotone" dataKey="collected" stroke="#8884d8" name="Collected" />
+                    <Line type="monotone" dataKey="target" stroke="#82ca9d" name="Target" />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Payment Methods Distribution */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Payment Methods Distribution</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={(financialOverview as any)?.paymentMethods || []}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({ method, percentage }) => `${method} (${percentage}%)`}
+                      outerRadius={80}
+                      fill="#8884d8"
+                      dataKey="amount"
+                    >
+                      {((financialOverview as any)?.paymentMethods || []).map((entry: any, index: number) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Fee Categories Performance */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Fee Categories Performance</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={(financialOverview as any)?.feeCategories || []}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="category" />
+                    <YAxis />
+                    <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+                    <Legend />
+                    <Bar dataKey="collected" fill="#8884d8" name="Collected" />
+                    <Bar dataKey="target" fill="#82ca9d" name="Target" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Expense Categories */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Expense Categories</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={(financialOverview as any)?.expenseCategories || []}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({ category, amount }) => `${category}: ${formatCurrency(amount)}`}
+                      outerRadius={80}
+                      fill="#8884d8"
+                      dataKey="amount"
+                    >
+                      {((financialOverview as any)?.expenseCategories || []).map((entry: any, index: number) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Student Fees Tab */}
+        <TabsContent value="students" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-medium">Student Fee Management</h3>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm">
+                <Filter className="h-4 w-4 mr-2" />
+                Filter
+              </Button>
+              <Button variant="outline" size="sm">
+                <Download className="h-4 w-4 mr-2" />
+                Export
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid gap-4">
+            {(studentFeeDues as any)?.map((student: any) => (
+              <Card key={student.id} className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardContent className="p-4">
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <User className="h-5 w-5 text-blue-600" />
+                        <div>
+                          <h4 className="font-medium">{student.firstName} {student.lastName}</h4>
+                          <p className="text-sm text-muted-foreground">
+                            {student.className} • Roll: {student.rollNumber}
+                          </p>
+                        </div>
+                        <Badge className={getStatusColor(student.status)}>
+                          {student.status}
+                        </Badge>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-4 mb-3">
+                        <div>
+                          <p className="text-sm text-muted-foreground">Total Due</p>
+                          <p className="font-medium">{formatCurrency(student.totalDue)}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Paid</p>
+                          <p className="font-medium text-green-600">{formatCurrency(student.paid)}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Outstanding</p>
+                          <p className="font-medium text-red-600">{formatCurrency(student.outstanding)}</p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <h5 className="text-sm font-medium">Fee Breakdown:</h5>
+                        <div className="grid grid-cols-2 gap-2">
+                          {student.feeBreakdown?.map((fee: any, index: number) => (
+                            <div key={index} className="flex justify-between text-sm p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                              <span>{fee.category}</span>
+                              <span className={fee.due > 0 ? 'text-red-600' : 'text-green-600'}>
+                                {fee.due > 0 ? formatCurrency(fee.due) : '✓'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2 ml-4">
+                      <Button 
+                        size="sm" 
+                        disabled={student.outstanding === 0}
+                        onClick={() => handleStudentSelect(student)}
+                        data-testid={`collect-fee-${student.id}`}
+                      >
+                        <CreditCard className="h-4 w-4 mr-1" />
+                        Collect Fee
+                      </Button>
+                      <Button variant="outline" size="sm">
+                        <FileText className="h-4 w-4 mr-1" />
+                        History
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        {/* Teacher Fees Tab */}
+        <TabsContent value="teachers" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-medium">Teacher Fee Management</h3>
+          </div>
+
+          <div className="grid gap-4">
+            {(teacherFees as any)?.map((teacher: any) => (
+              <Card key={teacher.id}>
+                <CardContent className="p-4">
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-3">
+                        <GraduationCap className="h-5 w-5 text-purple-600" />
+                        <div>
+                          <h4 className="font-medium">{teacher.teacherName}</h4>
+                          <p className="text-sm text-muted-foreground">
+                            {teacher.department} • ID: {teacher.teacherId}
+                          </p>
+                        </div>
+                        <Badge className={getStatusColor(teacher.status)}>
+                          {teacher.status}
+                        </Badge>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-4 mb-3">
+                        <div>
+                          <p className="text-sm text-muted-foreground">Hostel Fee</p>
+                          <p className="font-medium">{formatCurrency(teacher.feeStructure.hostelFee)}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Mess Fee</p>
+                          <p className="font-medium">{formatCurrency(teacher.feeStructure.messFee)}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Training Fee</p>
+                          <p className="font-medium">{formatCurrency(teacher.feeStructure.trainingFee)}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Outstanding</p>
+                          <p className="font-medium text-red-600">{formatCurrency(teacher.outstanding)}</p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <h5 className="text-sm font-medium">Recent Payments:</h5>
+                        <div className="space-y-1">
+                          {teacher.payments?.map((payment: any, index: number) => (
+                            <div key={index} className="flex justify-between text-sm p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                              <span>{payment.month}</span>
+                              <span className="text-green-600">{formatCurrency(payment.paid)}</span>
+                              <span className="text-xs text-muted-foreground">{payment.paymentDate}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2 ml-4">
+                      <Button size="sm" disabled={teacher.outstanding === 0}>
+                        <CreditCard className="h-4 w-4 mr-1" />
+                        Collect Fee
+                      </Button>
+                      <Button variant="outline" size="sm">
+                        <FileText className="h-4 w-4 mr-1" />
+                        History
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        {/* Expenses Tab */}
+        <TabsContent value="expenses" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-medium">Expense Management</h3>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Expense
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Monthly Expense Summary */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Monthly Summary</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {expenseSummary && (
+                  <div className="space-y-4">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Total Expenses</p>
+                      <p className="text-2xl font-bold">{formatCurrency((expenseSummary as any).totalExpenses || 0)}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Budget Utilization</p>
+                      <p className="text-lg font-medium">{(expenseSummary as any).utilizationRate || 0}%</p>
+                    </div>
+                    <div className="space-y-2">
+                      <h5 className="text-sm font-medium">Top Categories:</h5>
+                      {(expenseSummary as any).categoryWiseExpenses?.slice(0, 3).map((category: any, index: number) => (
+                        <div key={index} className="flex justify-between text-sm">
+                          <span>{category.category}</span>
+                          <span>{formatCurrency(category.spent)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Recent Expenses */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle>Recent Expenses</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {(expenses as any)?.map((expense: any, index: number) => (
+                    <div key={expense.id} className="flex justify-between items-center p-3 border rounded-lg">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h5 className="font-medium">{expense.categoryName}</h5>
+                          <Badge variant="outline">{expense.status}</Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{expense.description}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {expense.vendorName} • {expense.paymentMethod}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-bold">{formatCurrency(expense.amount)}</p>
+                        <p className="text-sm text-muted-foreground">{expense.expenseDate}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      {/* Fee Collection Dialog */}
+      <Dialog open={feeCollectionDialogOpen} onOpenChange={setFeeCollectionDialogOpen}>
+        <DialogContent className="max-w-2xl" data-testid="fee-collection-dialog">
+          <DialogHeader>
+            <DialogTitle>Collect Fee Payment</DialogTitle>
+            <DialogDescription>
+              {selectedStudent && `Collecting payment for ${selectedStudent.firstName} ${selectedStudent.lastName} (${selectedStudent.className})`}
+            </DialogDescription>
+          </DialogHeader>
+
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit((data) => collectFeeMutation.mutate(data))} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="paymentMethod"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Payment Method</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="payment-method-select">
+                            <SelectValue placeholder="Select payment method" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="cash">Cash</SelectItem>
+                          <SelectItem value="upi">UPI</SelectItem>
+                          <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                          <SelectItem value="cheque">Cheque</SelectItem>
+                          <SelectItem value="online">Online</SelectItem>
+                          <SelectItem value="card">Card</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="referenceNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Reference Number</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Transaction ID, Cheque No, etc." {...field} data-testid="reference-number-input" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Fee Components */}
+              <div className="space-y-3">
+                <Label>Fee Components</Label>
+                {form.watch('feeComponents')?.map((component, index) => (
+                  <div key={index} className="grid grid-cols-3 gap-3 items-center p-3 border rounded-lg">
+                    <div>
+                      <p className="font-medium">{component.category}</p>
+                      <p className="text-sm text-muted-foreground">Due: {formatCurrency(component.amountDue)}</p>
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name={`feeComponents.${index}.amountPaid`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              placeholder="Amount"
+                              {...field}
+                              onChange={(e) => field.onChange(Number(e.target.value))}
+                              data-testid={`amount-paid-${index}`}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="text-right">
+                      <p className="text-sm text-muted-foreground">
+                        Remaining: {formatCurrency(component.amountDue - (component.amountPaid || 0))}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <FormField
+                control={form.control}
+                name="remarks"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Remarks</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Optional remarks..." {...field} data-testid="remarks-textarea" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setFeeCollectionDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={collectFeeMutation.isPending} data-testid="submit-payment-button">
+                  {collectFeeMutation.isPending ? 'Processing...' : 'Collect Payment'}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

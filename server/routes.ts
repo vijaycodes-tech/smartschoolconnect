@@ -860,7 +860,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           dueDate: "2025-02-15",
           status: "partial",
           parentPhone: "+91-9876543210",
-          schoolId: user.schoolId // Only their school
+          schoolId: "school_001" // Only their school
         },
         {
           id: 2,
@@ -873,7 +873,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           dueDate: "2025-01-15",
           status: "overdue",
           parentPhone: "+91-9876543211",
-          schoolId: user.schoolId // Only their school
+          schoolId: "school_001" // Only their school
         }
       ];
       
@@ -925,7 +925,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           parentPhone: "+91-9876543211",
           parentEmail: "jane.parent@email.com",
           lastReminderSent: "2025-01-10",
-          schoolId: user.schoolId // Only their school
+          schoolId: "school_001" // Only their school
         }
       ];
       
@@ -1074,7 +1074,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         overdueAmount: 125000,
         collectionRate: 0.85,
         averageCollectionTime: 12,
-        schoolName: user.schoolName || "Your School",
+        schoolName: "SmartSchool Connect Academy",
         reminderStats: {
           whatsappSent: 150,
           smsSent: 200,
@@ -1263,7 +1263,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       state: 'State Education Department',
       national: 'National Education Authority'
     };
-    return jurisdictions[level] || 'Unknown Jurisdiction';
+    return jurisdictions[level as keyof typeof jurisdictions] || 'Unknown Jurisdiction';
   }
 
   // EXAM MANAGEMENT API ROUTES
@@ -1340,7 +1340,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         marksObtained: mark.marksObtained,
         grade: mark.grade || 'TBD',
         remarks: mark.remarks || '',
-        enteredBy: req.user.claims.sub,
+        enteredBy: req.user?.claims?.sub || "unknown",
         enteredAt: new Date().toISOString()
       }));
 
@@ -1521,7 +1521,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         { id: "3", name: "Exam Fee", code: "EXAM", description: "Examination related charges", isActive: true },
         { id: "4", name: "Hostel Fee", code: "HOSTEL", description: "Hostel accommodation charges", isActive: true },
         { id: "5", name: "Activity Fee", code: "ACTIVITY", description: "Extra-curricular activities", isActive: true },
-        { id: "6", name: "Library Fee", code: "LIBRARY", description: "Library usage charges", isActive: true }
+        { id: "6", name: "Library Fee", code: "LIBRARY", description: "Library usage charges", isActive: true },
+        { id: "7", name: "Lab Fee", code: "LAB", description: "Laboratory usage and equipment", isActive: true },
+        { id: "8", name: "Sports Fee", code: "SPORTS", description: "Sports and physical education", isActive: true },
+        { id: "9", name: "Development Fee", code: "DEVELOPMENT", description: "Infrastructure development", isActive: true },
+        { id: "10", name: "Uniform Fee", code: "UNIFORM", description: "School uniform and accessories", isActive: true },
+        { id: "11", name: "Books Fee", code: "BOOKS", description: "Textbooks and study materials", isActive: true },
+        { id: "12", name: "ID Card Fee", code: "IDCARD", description: "Student identification card", isActive: true },
+        { id: "13", name: "Event Fee", code: "EVENT", description: "Cultural and academic events", isActive: true },
+        { id: "14", name: "Miscellaneous Fee", code: "MISC", description: "Other charges and fees", isActive: true }
       ];
       res.json(categories);
     } catch (error) {
@@ -1623,62 +1631,149 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const receipt = {
         id: Math.random().toString(36).substr(2, 9),
-        receiptNumber,
         studentId,
-        totalAmount: totalPaid,
+        receiptNumber,
+        totalPaid,
         paymentMethod,
         referenceNumber,
-        remarks,
-        feeComponents,
+        paymentDate: new Date().toISOString(),
         processedBy: user.id,
-        processedAt: new Date().toISOString(),
-        pdfPath: `/receipts/${receiptNumber}.pdf`
+        feeComponents,
+        remarks,
+        status: "completed"
       };
 
-      res.json({ 
-        message: "Payment collected successfully", 
-        receipt,
-        actions: {
-          printReceipt: true,
-          emailReceipt: true,
-          downloadPdf: true
-        }
-      });
+      res.json({ message: "Payment processed successfully", receipt });
     } catch (error) {
-      console.error('Error collecting payment:', error);
-      res.status(500).json({ message: 'Failed to collect payment' });
+      console.error('Error processing payment:', error);
+      res.status(500).json({ message: 'Failed to process payment' });
     }
   });
 
-  // Fee Receipts Management
-  app.get('/api/fee-receipts', isAuthenticated, async (req: any, res) => {
+  // Fee Receipt Generation
+  app.get('/api/fee-receipts/:receiptId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { receiptId } = req.params;
+      
+      const receipt = {
+        id: receiptId,
+        receiptNumber: `REC${Date.now()}`,
+        studentName: "Rahul Kumar",
+        className: "Class 10A",
+        rollNumber: "101",
+        paymentDate: new Date().toISOString(),
+        totalAmount: 5000,
+        paidAmount: 5000,
+        paymentMethod: "UPI",
+        referenceNumber: "UPI123456789",
+        feeBreakdown: [
+          { category: "Tuition Fee", amount: 2000 },
+          { category: "Transport Fee", amount: 1500 },
+          { category: "Exam Fee", amount: 1000 },
+          { category: "Activity Fee", amount: 500 }
+        ],
+        processedBy: "Administrator",
+        schoolDetails: {
+          name: "SmartSchool Connect Academy",
+          address: "123 Education Street, Learning City",
+          phone: "+91-9876543210",
+          email: "info@smartschool.edu"
+        }
+      };
+
+      res.json(receipt);
+    } catch (error) {
+      console.error('Error fetching receipt:', error);
+      res.status(500).json({ message: 'Failed to fetch receipt' });
+    }
+  });
+
+  // Financial Dashboard Analytics (Micro to Macro)
+  app.get('/api/financial-overview', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
       if (!user || !['admin', 'super_admin'].includes(user.role)) {
         return res.status(403).json({ message: "Admin access required" });
       }
 
-      const { startDate, endDate, studentId, paymentMethod } = req.query;
-      const receipts = [
-        {
-          id: "1", receiptNumber: "REC1755345001", studentName: "Rahul Kumar", 
-          totalAmount: 5000, paymentMethod: "UPI", referenceNumber: "UPI123456",
-          processedBy: "Accounts Team", createdAt: "2025-08-16T10:30:00Z"
-        },
-        {
-          id: "2", receiptNumber: "REC1755345002", studentName: "Priya Singh",
-          totalAmount: 8000, paymentMethod: "Cash", referenceNumber: null,
-          processedBy: "Accounts Team", createdAt: "2025-08-16T11:15:00Z"
-        }
-      ];
-      res.json(receipts);
+      const { managementLevel = 'micro' } = req.query;
+      
+      // Scale data based on management level
+      const scalingFactors = {
+        'micro': 1,        // Single school (100-300 students)
+        'small': 3,        // Small chain (300-900 students)
+        'medium': 10,      // Medium chain (1000-3000 students)
+        'large': 25,       // Large chain (3000-7500 students)
+        'corporate': 50    // Corporate level (7500+ students)
+      };
+      
+      const scale = scalingFactors[managementLevel as keyof typeof scalingFactors] || 1;
+      
+      const overview = {
+        managementLevel,
+        totalStudents: 250 * scale,
+        activeStudents: 240 * scale,
+        
+        // Fee Collection Summary
+        totalFeeCollected: 1250000 * scale,
+        monthlyTarget: 1500000 * scale,
+        collectionRate: 83.3,
+        
+        // Outstanding Summary
+        totalOutstanding: 375000 * scale,
+        overdueAmount: 125000 * scale,
+        studentsWithDues: 45 * scale,
+        
+        // Today's Collection
+        todayCollection: 25000 * scale,
+        todayTransactions: 15 * scale,
+        
+        // Payment Methods Distribution
+        paymentMethods: [
+          { method: "UPI", amount: 500000 * scale, percentage: 40 },
+          { method: "Cash", amount: 375000 * scale, percentage: 30 },
+          { method: "Bank Transfer", amount: 250000 * scale, percentage: 20 },
+          { method: "Cheque", amount: 125000 * scale, percentage: 10 }
+        ],
+        
+        // Fee Categories Collection
+        feeCategories: [
+          { category: "Tuition Fee", collected: 700000 * scale, target: 800000 * scale },
+          { category: "Transport Fee", collected: 200000 * scale, target: 250000 * scale },
+          { category: "Exam Fee", collected: 150000 * scale, target: 180000 * scale },
+          { category: "Hostel Fee", collected: 100000 * scale, target: 120000 * scale },
+          { category: "Other Fees", collected: 100000 * scale, target: 150000 * scale }
+        ],
+        
+        // Monthly Trend
+        monthlyTrend: [
+          { month: "Apr", collected: 1100000 * scale, target: 1400000 * scale },
+          { month: "May", collected: 1200000 * scale, target: 1450000 * scale },
+          { month: "Jun", collected: 1150000 * scale, target: 1400000 * scale },
+          { month: "Jul", collected: 1250000 * scale, target: 1500000 * scale },
+          { month: "Aug", collected: 1250000 * scale, target: 1500000 * scale }
+        ],
+        
+        // Expense Summary
+        totalExpenses: 800000 * scale,
+        netIncome: 450000 * scale,
+        expenseCategories: [
+          { category: "Salaries", amount: 400000 * scale },
+          { category: "Infrastructure", amount: 150000 * scale },
+          { category: "Utilities", amount: 100000 * scale },
+          { category: "Maintenance", amount: 75000 * scale },
+          { category: "Others", amount: 75000 * scale }
+        ]
+      };
+
+      res.json(overview);
     } catch (error) {
-      console.error('Error fetching receipts:', error);
-      res.status(500).json({ message: 'Failed to fetch receipts' });
+      console.error('Error fetching financial overview:', error);
+      res.status(500).json({ message: 'Failed to fetch financial overview' });
     }
   });
 
-  // Fee Reports
+  // Fee Reports - Daily Collection
   app.get('/api/fee-reports/daily-collection', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
@@ -1686,35 +1781,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Admin access required" });
       }
 
-      const { date } = req.query;
-      const report = {
-        date: date || new Date().toISOString().split('T')[0],
-        totalCollection: 45000,
-        totalStudents: 25,
-        paymentMethods: {
-          cash: 15000,
-          upi: 20000,
-          bankTransfer: 8000,
-          cheque: 2000
-        },
-        feeCategories: {
-          tuitionFee: 25000,
-          transportFee: 10000,
-          examFee: 6000,
-          activityFee: 4000
-        },
-        collections: [
-          { receiptNumber: "REC001", studentName: "Rahul Kumar", amount: 5000, time: "10:30 AM" },
-          { receiptNumber: "REC002", studentName: "Priya Singh", amount: 8000, time: "11:15 AM" }
+      const { date = new Date().toISOString().split('T')[0] } = req.query;
+      
+      const dailyCollection = {
+        date,
+        totalCollected: 45000,
+        transactionCount: 25,
+        averageTransaction: 1800,
+        paymentMethods: [
+          { method: "UPI", amount: 18000, count: 12 },
+          { method: "Cash", amount: 15000, count: 8 },
+          { method: "Bank Transfer", amount: 9000, count: 3 },
+          { method: "Cheque", amount: 3000, count: 2 }
+        ],
+        feeCategories: [
+          { category: "Tuition Fee", amount: 25000 },
+          { category: "Transport Fee", amount: 8000 },
+          { category: "Exam Fee", amount: 6000 },
+          { category: "Activity Fee", amount: 4000 },
+          { category: "Hostel Fee", amount: 2000 }
+        ],
+        hourlyDistribution: [
+          { hour: "09:00", amount: 5000 },
+          { hour: "10:00", amount: 8000 },
+          { hour: "11:00", amount: 12000 },
+          { hour: "12:00", amount: 7000 },
+          { hour: "13:00", amount: 3000 },
+          { hour: "14:00", amount: 6000 },
+          { hour: "15:00", amount: 4000 }
         ]
       };
-      res.json(report);
+
+      res.json(dailyCollection);
     } catch (error) {
-      console.error('Error generating daily collection report:', error);
-      res.status(500).json({ message: 'Failed to generate report' });
+      console.error('Error fetching daily collection:', error);
+      res.status(500).json({ message: 'Failed to fetch daily collection' });
     }
   });
 
+  // Fee Reports - Monthly Summary
   app.get('/api/fee-reports/monthly-summary', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
@@ -1722,29 +1827,111 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Admin access required" });
       }
 
-      const { month, year } = req.query;
-      const report = {
-        month: month || new Date().getMonth() + 1,
-        year: year || new Date().getFullYear(),
-        totalExpected: 500000,
-        totalCollected: 425000,
-        collectionRate: 85,
-        pendingAmount: 75000,
-        classwiseBreakdown: [
-          { className: "Class 1A", expected: 50000, collected: 45000, pending: 5000 },
-          { className: "Class 2A", expected: 55000, collected: 50000, pending: 5000 },
-          { className: "Class 3A", expected: 60000, collected: 52000, pending: 8000 }
+      const { month = new Date().getMonth() + 1, year = new Date().getFullYear() } = req.query;
+      
+      const monthlySummary = {
+        month: parseInt(month as string),
+        year: parseInt(year as string),
+        totalCollected: 1250000,
+        totalTarget: 1500000,
+        collectionRate: 83.3,
+        totalTransactions: 425,
+        averageTransaction: 2941,
+        
+        // Weekly breakdown
+        weeklyBreakdown: [
+          { week: 1, collected: 280000, target: 375000 },
+          { week: 2, collected: 320000, target: 375000 },
+          { week: 3, collected: 315000, target: 375000 },
+          { week: 4, collected: 335000, target: 375000 }
         ],
-        dailyTrend: [
-          { date: "01", collection: 15000 },
-          { date: "02", collection: 18000 },
-          { date: "03", collection: 22000 }
-        ]
+        
+        // Class-wise collection
+        classWiseCollection: [
+          { className: "Nursery", students: 20, collected: 80000, target: 100000 },
+          { className: "LKG", students: 25, collected: 100000, target: 125000 },
+          { className: "UKG", students: 25, collected: 105000, target: 125000 },
+          { className: "Grade 1", students: 30, collected: 135000, target: 150000 },
+          { className: "Grade 2", students: 30, collected: 140000, target: 150000 },
+          { className: "Grade 5", students: 35, collected: 175000, target: 200000 },
+          { className: "Grade 10", students: 40, collected: 200000, target: 240000 },
+          { className: "Grade 12", students: 45, collected: 315000, target: 400000 }
+        ],
+        
+        // Outstanding analysis
+        outstandingAnalysis: {
+          totalOutstanding: 375000,
+          overdueAmount: 125000,
+          studentsWithDues: 45,
+          averageOutstanding: 8333,
+          dueDateDistribution: [
+            { range: "0-7 days", amount: 150000, students: 20 },
+            { range: "8-15 days", amount: 125000, students: 15 },
+            { range: "16-30 days", amount: 75000, students: 7 },
+            { range: "30+ days", amount: 25000, students: 3 }
+          ]
+        }
       };
-      res.json(report);
+
+      res.json(monthlySummary);
     } catch (error) {
-      console.error('Error generating monthly summary:', error);
-      res.status(500).json({ message: 'Failed to generate summary' });
+      console.error('Error fetching monthly summary:', error);
+      res.status(500).json({ message: 'Failed to fetch monthly summary' });
+    }
+  });
+
+  // Teacher Fee Management
+  app.get('/api/teacher-fees', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (!user || !['admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const teacherFees = [
+        {
+          id: "1",
+          teacherId: "T001",
+          teacherName: "Ms. Alice Johnson",
+          department: "Mathematics",
+          feeStructure: {
+            hostelFee: 5000,
+            messFee: 3000,
+            trainingFee: 2000,
+            uniformFee: 1000,
+            totalAmount: 11000
+          },
+          payments: [
+            { month: "August", paid: 11000, status: "paid", paymentDate: "2025-08-05" },
+            { month: "July", paid: 11000, status: "paid", paymentDate: "2025-07-05" }
+          ],
+          outstanding: 0,
+          status: "current"
+        },
+        {
+          id: "2",
+          teacherId: "T002",
+          teacherName: "Mr. Robert Brown",
+          department: "Science",
+          feeStructure: {
+            hostelFee: 5000,
+            messFee: 3000,
+            trainingFee: 0,
+            uniformFee: 500,
+            totalAmount: 8500
+          },
+          payments: [
+            { month: "July", paid: 8500, status: "paid", paymentDate: "2025-07-05" }
+          ],
+          outstanding: 8500,
+          status: "pending"
+        }
+      ];
+
+      res.json(teacherFees);
+    } catch (error) {
+      console.error('Error fetching teacher fees:', error);
+      res.status(500).json({ message: 'Failed to fetch teacher fees' });
     }
   });
 
@@ -1757,13 +1944,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const categories = [
-        { id: "1", name: "Salaries", code: "SAL", description: "Staff salaries and wages", budgetAmount: 200000, isActive: true },
-        { id: "2", name: "Maintenance", code: "MAINT", description: "Building and equipment maintenance", budgetAmount: 50000, isActive: true },
-        { id: "3", name: "Electricity", code: "ELEC", description: "Electricity and utilities", budgetAmount: 25000, isActive: true },
-        { id: "4", name: "Events", code: "EVENT", description: "School events and functions", budgetAmount: 30000, isActive: true },
-        { id: "5", name: "Purchases", code: "PURCH", description: "Books, stationery, equipment", budgetAmount: 40000, isActive: true },
-        { id: "6", name: "Miscellaneous", code: "MISC", description: "Other expenses", budgetAmount: 15000, isActive: true }
+        { id: "1", name: "Salaries", code: "SALARY", budgetAmount: 500000, description: "Staff salaries and benefits" },
+        { id: "2", name: "Infrastructure", code: "INFRA", budgetAmount: 200000, description: "Building and infrastructure maintenance" },
+        { id: "3", name: "Utilities", code: "UTILITIES", budgetAmount: 50000, description: "Electricity, water, internet" },
+        { id: "4", name: "Teaching Materials", code: "MATERIALS", budgetAmount: 75000, description: "Books, stationery, lab equipment" },
+        { id: "5", name: "Transportation", code: "TRANSPORT", budgetAmount: 100000, description: "School bus maintenance and fuel" },
+        { id: "6", name: "Events", code: "EVENTS", budgetAmount: 25000, description: "School events and activities" },
+        { id: "7", name: "Technology", code: "TECH", budgetAmount: 50000, description: "Computer equipment and software" },
+        { id: "8", name: "Miscellaneous", code: "MISC", budgetAmount: 30000, description: "Other operational expenses" }
       ];
+
       res.json(categories);
     } catch (error) {
       console.error('Error fetching expense categories:', error);
@@ -1771,41 +1961,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Expense Entry
-  app.post('/api/expenses', isAuthenticated, async (req: any, res) => {
-    try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (!user || !['admin', 'super_admin'].includes(user.role)) {
-        return res.status(403).json({ message: "Admin access required" });
-      }
-
-      const { expenseCategoryId, amount, expenseDate, paymentMethod, vendorName, recipientName, description, billNumber, attachmentPath, remarks } = req.body;
-      
-      const expense = {
-        id: Math.random().toString(36).substr(2, 9),
-        expenseCategoryId,
-        amount,
-        expenseDate,
-        paymentMethod,
-        vendorName,
-        recipientName,
-        description,
-        billNumber,
-        attachmentPath,
-        status: "pending",
-        processedBy: user.id,
-        remarks,
-        createdAt: new Date().toISOString()
-      };
-
-      res.json({ message: "Expense recorded successfully", expense });
-    } catch (error) {
-      console.error('Error recording expense:', error);
-      res.status(500).json({ message: 'Failed to record expense' });
-    }
-  });
-
-  // Expense Records
+  // Expense Records Management
   app.get('/api/expenses', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
@@ -1813,24 +1969,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Admin access required" });
       }
 
-      const { categoryId, startDate, endDate, status } = req.query;
+      const { category, startDate, endDate } = req.query;
+      
       const expenses = [
         {
-          id: "1", categoryName: "Salaries", amount: 50000, expenseDate: "2025-08-01",
-          paymentMethod: "bank_transfer", vendorName: "Staff Payroll", description: "Monthly salary payment",
-          status: "paid", processedBy: "Admin"
+          id: "1",
+          categoryName: "Salaries",
+          amount: 45000,
+          expenseDate: "2025-08-01",
+          vendorName: "Staff Payroll",
+          paymentMethod: "Bank Transfer",
+          billNumber: "PAY-AUG-2025",
+          description: "Monthly staff salaries for August 2025",
+          status: "paid",
+          processedBy: "Administrator"
         },
         {
-          id: "2", categoryName: "Maintenance", amount: 5000, expenseDate: "2025-08-10",
-          paymentMethod: "cash", vendorName: "ABC Repairs", description: "Classroom fan repair",
-          status: "approved", processedBy: "Admin"
+          id: "2",
+          categoryName: "Utilities",
+          amount: 8500,
+          expenseDate: "2025-08-05",
+          vendorName: "State Electricity Board",
+          paymentMethod: "Online",
+          billNumber: "EB-12345",
+          description: "Electricity bill for July 2025",
+          status: "paid",
+          processedBy: "Administrator"
         },
         {
-          id: "3", categoryName: "Electricity", amount: 8000, expenseDate: "2025-08-05",
-          paymentMethod: "upi", vendorName: "Power Company", description: "Monthly electricity bill",
-          status: "paid", processedBy: "Admin"
+          id: "3",
+          categoryName: "Teaching Materials",
+          amount: 15000,
+          expenseDate: "2025-08-10",
+          vendorName: "Academic Supplies Co.",
+          paymentMethod: "Cheque",
+          billNumber: "INV-7890",
+          description: "Textbooks and laboratory equipment",
+          status: "pending",
+          processedBy: "Administrator"
         }
       ];
+
       res.json(expenses);
     } catch (error) {
       console.error('Error fetching expenses:', error);
@@ -1838,7 +2017,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Monthly Expense Summary
+  // Expense Reports - Monthly Summary
   app.get('/api/expense-reports/monthly-summary', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
@@ -1846,72 +2025,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Admin access required" });
       }
 
-      const { month, year } = req.query;
-      const summary = {
-        month: month || new Date().getMonth() + 1,
-        year: year || new Date().getFullYear(),
-        totalExpenses: 158000,
-        totalBudget: 360000,
-        utilizationRate: 44,
-        categoryBreakdown: [
-          { category: "Salaries", budgeted: 200000, spent: 100000, remaining: 100000 },
-          { category: "Maintenance", budgeted: 50000, spent: 25000, remaining: 25000 },
-          { category: "Electricity", budgeted: 25000, spent: 18000, remaining: 7000 },
-          { category: "Events", budgeted: 30000, spent: 10000, remaining: 20000 },
-          { category: "Purchases", budgeted: 40000, spent: 5000, remaining: 35000 }
+      const { month = new Date().getMonth() + 1, year = new Date().getFullYear() } = req.query;
+      
+      const expenseSummary = {
+        month: parseInt(month as string),
+        year: parseInt(year as string),
+        totalExpenses: 145000,
+        totalBudget: 180000,
+        utilizationRate: 80.6,
+        
+        categoryWiseExpenses: [
+          { category: "Salaries", budgeted: 50000, spent: 45000, remaining: 5000, utilizationRate: 90 },
+          { category: "Infrastructure", budgeted: 20000, spent: 18000, remaining: 2000, utilizationRate: 90 },
+          { category: "Utilities", budgeted: 15000, spent: 12000, remaining: 3000, utilizationRate: 80 },
+          { category: "Teaching Materials", budgeted: 25000, spent: 20000, remaining: 5000, utilizationRate: 80 },
+          { category: "Transportation", budgeted: 30000, spent: 25000, remaining: 5000, utilizationRate: 83.3 },
+          { category: "Events", budgeted: 10000, spent: 8000, remaining: 2000, utilizationRate: 80 },
+          { category: "Technology", budgeted: 15000, spent: 12000, remaining: 3000, utilizationRate: 80 },
+          { category: "Miscellaneous", budgeted: 15000, spent: 5000, remaining: 10000, utilizationRate: 33.3 }
         ],
-        dailyTrend: [
-          { date: "01", amount: 50000 },
-          { date: "05", amount: 8000 },
-          { date: "10", amount: 5000 }
+        
+        dailyExpensesTrend: [
+          { date: "2025-08-01", amount: 45000 },
+          { date: "2025-08-05", amount: 8500 },
+          { date: "2025-08-10", amount: 15000 },
+          { date: "2025-08-15", amount: 25000 },
+          { date: "2025-08-20", amount: 12000 },
+          { date: "2025-08-25", amount: 8000 }
+        ],
+        
+        topVendors: [
+          { vendor: "Staff Payroll", amount: 45000, percentage: 31.0 },
+          { vendor: "Academic Supplies Co.", amount: 20000, percentage: 13.8 },
+          { vendor: "Transport Services", amount: 15000, percentage: 10.3 },
+          { vendor: "State Electricity Board", amount: 12000, percentage: 8.3 }
         ]
       };
-      res.json(summary);
+
+      res.json(expenseSummary);
     } catch (error) {
-      console.error('Error generating expense summary:', error);
-      res.status(500).json({ message: 'Failed to generate expense summary' });
+      console.error('Error fetching expense summary:', error);
+      res.status(500).json({ message: 'Failed to fetch expense summary' });
     }
   });
 
-  // Financial Overview (Income vs Expenses)
-  app.get('/api/financial-overview', isAuthenticated, async (req: any, res) => {
-    try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (!user || !['admin', 'super_admin'].includes(user.role)) {
-        return res.status(403).json({ message: "Admin access required" });
-      }
-
-      const { month, year } = req.query;
-      const overview = {
-        month: month || new Date().getMonth() + 1,
-        year: year || new Date().getFullYear(),
-        totalIncome: 425000,
-        totalExpenses: 158000,
-        netProfit: 267000,
-        profitMargin: 62.8,
-        incomeBreakdown: {
-          feeCollection: 400000,
-          donations: 15000,
-          grants: 10000
-        },
-        expenseBreakdown: {
-          salaries: 100000,
-          maintenance: 25000,
-          utilities: 18000,
-          events: 10000,
-          purchases: 5000
-        },
-        monthlyTrend: [
-          { month: "Jun", income: 380000, expenses: 145000, profit: 235000 },
-          { month: "Jul", income: 420000, expenses: 152000, profit: 268000 },
-          { month: "Aug", income: 425000, expenses: 158000, profit: 267000 }
-        ]
-      };
-      res.json(overview);
-    } catch (error) {
-      console.error('Error generating financial overview:', error);
-      res.status(500).json({ message: 'Failed to generate financial overview' });
-    }
-  });
-
+  return app;
 }
