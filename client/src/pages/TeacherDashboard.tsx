@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
-import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle, LogOut, User, XCircle, Search, Filter, Upload, Send, GraduationCap, ShieldCheck, Star, ThumbsUp, Plus, FileText, Bell, Zap, BarChart3, Award, Settings, ChevronLeft, ChevronRight } from "lucide-react"
+import { Users, BookOpen, ClipboardCheck, Calendar, MessageSquare, TrendingUp, Clock, CheckCircle, LogOut, User, XCircle, Search, Filter, Upload, Send, GraduationCap, ShieldCheck, Star, ThumbsUp, Plus, FileText, Bell, Zap, BarChart3, Award, Settings } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { teacherAPI, assignmentAPI, attendanceAPI, studentAPI } from "@/lib/api"
 import { useState } from "react"
@@ -60,17 +60,7 @@ export default function TeacherDashboard() {
   const [selectedClassDashboard, setSelectedClassDashboard] = useState<string>('')
   const [activeClassTab, setActiveClassTab] = useState<string>('')
   
-  // Tab navigation
-  const allTabs = ["classes", "assignments", "attendance", "analytics", "messages", "resources"]
-  
-  const navigateTab = (direction: 'prev' | 'next') => {
-    const currentIndex = allTabs.indexOf(selectedTab)
-    if (direction === 'prev' && currentIndex > 0) {
-      setSelectedTab(allTabs[currentIndex - 1])
-    } else if (direction === 'next' && currentIndex < allTabs.length - 1) {
-      setSelectedTab(allTabs[currentIndex + 1])
-    }
-  }
+
   
   // Confirmation dialog states
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -634,35 +624,7 @@ export default function TeacherDashboard() {
       {/* Main Dashboard Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6 animate-fade-in">
         <div className="bg-white rounded-xl border shadow-sm p-2">
-          {/* Navigation Buttons */}
-          <div className="flex items-center justify-between mb-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigateTab('prev')}
-              disabled={allTabs.indexOf(selectedTab) === 0}
-              className="flex items-center gap-1"
-              data-testid="button-tab-prev"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Previous
-            </Button>
-            <span className="text-sm font-medium text-gray-600">
-              {allTabs.indexOf(selectedTab) + 1} of {allTabs.length}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigateTab('next')}
-              disabled={allTabs.indexOf(selectedTab) === allTabs.length - 1}
-              className="flex items-center gap-1"
-              data-testid="button-tab-next"
-            >
-              Next
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-          <TabsList className="grid w-full grid-cols-8 bg-gray-50 rounded-lg p-1">
+          <TabsList className="grid w-full grid-cols-9 bg-gray-50 rounded-lg p-1">
             <TabsTrigger 
               value="classes"
               className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
@@ -711,6 +673,13 @@ export default function TeacherDashboard() {
             >
               <MessageSquare className="h-4 w-4 mr-1" />
               Parent Messages
+            </TabsTrigger>
+            <TabsTrigger 
+              value="profile"
+              className="btn-professional tab-indicator data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-blue-600 rounded-md transition-all duration-300 font-medium text-sm"
+            >
+              <User className="h-4 w-4 mr-1" />
+              Profile
             </TabsTrigger>
             <TabsTrigger 
               value="dashboard-access"
@@ -2113,6 +2082,180 @@ export default function TeacherDashboard() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        {/* Teacher Profile Tab */}
+        <TabsContent value="profile" className="space-y-6">
+          <div className="grid gap-6 md:grid-cols-2">
+            {/* Professional Development */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-blue-500" />
+                  Professional Development
+                </CardTitle>
+                <CardDescription>Your teaching growth journey</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Classroom Management Course</span>
+                    <Badge className="bg-green-100 text-green-800">Completed</Badge>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Digital Teaching Methods</span>
+                    <Badge className="bg-blue-100 text-blue-800">In Progress</Badge>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Assessment Strategies</span>
+                    <Badge variant="outline">Upcoming</Badge>
+                  </div>
+                </div>
+                <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+                  <p className="text-sm text-blue-700">
+                    <strong>Next Goal:</strong> Complete 2 more courses to earn Master Teacher certification
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Teaching Impact */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-green-500" />
+                  Teaching Impact
+                </CardTitle>
+                <CardDescription>Your influence on student success</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-green-600">92%</div>
+                  <div className="text-sm text-gray-600">Student Pass Rate</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-blue-600">+15%</div>
+                  <div className="text-sm text-gray-600">Improvement This Year</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-purple-600">28</div>
+                  <div className="text-sm text-gray-600">Students Mentored</div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* This Week's Goals */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Clock className="h-5 w-5 text-orange-500" />
+                  This Week's Goals
+                </CardTitle>
+                <CardDescription>Track your weekly teaching objectives</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <CheckCircle className="h-4 w-4 text-green-500" />
+                  <span className="text-sm">Grade all math assignments</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <CheckCircle className="h-4 w-4 text-green-500" />
+                  <span className="text-sm">Conduct parent meetings</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <CheckCircle className="h-4 w-4 text-green-500" />
+                  <span className="text-sm">Plan science experiments</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Clock className="h-4 w-4 text-gray-400" />
+                  <span className="text-sm text-gray-600">Update lesson plans</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Teacher Recognition & Rewards */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Award className="h-5 w-5 text-yellow-500" />
+                  Teacher Recognition & Rewards
+                </CardTitle>
+                <CardDescription>Your achievements and badges earned</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <Star className="h-4 w-4 text-yellow-500" />
+                    <span className="text-sm">Star Teacher</span>
+                  </div>
+                  <Badge className="bg-yellow-100 text-yellow-800">Earned</Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <Award className="h-4 w-4 text-blue-500" />
+                    <span className="text-sm">Excellence in Teaching</span>
+                  </div>
+                  <Badge className="bg-blue-100 text-blue-800">Earned</Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="h-4 w-4 text-green-500" />
+                    <span className="text-sm">100% Attendance Week</span>
+                  </div>
+                  <Badge className="bg-green-100 text-green-800">Earned</Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <ThumbsUp className="h-4 w-4 text-purple-500" />
+                    <span className="text-sm">Innovation Leader</span>
+                  </div>
+                  <Badge className="bg-purple-100 text-purple-800">In Progress</Badge>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Feedback & Ratings */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ThumbsUp className="h-5 w-5 text-green-500" />
+                Feedback & Ratings
+              </CardTitle>
+              <CardDescription>Parent and student feedback on your teaching</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="text-center">
+                  <div className="text-4xl font-bold text-green-600">4.8/5.0</div>
+                  <div className="text-sm text-gray-600 mt-1">Based on 24 reviews this month</div>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Teaching Quality</span>
+                    <span className="text-sm font-medium">4.9/5</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Communication</span>
+                    <span className="text-sm font-medium">4.8/5</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Helpfulness</span>
+                    <span className="text-sm font-medium">4.7/5</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Class Management</span>
+                    <span className="text-sm font-medium">4.9/5</span>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-4 p-3 bg-green-50 rounded-lg">
+                <p className="text-sm text-green-700">
+                  <strong>Recent Feedback:</strong> "Excellent teacher! My child loves mathematics now." - Parent
+                </p>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="dashboard-access" className="space-y-4">
