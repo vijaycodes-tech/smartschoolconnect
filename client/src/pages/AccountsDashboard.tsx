@@ -339,6 +339,28 @@ export default function AccountsDashboard() {
           <p className="text-gray-600 mt-1">Complete Fee and Expense Management System</p>
         </div>
         <div className="flex gap-2">
+          <Button 
+            asChild 
+            variant="outline" 
+            size="sm"
+            className="bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200"
+          >
+            <a href="/fee-management">
+              <Calculator className="h-4 w-4 mr-2" />
+              Fee Management
+            </a>
+          </Button>
+          <Button 
+            asChild 
+            variant="outline" 
+            size="sm"
+            className="bg-red-50 hover:bg-red-100 text-red-700 border-red-200"
+          >
+            <a href="/overdue-payment-management">
+              <Clock className="h-4 w-4 mr-2" />
+              Overdue Management
+            </a>
+          </Button>
           <Button variant="outline" size="sm">
             <Download className="h-4 w-4 mr-2" />
             Export Reports

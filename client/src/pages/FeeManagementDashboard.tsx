@@ -54,7 +54,9 @@ import {
   Play,
   MessageCircle,
   PhoneCall,
-  Smartphone
+  Smartphone,
+  AlertTriangle,
+  Settings
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
 
@@ -138,6 +140,12 @@ export default function FeeManagementDashboard() {
   const { data: expenseSummary } = useQuery({
     queryKey: ['/api/expense-reports/monthly-summary'],
     queryFn: () => apiRequest('/api/expense-reports/monthly-summary'),
+  });
+
+  // Fetch fee receipts
+  const { data: feeReceiptsResponse } = useQuery({
+    queryKey: ['/api/fee-receipts'],
+    queryFn: () => apiRequest('/api/fee-receipts'),
   });
 
   // Fee collection form

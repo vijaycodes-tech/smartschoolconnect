@@ -231,6 +231,15 @@ export default function AdminDashboard() {
             Fee Management
           </Button>
           <Button 
+            onClick={() => setLocation("/overdue-payment-management")}
+            variant="outline"
+            className="bg-red-50 hover:bg-red-100 text-red-700 border-red-200"
+            data-testid="button-overdue-management"
+          >
+            <AlertTriangle className="h-4 w-4 mr-2" />
+            Overdue Management
+          </Button>
+          <Button 
             variant="destructive" 
             size="sm"
             onClick={() => window.location.href = '/api/logout'}
