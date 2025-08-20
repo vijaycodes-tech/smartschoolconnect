@@ -39,7 +39,18 @@ import {
   User,
   Phone,
   MessageSquare,
-  Send
+  Send,
+  Calculator,
+  Banknote,
+  PiggyBank,
+  ChevronRight,
+  BarChart3,
+  IndianRupee,
+  XCircle,
+  Edit,
+  Printer,
+  Mail,
+  Eye
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
 
@@ -370,15 +381,125 @@ export default function FeeManagementDashboard() {
       </div>
 
       {/* Main Dashboard Tabs */}
-      <Tabs defaultValue="collection" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-6">
+      <Tabs defaultValue="overview" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-8">
+          <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
           <TabsTrigger value="collection" data-testid="tab-collection">Fee Collection</TabsTrigger>
           <TabsTrigger value="analytics" data-testid="tab-analytics">Analytics</TabsTrigger>
           <TabsTrigger value="reminders" data-testid="tab-reminders">Payment Reminders</TabsTrigger>
           <TabsTrigger value="students" data-testid="tab-students">Student Fees</TabsTrigger>
           <TabsTrigger value="teachers" data-testid="tab-teachers">Teacher Fees</TabsTrigger>
           <TabsTrigger value="expenses" data-testid="tab-expenses">Expenses</TabsTrigger>
+          <TabsTrigger value="reports" data-testid="tab-reports">Reports</TabsTrigger>
         </TabsList>
+
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Financial Summary Cards */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calculator className="h-5 w-5" />
+                  Financial Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="text-center p-4 border rounded-lg">
+                    <DollarSign className="h-8 w-8 text-green-600 mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">Monthly Revenue</p>
+                    <p className="text-lg font-bold">{formatCurrency((financialOverview as any)?.monthlyRevenue || 0)}</p>
+                  </div>
+                  <div className="text-center p-4 border rounded-lg">
+                    <TrendingUp className="h-8 w-8 text-blue-600 mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">Collection Rate</p>
+                    <p className="text-lg font-bold">{(financialOverview as any)?.collectionRate || 0}%</p>
+                  </div>
+                  <div className="text-center p-4 border rounded-lg">
+                    <AlertCircle className="h-8 w-8 text-red-600 mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">Outstanding</p>
+                    <p className="text-lg font-bold">{formatCurrency((financialOverview as any)?.totalOutstanding || 0)}</p>
+                  </div>
+                  <div className="text-center p-4 border rounded-lg">
+                    <PiggyBank className="h-8 w-8 text-purple-600 mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">Net Profit</p>
+                    <p className="text-lg font-bold">{formatCurrency((financialOverview as any)?.netProfit || 0)}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Quick Actions */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button className="w-full justify-start" variant="outline">
+                  <Receipt className="h-4 w-4 mr-2" />
+                  Collect Fee Payment
+                </Button>
+                <Button className="w-full justify-start" variant="outline">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Expense
+                </Button>
+                <Button className="w-full justify-start" variant="outline">
+                  <FileText className="h-4 w-4 mr-2" />
+                  Generate Report
+                </Button>
+                <Button className="w-full justify-start" variant="outline">
+                  <Download className="h-4 w-4 mr-2" />
+                  Export Data
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Recent Activities & Charts */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Fee Collections</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {Array.isArray(feeReceiptsResponse) ? feeReceiptsResponse.slice(0, 5).map((receipt: any) => (
+                    <div key={receipt.id} className="flex justify-between items-center p-3 border rounded-lg">
+                      <div>
+                        <p className="font-medium">{receipt.studentName}</p>
+                        <p className="text-sm text-muted-foreground">Receipt: {receipt.receiptNumber}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-bold">{formatCurrency(receipt.totalAmount)}</p>
+                        <p className="text-sm text-muted-foreground">{receipt.paymentMethod}</p>
+                      </div>
+                    </div>
+                  )) : (
+                    <div className="text-center text-muted-foreground">No recent collections</div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Monthly Collection Trend</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={200}>
+                  <LineChart data={(financialOverview as any)?.monthlyTrend || []}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis />
+                    <Tooltip formatter={(value: any) => formatCurrency(value)} />
+                    <Line type="monotone" dataKey="collection" stroke="#8884d8" strokeWidth={2} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
 
         {/* Fee Collection Tab */}
         <TabsContent value="collection" className="space-y-4">
@@ -862,10 +983,79 @@ export default function FeeManagementDashboard() {
         <TabsContent value="expenses" className="space-y-4">
           <div className="flex justify-between items-center">
             <h3 className="text-lg font-medium">Expense Management</h3>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Expense
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm">
+                <Filter className="h-4 w-4 mr-2" />
+                Filter
+              </Button>
+              <Button variant="outline" size="sm">
+                <Download className="h-4 w-4 mr-2" />
+                Export
+              </Button>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Expense
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>Add New Expense</DialogTitle>
+                    <DialogDescription>
+                      Record a new expense transaction
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div>
+                      <Label htmlFor="expense-category">Category</Label>
+                      <Select>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="utilities">Utilities</SelectItem>
+                          <SelectItem value="maintenance">Maintenance</SelectItem>
+                          <SelectItem value="supplies">Supplies</SelectItem>
+                          <SelectItem value="transport">Transport</SelectItem>
+                          <SelectItem value="other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="expense-amount">Amount</Label>
+                      <Input id="expense-amount" type="number" placeholder="Enter amount" />
+                    </div>
+                    <div>
+                      <Label htmlFor="vendor-name">Vendor Name</Label>
+                      <Input id="vendor-name" placeholder="Enter vendor name" />
+                    </div>
+                    <div>
+                      <Label htmlFor="payment-method">Payment Method</Label>
+                      <Select>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select payment method" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="cash">Cash</SelectItem>
+                          <SelectItem value="bank-transfer">Bank Transfer</SelectItem>
+                          <SelectItem value="cheque">Cheque</SelectItem>
+                          <SelectItem value="upi">UPI</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="expense-description">Description</Label>
+                      <Textarea id="expense-description" placeholder="Enter description" />
+                    </div>
+                    <Button className="w-full">
+                      <Receipt className="h-4 w-4 mr-2" />
+                      Add Expense
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -930,6 +1120,195 @@ export default function FeeManagementDashboard() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        {/* Reports Tab */}
+        <TabsContent value="reports" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-medium">Financial Reports & Analytics</h3>
+            <div className="flex gap-2">
+              <Select defaultValue="monthly">
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Select period" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="daily">Daily Report</SelectItem>
+                  <SelectItem value="weekly">Weekly Report</SelectItem>
+                  <SelectItem value="monthly">Monthly Report</SelectItem>
+                  <SelectItem value="quarterly">Quarterly Report</SelectItem>
+                  <SelectItem value="yearly">Yearly Report</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button variant="outline">
+                <Download className="h-4 w-4 mr-2" />
+                Export PDF
+              </Button>
+              <Button variant="outline">
+                <Printer className="h-4 w-4 mr-2" />
+                Print Report
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Fee Collection Reports */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-5 w-5" />
+                  Fee Collection Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-4 border rounded-lg text-center">
+                      <p className="text-sm text-muted-foreground">Total Collections</p>
+                      <p className="text-xl font-bold text-green-600">{formatCurrency((financialOverview as any)?.totalFeeCollected || 0)}</p>
+                    </div>
+                    <div className="p-4 border rounded-lg text-center">
+                      <p className="text-sm text-muted-foreground">Outstanding Amount</p>
+                      <p className="text-xl font-bold text-red-600">{formatCurrency((financialOverview as any)?.totalOutstanding || 0)}</p>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <h5 className="font-medium">Collection by Payment Method</h5>
+                    {(financialOverview as any)?.paymentMethodBreakdown?.map((method: any, index: number) => (
+                      <div key={index} className="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                        <span className="text-sm">{method.method}</span>
+                        <div className="text-right">
+                          <span className="font-medium">{formatCurrency(method.amount)}</span>
+                          <span className="text-xs text-muted-foreground ml-2">({method.percentage}%)</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Expense Reports */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingDown className="h-5 w-5" />
+                  Expense Analysis
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-4 border rounded-lg text-center">
+                      <p className="text-sm text-muted-foreground">Total Expenses</p>
+                      <p className="text-xl font-bold text-orange-600">{formatCurrency((expenseSummary as any)?.totalExpenses || 0)}</p>
+                    </div>
+                    <div className="p-4 border rounded-lg text-center">
+                      <p className="text-sm text-muted-foreground">Budget Utilization</p>
+                      <p className="text-xl font-bold text-blue-600">{(expenseSummary as any)?.utilizationRate || 0}%</p>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <h5 className="font-medium">Expense by Category</h5>
+                    {(expenseSummary as any)?.categoryWiseExpenses?.map((category: any, index: number) => (
+                      <div key={index} className="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                        <span className="text-sm">{category.category}</span>
+                        <div className="text-right">
+                          <span className="font-medium">{formatCurrency(category.spent)}</span>
+                          <span className="text-xs text-muted-foreground ml-2">({category.percentage}%)</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Financial Performance */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <IndianRupee className="h-5 w-5" />
+                  Financial Performance
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={(financialOverview as any)?.performanceData || []}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis />
+                    <Tooltip formatter={(value: any) => formatCurrency(value)} />
+                    <Legend />
+                    <Bar dataKey="revenue" fill="#8884d8" name="Revenue" />
+                    <Bar dataKey="expenses" fill="#82ca9d" name="Expenses" />
+                    <Bar dataKey="profit" fill="#ffc658" name="Profit" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Detailed Reports Table */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Detailed Transaction Reports</CardTitle>
+              <CardDescription>
+                View detailed transaction history and generate custom reports
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex gap-4 mb-4">
+                <Input placeholder="Search transactions..." className="max-w-sm" />
+                <Select defaultValue="all">
+                  <SelectTrigger className="w-48">
+                    <SelectValue placeholder="Filter by type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Transactions</SelectItem>
+                    <SelectItem value="fee-collection">Fee Collections</SelectItem>
+                    <SelectItem value="expenses">Expenses</SelectItem>
+                    <SelectItem value="refunds">Refunds</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button variant="outline">
+                  <Filter className="h-4 w-4 mr-2" />
+                  More Filters
+                </Button>
+              </div>
+              
+              <div className="border rounded-lg">
+                <div className="grid grid-cols-6 gap-4 p-4 bg-gray-50 dark:bg-gray-800 font-medium text-sm">
+                  <span>Date</span>
+                  <span>Type</span>
+                  <span>Description</span>
+                  <span>Payment Method</span>
+                  <span>Amount</span>
+                  <span>Actions</span>
+                </div>
+                
+                {/* Sample transaction rows */}
+                {Array.from({ length: 5 }).map((_, index) => (
+                  <div key={index} className="grid grid-cols-6 gap-4 p-4 border-t items-center">
+                    <span className="text-sm">2025-08-{20 - index}</span>
+                    <Badge variant="outline">Fee Collection</Badge>
+                    <span className="text-sm">Tuition Fee - Student #{100 + index}</span>
+                    <span className="text-sm">UPI</span>
+                    <span className="font-medium">{formatCurrency(15000 + index * 1000)}</span>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline">
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                      <Button size="sm" variant="outline">
+                        <Printer className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 
