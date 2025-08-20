@@ -219,6 +219,52 @@ export const messages = pgTable("messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Overdue payment tracking
+export const overduePayments = pgTable("overdue_payments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  feeStructureId: varchar("fee_structure_id").references(() => feeStructure.id).notNull(),
+  daysOverdue: integer("days_overdue").notNull(),
+  overdueBracket: varchar("overdue_bracket", { enum: ["1-7", "8-15", "15+"] }).notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  lateFeeAmount: decimal("late_fee_amount", { precision: 10, scale: 2 }).default("0"),
+  lastReminderSent: timestamp("last_reminder_sent"),
+  reminderCount: integer("reminder_count").default(0),
+  status: varchar("status", { enum: ["active", "resolved", "escalated"] }).default("active"),
+  escalatedAt: timestamp("escalated_at"),
+  resolvedAt: timestamp("resolved_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Communication sequences for overdue payments
+export const communicationSequences = pgTable("communication_sequences", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description"),
+  day: integer("day").notNull(), // Day trigger for the sequence
+  channels: text("channels").array().notNull(), // ["whatsapp", "sms", "email", "ivr"]
+  messageTemplate: text("message_template").notNull(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Student fee components with detailed breakdown
+export const studentFeeComponents = pgTable("student_fee_components", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  feeCategoryId: varchar("fee_category_id").references(() => feeCategories.id).notNull(),
+  academicYear: varchar("academic_year").notNull(),
+  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull(),
+  paidAmount: decimal("paid_amount", { precision: 10, scale: 2 }).default("0"),
+  outstandingAmount: decimal("outstanding_amount", { precision: 10, scale: 2 }).notNull(),
+  dueDate: date("due_date").notNull(),
+  status: varchar("status", { enum: ["paid", "partial", "pending", "overdue"] }).default("pending"),
+  isOverdue: boolean("is_overdue").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Payment transactions
 export const paymentTransactions = pgTable("payment_transactions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -1090,3 +1136,31 @@ export type InsertFeeReceipt = z.infer<typeof insertFeeReceiptSchema>;
 export type InsertExpenseCategory = z.infer<typeof insertExpenseCategorySchema>;
 export type InsertExpense = z.infer<typeof insertExpenseSchema>;
 export type InsertMonthlyFinancialSummary = z.infer<typeof insertMonthlyFinancialSummarySchema>;
+
+// Fee Management Types
+export type FeeStructure = typeof feeStructure.$inferSelect;
+export type InsertFeeStructure = typeof feeStructure.$inferInsert;
+
+export type FeePayment = typeof feePayments.$inferSelect;
+export type InsertFeePayment = typeof feePayments.$inferInsert;
+
+export type Student = typeof students.$inferSelect;
+export type InsertStudent = typeof students.$inferInsert;
+
+export type Teacher = typeof teachers.$inferSelect;
+export type InsertTeacher = typeof teachers.$inferInsert;
+
+export type PaymentTransaction = typeof paymentTransactions.$inferSelect;
+export type InsertPaymentTransaction = typeof paymentTransactions.$inferInsert;
+
+export type StudentFeeComponent = typeof studentFeeComponents.$inferSelect;
+export type InsertStudentFeeComponent = typeof studentFeeComponents.$inferInsert;
+
+export type OverduePayment = typeof overduePayments.$inferSelect;
+export type InsertOverduePayment = typeof overduePayments.$inferInsert;
+
+export type CommunicationSequence = typeof communicationSequences.$inferSelect;
+export type InsertCommunicationSequence = typeof communicationSequences.$inferInsert;
+
+export type UpsertUser = typeof users.$inferInsert;
+export type User = typeof users.$inferSelect;

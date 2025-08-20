@@ -14,6 +14,8 @@ import SuperAdminDashboard from "@/pages/SuperAdminDashboard";
 import AccountsDashboard from "@/pages/AccountsDashboard";
 import FeeManagement from "@/pages/FeeManagement";
 import FeeManagementDashboard from "@/pages/FeeManagementDashboard";
+import StudentFeePortal from "@/pages/StudentFeePortal";
+import OverduePaymentManagement from "@/pages/OverduePaymentManagement";
 import ParentFeeView from "@/pages/ParentFeeView";
 import ExamManagement from "@/pages/ExamManagement";
 import ParentPortal from "@/pages/ParentPortal";
@@ -86,6 +88,16 @@ function Router() {
           <Route path="/my-fees">
             <ProtectedRoute allowedRoles={["student", "teacher", "admin", "super_admin"]}>
               <ParentFeeView />
+            </ProtectedRoute>
+          </Route>
+          <Route path="/student-fees">
+            <ProtectedRoute allowedRoles={["student", "teacher", "admin", "super_admin"]}>
+              <StudentFeePortal />
+            </ProtectedRoute>
+          </Route>
+          <Route path="/overdue-payment-management">
+            <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+              <OverduePaymentManagement />
             </ProtectedRoute>
           </Route>
           <Route path="/admin/role-management">

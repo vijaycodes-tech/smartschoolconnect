@@ -1195,19 +1195,222 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Student Fee Portal API Routes
+  app.get('/api/student-fees/my-fees', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Mock student fee data structure for now
+      const studentFees = {
+        studentName: req.user.claims.first_name + ' ' + req.user.claims.last_name,
+        rollNumber: 'ST001',
+        className: 'Class 10-A',
+        academicYear: '2024-25',
+        nextDueDate: '2024-12-31',
+        feeComponents: [
+          {
+            id: '1',
+            categoryName: 'Tuition Fee',
+            totalAmount: 45000,
+            paidAmount: 35000,
+            outstandingAmount: 10000,
+            dueDate: '2024-12-31',
+            status: 'partial'
+          },
+          {
+            id: '2',
+            categoryName: 'Hostel Fee',
+            totalAmount: 25000,
+            paidAmount: 0,
+            outstandingAmount: 25000,
+            dueDate: '2024-12-31',
+            status: 'pending'
+          },
+          {
+            id: '3',
+            categoryName: 'Transport Fee',
+            totalAmount: 12000,
+            paidAmount: 12000,
+            outstandingAmount: 0,
+            dueDate: '2024-12-31',
+            status: 'paid'
+          },
+          {
+            id: '4',
+            categoryName: 'Library Fee',
+            totalAmount: 5000,
+            paidAmount: 0,
+            outstandingAmount: 5000,
+            dueDate: '2024-12-31',
+            status: 'overdue'
+          },
+          {
+            id: '5',
+            categoryName: 'Laboratory Fee',
+            totalAmount: 8000,
+            paidAmount: 0,
+            outstandingAmount: 8000,
+            dueDate: '2024-12-31',
+            status: 'pending'
+          },
+          {
+            id: '6',
+            categoryName: 'Examination Fee',
+            totalAmount: 3000,
+            paidAmount: 3000,
+            outstandingAmount: 0,
+            dueDate: '2024-12-31',
+            status: 'paid'
+          }
+        ],
+        recentPayments: [
+          {
+            description: 'Transport Fee Payment',
+            amount: 12000,
+            date: '2024-08-15',
+            receiptNumber: 'REC001'
+          },
+          {
+            description: 'Examination Fee Payment',
+            amount: 3000,
+            date: '2024-07-20',
+            receiptNumber: 'REC002'
+          }
+        ]
+      };
+      
+      res.json(studentFees);
+    } catch (error) {
+      console.error("Error fetching student fees:", error);
+      res.status(500).json({ message: "Failed to fetch student fees" });
+    }
+  });
+
+  // Overdue Payment Management API Routes
+  app.get('/api/overdue-payments', isAuthenticated, async (req: any, res) => {
+    try {
+      const overdueData = {
+        brackets: {
+          "1-7": {
+            count: 3,
+            amount: 2350,
+            students: ['John Doe', 'Jane Smith', 'Mike Johnson']
+          },
+          "8-15": {
+            count: 2,
+            amount: 1400,
+            students: ['Sarah Wilson', 'Tom Brown']
+          },
+          "15+": {
+            count: 1,
+            amount: 500,
+            students: ['Lisa Davis']
+          }
+        },
+        communicationStats: {
+          whatsapp: {
+            sent: 65,
+            delivered: 44,
+            read: 32,
+            deliveryRate: 98
+          },
+          ivr: {
+            scheduled: 12,
+            connected: 10,
+            completed: 8,
+            connectionRate: 83
+          },
+          email: {
+            sent: 58,
+            opened: 44,
+            clicked: 12,
+            openRate: 76
+          },
+          sms: {
+            sent: 28,
+            delivered: 26,
+            deliveryRate: 95
+          }
+        }
+      };
+      
+      res.json(overdueData);
+    } catch (error) {
+      console.error("Error fetching overdue payments:", error);
+      res.status(500).json({ message: "Failed to fetch overdue payments" });
+    }
+  });
+
+  // Send bulk reminders for overdue payments
+  app.post('/api/overdue-payments/send-reminders', isAuthenticated, async (req: any, res) => {
+    try {
+      const { bracket, channel } = req.body;
+      
+      // Mock reminder sending logic
+      const result = {
+        success: true,
+        message: `Bulk ${channel} reminders sent to ${bracket} days overdue students`,
+        sent: Math.floor(Math.random() * 10) + 1
+      };
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error sending reminders:", error);
+      res.status(500).json({ message: "Failed to send reminders" });
+    }
+  });
+
+  // Communication sequence management
+  app.get('/api/communication-sequences', isAuthenticated, async (req: any, res) => {
+    try {
+      const sequences = [
+        {
+          id: '1',
+          name: 'Gentle Reminder',
+          description: 'Friendly reminder about upcoming due date',
+          day: 1,
+          channels: ['WhatsApp', 'Email'],
+          messageTemplate: 'Dear parent, this is a gentle reminder that your child\'s fee payment is due soon.',
+          isActive: true
+        },
+        {
+          id: '2',
+          name: 'Payment Due',
+          description: 'Payment due notification with payment link',
+          day: 5,
+          channels: ['WhatsApp', 'SMS'],
+          messageTemplate: 'Fee payment is now due. Please click the link to pay online.',
+          isActive: true
+        },
+        {
+          id: '3',
+          name: 'Overdue Notice',
+          description: 'Overdue notice with late fee information',
+          day: 10,
+          channels: ['All Channels'],
+          messageTemplate: 'Your payment is overdue. Late fees may apply.',
+          isActive: true
+        },
+        {
+          id: '4',
+          name: 'Final Notice',
+          description: 'Final notice before escalation',
+          day: 15,
+          channels: ['IVR', 'Email'],
+          messageTemplate: 'This is the final notice. Please contact the office immediately.',
+          isActive: true
+        }
+      ];
+      
+      res.json(sequences);
+    } catch (error) {
+      console.error("Error fetching communication sequences:", error);
+      res.status(500).json({ message: "Failed to fetch communication sequences" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
-
-  // Helper function to get jurisdiction scaling
-  function getJurisdictionScaling(level: string): number {
-    switch (level) {
-      case 'school': return 1;
-      case 'district': return 25;
-      case 'state': return 500;
-      case 'national': return 10000;
-      default: return 1;
-    }
-  }
 
   // Helper function to generate scaled fee data for super admin
   function generateScaledFeeData(scaling: number, jurisdiction: string) {

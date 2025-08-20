@@ -50,7 +50,11 @@ import {
   Edit,
   Printer,
   Mail,
-  Eye
+  Eye,
+  Play,
+  MessageCircle,
+  PhoneCall,
+  Smartphone
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
 
@@ -382,11 +386,12 @@ export default function FeeManagementDashboard() {
 
       {/* Main Dashboard Tabs */}
       <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-8">
+        <TabsList className="grid w-full grid-cols-9">
           <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
           <TabsTrigger value="collection" data-testid="tab-collection">Fee Collection</TabsTrigger>
           <TabsTrigger value="analytics" data-testid="tab-analytics">Analytics</TabsTrigger>
           <TabsTrigger value="reminders" data-testid="tab-reminders">Payment Reminders</TabsTrigger>
+          <TabsTrigger value="overdue" data-testid="tab-overdue">Overdue Management</TabsTrigger>
           <TabsTrigger value="students" data-testid="tab-students">Student Fees</TabsTrigger>
           <TabsTrigger value="teachers" data-testid="tab-teachers">Teacher Fees</TabsTrigger>
           <TabsTrigger value="expenses" data-testid="tab-expenses">Expenses</TabsTrigger>
@@ -811,6 +816,282 @@ export default function FeeManagementDashboard() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Overdue Payment Management Tab */}
+        <TabsContent value="overdue" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <div>
+              <h3 className="text-lg font-medium flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-red-500" />
+                Overdue Payment Management
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Automated payment reminders and communication tracking
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Button 
+                asChild 
+                className="bg-red-600 hover:bg-red-700"
+                data-testid="navigate-overdue-management"
+              >
+                <a href="/overdue-payment-management">
+                  <Clock className="h-4 w-4 mr-2" />
+                  Manage Overdue Payments
+                </a>
+              </Button>
+              <Button className="bg-blue-600 hover:bg-blue-700">
+                <Send className="h-4 w-4 mr-2" />
+                Send Bulk Reminders
+              </Button>
+            </div>
+          </div>
+
+          {/* Overdue Brackets Overview */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* 1-7 Days Overdue */}
+            <Card className="border-yellow-200 bg-yellow-50 dark:bg-yellow-950">
+              <CardHeader className="pb-3">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-yellow-600" />
+                    <CardTitle className="text-lg">1-7 Days Overdue</CardTitle>
+                  </div>
+                  <Badge className="text-yellow-600 bg-yellow-100 dark:bg-yellow-900">
+                    3 students
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="text-2xl font-bold text-yellow-700">
+                    {formatCurrency(2350)}
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    className="w-full border-yellow-300 text-yellow-700 hover:bg-yellow-100"
+                  >
+                    Send Gentle Reminders
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* 8-15 Days Overdue */}
+            <Card className="border-orange-200 bg-orange-50 dark:bg-orange-950">
+              <CardHeader className="pb-3">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-orange-600" />
+                    <CardTitle className="text-lg">8-15 Days Overdue</CardTitle>
+                  </div>
+                  <Badge className="text-orange-600 bg-orange-100 dark:bg-orange-900">
+                    2 students
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="text-2xl font-bold text-orange-700">
+                    {formatCurrency(1400)}
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    className="w-full border-orange-300 text-orange-700 hover:bg-orange-100"
+                  >
+                    Send Firm Reminders
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* 15+ Days Overdue */}
+            <Card className="border-red-200 bg-red-50 dark:bg-red-950">
+              <CardHeader className="pb-3">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-red-600" />
+                    <CardTitle className="text-lg">15+ Days Overdue</CardTitle>
+                  </div>
+                  <Badge className="text-red-600 bg-red-100 dark:bg-red-900">
+                    1 student
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="text-2xl font-bold text-red-700">
+                    {formatCurrency(500)}
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    className="w-full border-red-300 text-red-700 hover:bg-red-100"
+                  >
+                    Schedule IVR Calls
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Communication Configuration */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Settings className="h-5 w-5" />
+                Automated Communication Configuration
+              </CardTitle>
+              <CardDescription>
+                Configure automated follow-up sequences for overdue payments
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-lg font-semibold">Communication Sequence</h3>
+                  <Button variant="outline">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Sequence
+                  </Button>
+                </div>
+
+                {/* Existing Sequences */}
+                <div className="space-y-3">
+                  {[
+                    { day: 1, title: 'Gentle Reminder', description: 'Friendly reminder about upcoming due date', channels: ['WhatsApp', 'Email'] },
+                    { day: 5, title: 'Payment Due', description: 'Payment due notification with payment link', channels: ['WhatsApp', 'SMS'] },
+                    { day: 10, title: 'Overdue Notice', description: 'Overdue notice with late fee information', channels: ['All Channels'] },
+                    { day: 15, title: 'Final Notice', description: 'Final notice before escalation', channels: ['IVR', 'Email'] }
+                  ].map((sequence, index) => (
+                    <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
+                      <div className="flex items-center gap-4">
+                        <div className="p-2 bg-blue-100 dark:bg-blue-900 rounded-lg">
+                          <Clock className="h-5 w-5 text-blue-600" />
+                        </div>
+                        <div>
+                          <h4 className="font-medium">Day {sequence.day} - {sequence.title}</h4>
+                          <p className="text-sm text-muted-foreground">{sequence.description}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="flex gap-1">
+                          {sequence.channels.map((channel, idx) => (
+                            <Badge key={idx} variant="outline" className="text-xs">
+                              {channel}
+                            </Badge>
+                          ))}
+                        </div>
+                        <div className="flex gap-2">
+                          <Button variant="ghost" size="sm">
+                            <Settings className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="sm">
+                            <Play className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Communication Analytics */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* WhatsApp Messages */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MessageCircle className="h-5 w-5 text-green-600" />
+                  WhatsApp Messages
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">
+                      65 sent today, 44 delivered, 32 read
+                    </span>
+                    <Badge className="bg-green-100 text-green-800">98% Delivered</Badge>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="bg-green-600 h-2 rounded-full" style={{ width: '98%' }}></div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* IVR Calls */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <PhoneCall className="h-5 w-5 text-blue-600" />
+                  IVR Calls
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">
+                      12 calls scheduled, 10 connected, 8 completed
+                    </span>
+                    <Badge className="bg-blue-100 text-blue-800">83% Connected</Badge>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="bg-blue-600 h-2 rounded-full" style={{ width: '83%' }}></div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Email Notifications */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Mail className="h-5 w-5 text-purple-600" />
+                  Email Notifications
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">
+                      58 sent today, 44 opened, 12 clicked
+                    </span>
+                    <Badge className="bg-yellow-100 text-yellow-800">76% Opened</Badge>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="bg-purple-600 h-2 rounded-full" style={{ width: '76%' }}></div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* SMS Messages */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Smartphone className="h-5 w-5 text-orange-600" />
+                  SMS Messages
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">
+                      28 sent today, 26 delivered
+                    </span>
+                    <Badge className="bg-purple-100 text-purple-800">95% Delivered</Badge>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="bg-orange-600 h-2 rounded-full" style={{ width: '95%' }}></div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         {/* Student Fees Tab */}
