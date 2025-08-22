@@ -31,6 +31,4 @@ public class UserDto {
     // Computed fields
     private String fullName;
     private String status;
-    private String primaryRole;
-    private Double activityScore;
 }

@@ -3,9 +3,6 @@ package com.smartschool.userservice.service;
 import com.smartschool.userservice.dto.UserDto;
 import com.smartschool.userservice.dto.UserRegistrationDto;
 import com.smartschool.userservice.dto.UserUpdateDto;
-import com.smartschool.userservice.dto.UserDashboardDto;
-import com.smartschool.userservice.dto.UserActivityDto;
-import com.smartschool.userservice.dto.UserProfileStatsDto;
 import com.smartschool.userservice.entity.Role;
 import com.smartschool.userservice.entity.User;
 import com.smartschool.userservice.repository.RoleRepository;
@@ -232,173 +229,6 @@ public class UserService implements UserDetailsService {
         return UUID.randomUUID().toString();
     }
     
-    // Dashboard-specific methods
-    public UserDashboardDto getUserDashboard(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
-        
-        UserProfileStatsDto profileStats = getUserProfileStats(userId);
-        List<UserActivityDto> recentActivities = getUserActivities(userId, 5);
-        
-        return UserDashboardDto.builder()
-                .id(user.getId())
-                .username(user.getUsername())
-                .email(user.getEmail())
-                .firstName(user.getFirstName())
-                .lastName(user.getLastName())
-                .fullName(user.getFullName())
-                .phoneNumber(user.getPhoneNumber())
-                .profileImageUrl(user.getProfileImageUrl())
-                .isActive(user.getIsActive())
-                .isVerified(user.getIsVerified())
-                .lastLogin(user.getLastLogin())
-                .roles(user.getRoles().stream().map(Role::getName).collect(Collectors.toSet()))
-                .createdAt(user.getCreatedAt())
-                .updatedAt(user.getUpdatedAt())
-                .primaryRole(getPrimaryRole(user))
-                .status(getUserStatus(user))
-                .loginCount(profileStats.getTotalLogins())
-                .activityScore(calculateActivityScore(user))
-                .recentActivities(recentActivities)
-                .profileStats(profileStats)
-                .build();
-    }
-    
-    public List<UserActivityDto> getUserActivities(Long userId, int limit) {
-        // For now, return mock data - this would typically come from an activity log table
-        return List.of(
-            UserActivityDto.builder()
-                .id(1L)
-                .type("LOGIN")
-                .description("User logged in")
-                .timestamp(LocalDateTime.now().minusHours(2))
-                .status("SUCCESS")
-                .details("Login from web browser")
-                .entityType("USER")
-                .entityId(userId)
-                .build(),
-            UserActivityDto.builder()
-                .id(2L)
-                .type("PROFILE_UPDATE")
-                .description("Profile information updated")
-                .timestamp(LocalDateTime.now().minusDays(1))
-                .status("SUCCESS")
-                .details("Updated phone number")
-                .entityType("USER")
-                .entityId(userId)
-                .build()
-        );
-    }
-    
-    public UserProfileStatsDto getUserProfileStats(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
-        
-        int completeness = calculateProfileCompleteness(user);
-        
-        return UserProfileStatsDto.builder()
-                .profileCompleteness(completeness)
-                .totalLogins(150L) // This would come from activity logs
-                .sessionsThisMonth(24L)
-                .averageSessionDuration(45L) // minutes
-                .hasProfilePicture(user.getProfileImageUrl() != null)
-                .isEmailVerified(user.getIsVerified())
-                .isPhoneVerified(user.getPhoneNumber() != null)
-                .lastActiveIpAddress("192.168.1.1") // This would be tracked separately
-                .preferredLanguage("en")
-                .timeZone("UTC")
-                .build();
-    }
-    
-    public void logUserActivity(Long userId, UserActivityDto activityDto) {
-        // This would typically save to an activity log table
-        // For now, we'll just validate the user exists
-        userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
-        
-        // In a real implementation, you would save the activity to a database
-        // Example: activityRepository.save(convertToActivityEntity(activityDto, userId));
-    }
-    
-    public Map<String, Object> getDashboardOverview() {
-        Map<String, Object> stats = getUserStats();
-        
-        // Add additional dashboard metrics
-        stats.put("newUsersThisWeek", 25L);
-        stats.put("activeUsersToday", 150L);
-        stats.put("averageSessionDuration", 35.5);
-        stats.put("userGrowthRate", 12.3);
-        stats.put("topUserRoles", Map.of(
-            "STUDENT", 65,
-            "TEACHER", 25,
-            "ADMIN", 8,
-            "SUPER_ADMIN", 2
-        ));
-        
-        return stats;
-    }
-    
-    private String getPrimaryRole(User user) {
-        // Return the role with highest priority
-        if (user.hasRole("SUPER_ADMIN")) return "SUPER_ADMIN";
-        if (user.hasRole("ADMIN")) return "ADMIN";
-        if (user.hasRole("TEACHER")) return "TEACHER";
-        if (user.hasRole("STUDENT")) return "STUDENT";
-        return "USER";
-    }
-    
-    private String getUserStatus(User user) {
-        if (!user.getIsActive()) return "INACTIVE";
-        if (!user.getIsVerified()) return "UNVERIFIED";
-        
-        // Check last login to determine if user is active
-        if (user.getLastLogin() != null) {
-            LocalDateTime weekAgo = LocalDateTime.now().minusDays(7);
-            if (user.getLastLogin().isAfter(weekAgo)) {
-                return "ACTIVE";
-            }
-        }
-        return "DORMANT";
-    }
-    
-    private Double calculateActivityScore(User user) {
-        double score = 0.0;
-        
-        // Base score for verified users
-        if (user.getIsVerified()) score += 20.0;
-        
-        // Score for having profile picture
-        if (user.getProfileImageUrl() != null) score += 10.0;
-        
-        // Score for recent login
-        if (user.getLastLogin() != null) {
-            long daysSinceLogin = java.time.Duration.between(user.getLastLogin(), LocalDateTime.now()).toDays();
-            if (daysSinceLogin < 7) score += 30.0;
-            else if (daysSinceLogin < 30) score += 15.0;
-        }
-        
-        // Score for profile completeness
-        score += calculateProfileCompleteness(user) * 0.4;
-        
-        return Math.min(score, 100.0);
-    }
-    
-    private Integer calculateProfileCompleteness(User user) {
-        int completeness = 0;
-        int totalFields = 8;
-        
-        if (user.getFirstName() != null && !user.getFirstName().isEmpty()) completeness++;
-        if (user.getLastName() != null && !user.getLastName().isEmpty()) completeness++;
-        if (user.getEmail() != null && !user.getEmail().isEmpty()) completeness++;
-        if (user.getPhoneNumber() != null && !user.getPhoneNumber().isEmpty()) completeness++;
-        if (user.getProfileImageUrl() != null && !user.getProfileImageUrl().isEmpty()) completeness++;
-        if (user.getIsVerified()) completeness++;
-        if (user.getLastLogin() != null) completeness++;
-        if (!user.getRoles().isEmpty()) completeness++;
-        
-        return (int) ((double) completeness / totalFields * 100);
-    }
-
     private UserDto convertToDto(User user) {
         return UserDto.builder()
                 .id(user.getId())
@@ -415,9 +245,6 @@ public class UserService implements UserDetailsService {
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .fullName(user.getFullName())
-                .status(getUserStatus(user))
-                .primaryRole(getPrimaryRole(user))
-                .activityScore(calculateActivityScore(user))
                 .build();
     }
 }

@@ -6,48 +6,6 @@ import fetch from 'node-fetch';
 import { updateUserRole } from "./roleManager";
 import { insertAssignmentSchema, insertAttendanceSchema, insertAnnouncementSchema } from "@shared/schema";
 
-// Utility functions for jurisdiction scaling
-function getJurisdictionScaling(jurisdiction: string): number {
-  const scales = {
-    'school': 1,
-    'district': 25,
-    'state': 500,
-    'national': 10000
-  };
-  return scales[jurisdiction as keyof typeof scales] || 1;
-}
-
-function getJurisdictionName(jurisdiction: string): string {
-  const names = {
-    'school': 'School Level',
-    'district': 'District Level', 
-    'state': 'State Level',
-    'national': 'National Level'
-  };
-  return names[jurisdiction as keyof typeof names] || 'School Level';
-}
-
-function generateScaledFeeData(scaling: number, jurisdiction: string) {
-  const baseCount = 50;
-  const scaledCount = Math.floor(baseCount * scaling);
-  
-  return Array.from({ length: Math.min(scaledCount, 1000) }, (_, i) => ({
-    id: i + 1,
-    studentId: i + 1000,
-    studentName: `Student ${i + 1}`,
-    schoolName: jurisdiction !== 'school' ? `School ${Math.floor(i / 10) + 1}` : 'SmartSchool Connect Academy',
-    class: `Grade ${(i % 12) + 1}`,
-    totalAmount: 15000,
-    paidAmount: Math.floor(Math.random() * 15000),
-    remainingAmount: 15000 - Math.floor(Math.random() * 15000),
-    dueDate: new Date(Date.now() + (i * 24 * 60 * 60 * 1000)).toISOString().split('T')[0],
-    status: Math.random() > 0.7 ? 'overdue' : Math.random() > 0.3 ? 'paid' : 'pending',
-    parentPhone: `+91-9876${String(543210 + i).slice(-6)}`,
-    jurisdiction: getJurisdictionName(jurisdiction),
-    adminLevel: jurisdiction
-  }));
-}
-
 // Spring Boot microservices URLs
 const SPRING_BOOT_GATEWAY = process.env.SPRING_BOOT_GATEWAY || 'http://localhost:8080';
 const TEACHER_SERVICE_URL = process.env.TEACHER_SERVICE_URL || `${SPRING_BOOT_GATEWAY}/api/teachers`;
@@ -371,262 +329,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Teacher Dashboard Routes - Spring Boot Integration with Fallback
-  app.get('/api/teachers/user/:userId', isAuthenticated, async (req: any, res) => {
-    const { userId } = req.params;
+  // Teacher Dashboard Routes - Spring Boot Integration
+  app.get('/api/teachers/user/:userId', isAuthenticated, async (req, res) => {
     try {
+      const { userId } = req.params;
       const teacher = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}/user/${userId}`);
       res.json(teacher);
     } catch (error) {
       console.error("Teacher lookup:", `requested=${userId}, current=${req.user?.claims?.sub}`);
-      // Fallback mock data when Spring Boot services are down
-      const mockTeacher = {
-        id: parseInt(userId),
-        userId: userId,
-        employeeId: `EMP${userId.slice(-4)}`,
-        firstName: req.user?.claims?.first_name || "John",
-        lastName: req.user?.claims?.last_name || "Doe",
-        email: req.user?.claims?.email || "teacher@school.com",
-        phone: "+91-9876543210",
-        department: "Mathematics",
-        designation: "Senior Teacher",
-        joiningDate: "2020-01-15",
-        qualifications: ["M.Sc Mathematics", "B.Ed"],
-        subjects: ["Mathematics", "Statistics"],
-        classes: ["Grade 10-A", "Grade 11-B"],
-        profileImageUrl: "/assets/default-teacher.png",
-        isActive: true,
-        address: {
-          street: "123 Teacher Colony",
-          city: "Education City",
-          state: "Academic State",
-          pincode: "123456"
-        }
-      };
-      res.json(mockTeacher);
+      res.status(500).json({ message: "Failed to fetch teacher profile" });
     }
   });
 
-  app.get('/api/teachers/:teacherId/dashboard', isAuthenticated, async (req: any, res) => {
+  app.get('/api/teachers/:teacherId/dashboard', isAuthenticated, async (req, res) => {
     try {
       const { teacherId } = req.params;
       const dashboard = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}/${teacherId}/dashboard`);
       res.json(dashboard);
     } catch (error) {
-      // Fallback mock dashboard data
-      const { teacherId } = req.params;
-      const mockDashboard = {
-        teacher: {
-          id: parseInt(teacherId),
-          firstName: req.user?.claims?.first_name || "John",
-          lastName: req.user?.claims?.last_name || "Doe", 
-          email: req.user?.claims?.email || "teacher@school.com",
-          subjects: ["Mathematics", "Statistics"],
-          classesAssigned: ["Grade 10-A", "Grade 11-B"],
-          experienceYears: 8
-        },
-        totalStudents: 45,
-        totalClasses: 3,
-        totalSubjects: 2,
-        upcomingAssignments: 8,
-        pendingGrading: 12,
-        attendanceRate: 92.5,
-        averageGrade: 85.2,
-        todaySchedule: [
-          {
-            time: "09:00 AM",
-            subject: "Mathematics",
-            class: "Grade 10-A",
-            room: "Room 101"
-          },
-          {
-            time: "11:00 AM",
-            subject: "Statistics",
-            class: "Grade 11-B",
-            room: "Room 205"
-          },
-          {
-            time: "02:00 PM",
-            subject: "Mathematics",
-            class: "Grade 10-B",
-            room: "Room 101"
-          }
-        ],
-        recentActivities: [
-          {
-            type: "assignment",
-            description: "Created new assignment: Algebra Quiz",
-            timestamp: new Date().toISOString()
-          },
-          {
-            type: "attendance", 
-            description: "Marked attendance for Grade 10-A",
-            timestamp: new Date(Date.now() - 3600000).toISOString()
-          },
-          {
-            type: "grading",
-            description: "Graded Science Project submissions",
-            timestamp: new Date(Date.now() - 7200000).toISOString()
-          }
-        ],
-        classPerformance: {
-          averageGrade: 85.2,
-          attendanceRate: 92.5,
-          improvementTrend: "+3.2%"
-        }
-      };
-      res.json(mockDashboard);
+      res.status(500).json({ message: "Failed to fetch teacher dashboard" });
     }
   });
 
-  app.get('/api/teachers/:teacherId/classes', isAuthenticated, async (req: any, res) => {
+  app.get('/api/teachers/:teacherId/classes', isAuthenticated, async (req, res) => {
     try {
       const { teacherId } = req.params;
       const classes = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}/${teacherId}/classes`);
       res.json(classes);
     } catch (error) {
-      // Fallback mock classes data
-      const mockClasses = [
-        {
-          id: 1,
-          name: "Grade 10-A",
-          subject: "Mathematics",
-          students: 28,
-          room: "Room 101",
-          schedule: {
-            monday: ["09:00-10:00", "14:00-15:00"],
-            wednesday: ["10:00-11:00"],
-            friday: ["09:00-10:00"]
-          },
-          averagePerformance: 87.5
-        },
-        {
-          id: 2,
-          name: "Grade 11-B", 
-          subject: "Statistics",
-          students: 25,
-          room: "Room 205",
-          schedule: {
-            tuesday: ["11:00-12:00"],
-            thursday: ["10:00-11:00", "15:00-16:00"]
-          },
-          averagePerformance: 82.1
-        },
-        {
-          id: 3,
-          name: "Grade 10-B",
-          subject: "Mathematics", 
-          students: 30,
-          room: "Room 101",
-          schedule: {
-            monday: ["14:00-15:00"],
-            wednesday: ["14:00-15:00"],
-            friday: ["11:00-12:00"]
-          },
-          averagePerformance: 85.8
-        }
-      ];
-      res.json(mockClasses);
+      res.status(500).json({ message: "Failed to fetch teacher classes" });
     }
   });
 
-  app.get('/api/teachers/:teacherId/performance', isAuthenticated, async (req: any, res) => {
+  app.get('/api/teachers/:teacherId/performance', isAuthenticated, async (req, res) => {
     try {
       const { teacherId } = req.params;
       const performance = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}/${teacherId}/performance`);
       res.json(performance);
     } catch (error) {
-      // Fallback mock performance data
-      const { teacherId } = req.params;
-      const mockPerformance = {
-        teacherId: teacherId,
-        overallRating: 4.7,
-        studentFeedback: {
-          average: 4.6,
-          totalReviews: 156,
-          distribution: {
-            5: 78,
-            4: 52,
-            3: 18,
-            2: 6,
-            1: 2
-          }
-        },
-        classResults: {
-          averageGrade: 85.2,
-          passRate: 96.8,
-          improvementRate: 12.5
-        },
-        monthlyProgress: [
-          { month: "Sep", grade: 82.1, attendance: 91.2 },
-          { month: "Oct", grade: 84.3, attendance: 93.1 },
-          { month: "Nov", grade: 85.2, attendance: 92.5 },
-          { month: "Dec", grade: 86.1, attendance: 94.2 }
-        ],
-        achievements: [
-          {
-            title: "Excellence in Teaching",
-            date: "2024-11-15",
-            description: "Outstanding student performance improvement"
-          },
-          {
-            title: "Best Attendance Record",
-            date: "2024-10-01", 
-            description: "Highest class attendance rate for the semester"
-          }
-        ],
-        areasForImprovement: [
-          "Digital teaching tools adoption",
-          "Parent-teacher communication frequency"
-        ]
-      };
-      res.json(mockPerformance);
+      res.status(500).json({ message: "Failed to fetch teacher performance" });
     }
   });
 
-  // Student Dashboard Routes - Spring Boot Integration with Fallback
-  app.get('/api/students/user/:userId', isAuthenticated, async (req: any, res) => {
+  // Student Dashboard Routes - Spring Boot Integration
+  app.get('/api/students/user/:userId', isAuthenticated, async (req, res) => {
     try {
       const { userId } = req.params;
       const student = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/user/${userId}`);
       res.json(student);
     } catch (error) {
-      // Fallback mock student data
-      const { userId } = req.params;
-      const mockStudent = {
-        id: parseInt(userId),
-        userId: userId,
-        rollNumber: `STU${userId.slice(-4)}`,
-        firstName: req.user?.claims?.first_name || "Jane",
-        lastName: req.user?.claims?.last_name || "Smith",
-        email: req.user?.claims?.email || "student@school.com",
-        phone: "+91-9876543211",
-        className: "Grade 10-A",
-        section: "A",
-        admissionDate: "2024-04-01",
-        dateOfBirth: "2009-05-15",
-        gender: "Female",
-        bloodGroup: "A+",
-        profileImageUrl: "/assets/default-student.png",
-        isActive: true,
-        parentDetails: {
-          fatherName: "Robert Smith",
-          motherName: "Mary Smith",
-          contactNumber: "+91-9876543211",
-          email: "parent@email.com"
-        },
-        address: {
-          street: "456 Student Street",
-          city: "Education City",
-          state: "Academic State",
-          pincode: "123456"
-        }
-      };
-      res.json(mockStudent);
+      res.status(500).json({ message: "Failed to fetch student profile" });
     }
   });
 
-  app.get('/api/students/:studentId/dashboard', isAuthenticated, async (req: any, res) => {
+  app.get('/api/students/:studentId/dashboard', isAuthenticated, async (req, res) => {
     try {
       const { studentId } = req.params;
       const dashboard = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/${studentId}/dashboard`);
@@ -636,7 +392,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/students/:studentId/assignments', isAuthenticated, async (req: any, res) => {
+  app.get('/api/students/:studentId/assignments', isAuthenticated, async (req, res) => {
     try {
       const { studentId } = req.params;
       const assignments = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/${studentId}/assignments`);
@@ -646,7 +402,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/students/:studentId/attendance', isAuthenticated, async (req: any, res) => {
+  app.get('/api/students/:studentId/attendance', isAuthenticated, async (req, res) => {
     try {
       const { studentId } = req.params;
       const attendance = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/${studentId}/attendance`);
@@ -656,7 +412,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/students/:studentId/grades', isAuthenticated, async (req: any, res) => {
+  app.get('/api/students/:studentId/grades', isAuthenticated, async (req, res) => {
     try {
       const { studentId } = req.params;
       const grades = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/${studentId}/grades`);
@@ -666,91 +422,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Generic proxy routes for teachers and students (backward compatibility) with Fallback
-  app.get('/api/teachers', isAuthenticated, async (req: any, res) => {
+  // Generic proxy routes for teachers and students (backward compatibility)
+  app.get('/api/teachers', isAuthenticated, async (req, res) => {
     try {
       const teachers = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}`);
       res.json(teachers);
     } catch (error) {
-      // Fallback mock teachers list
-      const mockTeachers = [
-        {
-          id: 1,
-          employeeId: "EMP001",
-          firstName: "John",
-          lastName: "Doe",
-          email: "john.doe@school.com",
-          department: "Mathematics",
-          designation: "Senior Teacher",
-          subjects: ["Mathematics", "Statistics"],
-          isActive: true
-        },
-        {
-          id: 2,
-          employeeId: "EMP002",
-          firstName: "Sarah",
-          lastName: "Wilson",
-          email: "sarah.wilson@school.com",
-          department: "Science",
-          designation: "Teacher",
-          subjects: ["Physics", "Chemistry"],
-          isActive: true
-        },
-        {
-          id: 3,
-          employeeId: "EMP003",
-          firstName: "Michael",
-          lastName: "Brown",
-          email: "michael.brown@school.com",
-          department: "English",
-          designation: "Head Teacher",
-          subjects: ["English Literature", "Grammar"],
-          isActive: true
-        }
-      ];
-      res.json(mockTeachers);
+      res.status(500).json({ message: "Failed to fetch teachers" });
     }
   });
 
-  app.get('/api/students', isAuthenticated, async (req: any, res) => {
+  app.get('/api/students', isAuthenticated, async (req, res) => {
     try {
       const students = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}`);
       res.json(students);
     } catch (error) {
-      // Fallback mock students list
-      const mockStudents = [
-        {
-          id: 1,
-          rollNumber: "STU001",
-          firstName: "Jane",
-          lastName: "Smith",
-          email: "jane.smith@student.school.com",
-          className: "Grade 10-A",
-          section: "A",
-          isActive: true
-        },
-        {
-          id: 2,
-          rollNumber: "STU002",
-          firstName: "Alex",
-          lastName: "Johnson",
-          email: "alex.johnson@student.school.com",
-          className: "Grade 10-A",
-          section: "A",
-          isActive: true
-        },
-        {
-          id: 3,
-          rollNumber: "STU003",
-          firstName: "Emily",
-          lastName: "Davis",
-          email: "emily.davis@student.school.com",
-          className: "Grade 11-B",
-          section: "B",
-          isActive: true
-        }
-      ];
-      res.json(mockStudents);
+      res.status(500).json({ message: "Failed to fetch students" });
     }
   });
 
@@ -1879,7 +1566,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         marksObtained: mark.marksObtained,
         grade: mark.grade || 'TBD',
         remarks: mark.remarks || '',
-        enteredBy: (req as any).user?.claims?.sub || "unknown",
+        enteredBy: req.user?.claims?.sub || "unknown",
         enteredAt: new Date().toISOString()
       }));
 
@@ -2638,6 +2325,5 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  const server = createServer(app);
-  return server;
+  return app;
 }
