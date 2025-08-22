@@ -23,6 +23,7 @@ import { AutoApprovalSettings } from './AutoApprovalSettings';
 import { QuickFuelForm } from './QuickFuelForm';
 import { DailyWeeklyTracker } from './DailyWeeklyTracker';
 import BudgetTracker from './BudgetTracker';
+import ExpenseReports from './ExpenseReports';
 import SimpleExpenseForm from './SimpleExpenseForm';
 // import { ExpenseForm } from './ExpenseForm';
 
@@ -685,13 +686,7 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
         </TabsContent>
 
         <TabsContent value="reports">
-          <Card>
-            <CardContent className="p-8 text-center">
-              <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">Reports & Analytics</h3>
-              <p className="text-gray-600">Enhanced reporting features coming soon...</p>
-            </CardContent>
-          </Card>
+          <ExpenseReports expenses={sampleExpenses} />
         </TabsContent>
       </Tabs>
 
