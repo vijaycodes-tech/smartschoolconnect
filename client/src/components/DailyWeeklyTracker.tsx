@@ -24,6 +24,12 @@ import {
   FuelEfficiencyData 
 } from '@shared/expenseSchema';
 
+// Helper function for chart colors
+const getRandomColor = () => {
+  const colors = ['#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#8dd1e1', '#d084d0'];
+  return colors[Math.floor(Math.random() * colors.length)];
+};
+
 interface DailyWeeklyTrackerProps {
   expenses: Expense[];
   className?: string;
@@ -137,11 +143,6 @@ export function DailyWeeklyTracker({ expenses, className }: DailyWeeklyTrackerPr
       fuelEfficiency,
     };
   }, [expenses]);
-
-  const getRandomColor = () => {
-    const colors = ['#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#8dd1e1', '#d084d0'];
-    return colors[Math.floor(Math.random() * colors.length)];
-  };
 
   return (
     <div className={`space-y-6 ${className}`}>

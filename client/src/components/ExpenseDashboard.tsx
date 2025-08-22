@@ -22,6 +22,7 @@ import { ExpenseCalculator } from '@/lib/expenseCalculator';
 import { AutoApprovalSettings } from './AutoApprovalSettings';
 import { QuickFuelForm } from './QuickFuelForm';
 import { DailyWeeklyTracker } from './DailyWeeklyTracker';
+import SimpleExpenseForm from './SimpleExpenseForm';
 // import { ExpenseForm } from './ExpenseForm';
 
 interface ExpenseDashboardProps {
@@ -257,6 +258,12 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
   const handleQuickFuelSubmit = (expense: Partial<Expense>) => {
     // In a real app, this would call the API
     console.log('Quick fuel expense submitted:', expense);
+    // You could add this to the sampleExpenses array or refresh the data
+  };
+
+  const handleExpenseSubmit = (expenseData: any) => {
+    // In a real app, this would call the API
+    console.log('Expense submitted:', expenseData);
     // You could add this to the sampleExpenses array or refresh the data
   };
 
@@ -513,24 +520,14 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
                     <Download className="h-4 w-4 mr-2" />
                     Export
                   </Button>
-                  <Dialog open={expenseFormOpen} onOpenChange={setExpenseFormOpen}>
-                    <DialogTrigger asChild>
-                      <Button size="sm">
-                        <Plus className="h-4 w-4 mr-2" />
-                        New Expense
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                      <DialogHeader>
-                        <DialogTitle>Create New Expense</DialogTitle>
-                      </DialogHeader>
-                      <div className="text-center py-8">
-                        <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                        <h3 className="text-lg font-medium text-gray-900 mb-2">Expense Form</h3>
-                        <p className="text-gray-600">Comprehensive expense form will be available here.</p>
-                      </div>
-                    </DialogContent>
-                  </Dialog>
+                  <Button 
+                    size="sm" 
+                    onClick={() => setExpenseFormOpen(true)}
+                    data-testid="button-create-expense"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Expense
+                  </Button>
                 </div>
               </div>
             </CardContent>
@@ -688,6 +685,13 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Expense Form Dialog */}
+      <SimpleExpenseForm
+        open={expenseFormOpen}
+        onOpenChange={setExpenseFormOpen}
+        onSubmit={handleExpenseSubmit}
+      />
     </div>
   );
 }
