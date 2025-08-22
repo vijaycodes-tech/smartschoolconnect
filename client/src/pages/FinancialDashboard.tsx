@@ -880,11 +880,167 @@ export default function FinancialDashboard() {
                 ))}
                 
                 {payersWithInvoices.filter(payer => payer.status === 'overdue').length === 0 && (
-                  <div className="text-center py-8">
-                    <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-3" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">No Overdue Payments!</h3>
-                    <p className="text-gray-600">All students are up to date with their fee payments.</p>
-                  </div>
+                  <>
+                    <div className="text-center py-4">
+                      <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-3" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">No Overdue Payments!</h3>
+                      <p className="text-gray-600">All students are up to date with their fee payments.</p>
+                    </div>
+                    
+                    {/* Demo Communication Interface */}
+                    <div className="mt-8">
+                      <h4 className="text-lg font-medium mb-4">Communication-Based Follow-Up Demo</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        {/* 1-7 Days Overdue */}
+                        <Card className="border-l-4 border-l-yellow-500">
+                          <CardHeader className="pb-3">
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-center gap-2">
+                                <AlertCircle className="h-5 w-5 text-yellow-600" />
+                                <CardTitle className="text-lg">1-7 Days Overdue</CardTitle>
+                              </div>
+                            </div>
+                          </CardHeader>
+                          <CardContent>
+                            <div className="space-y-4">
+                              <div className="text-center">
+                                <div className="text-3xl font-bold text-yellow-600">₹2,350</div>
+                                <div className="text-sm text-muted-foreground">3 students</div>
+                              </div>
+                              <Button 
+                                className="w-full bg-blue-600 hover:bg-blue-700"
+                                data-testid="send-gentle-reminders"
+                                onClick={() => {
+                                  toast({
+                                    title: "Gentle Reminders Sent",
+                                    description: "WhatsApp and SMS reminders sent to 3 students",
+                                  });
+                                }}
+                              >
+                                <MessageSquare className="h-4 w-4 mr-2" />
+                                Send Gentle Reminders
+                              </Button>
+                            </div>
+                          </CardContent>
+                        </Card>
+
+                        {/* 8-15 Days Overdue */}
+                        <Card className="border-l-4 border-l-orange-500">
+                          <CardHeader className="pb-3">
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-center gap-2">
+                                <AlertCircle className="h-5 w-5 text-orange-600" />
+                                <CardTitle className="text-lg">8-15 Days Overdue</CardTitle>
+                              </div>
+                            </div>
+                          </CardHeader>
+                          <CardContent>
+                            <div className="space-y-4">
+                              <div className="text-center">
+                                <div className="text-3xl font-bold text-orange-600">₹1,400</div>
+                                <div className="text-sm text-muted-foreground">2 students</div>
+                              </div>
+                              <Button 
+                                className="w-full bg-blue-600 hover:bg-blue-700"
+                                data-testid="send-firm-reminders"
+                                onClick={() => {
+                                  toast({
+                                    title: "Firm Reminders Sent",
+                                    description: "Multi-channel reminders sent to 2 students",
+                                  });
+                                }}
+                              >
+                                <MessageSquare className="h-4 w-4 mr-2" />
+                                Send Firm Reminders
+                              </Button>
+                            </div>
+                          </CardContent>
+                        </Card>
+
+                        {/* 15+ Days Overdue */}
+                        <Card className="border-l-4 border-l-red-500">
+                          <CardHeader className="pb-3">
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-center gap-2">
+                                <AlertCircle className="h-5 w-5 text-red-600" />
+                                <CardTitle className="text-lg">15+ Days Overdue</CardTitle>
+                              </div>
+                            </div>
+                          </CardHeader>
+                          <CardContent>
+                            <div className="space-y-4">
+                              <div className="text-center">
+                                <div className="text-3xl font-bold text-red-600">₹500</div>
+                                <div className="text-sm text-muted-foreground">1 student</div>
+                              </div>
+                              <Button 
+                                className="w-full bg-blue-600 hover:bg-blue-700"
+                                data-testid="schedule-ivr-calls"
+                                onClick={() => {
+                                  toast({
+                                    title: "IVR Calls Scheduled",
+                                    description: "Automated calls scheduled for 1 student",
+                                  });
+                                }}
+                              >
+                                <Phone className="h-4 w-4 mr-2" />
+                                Schedule IVR Calls
+                              </Button>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </div>
+                    </div>
+
+                    {/* Communication Methods Overview */}
+                    <Card className="mt-6">
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <MessageSquare className="h-5 w-5" />
+                          Communication Methods Overview
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                          {/* WhatsApp */}
+                          <div className="text-center p-4 bg-green-50 dark:bg-green-950 rounded-lg">
+                            <MessageSquare className="h-8 w-8 text-green-600 mx-auto mb-2" />
+                            <h3 className="font-semibold text-green-700 dark:text-green-300">WhatsApp</h3>
+                            <p className="text-sm text-muted-foreground">For gentle & firm reminders</p>
+                            <div className="mt-2 space-y-1">
+                              <div className="text-xs">✓ High delivery rate (98%)</div>
+                              <div className="text-xs">✓ Read receipts available</div>
+                              <div className="text-xs">✓ Rich media support</div>
+                            </div>
+                          </div>
+
+                          {/* SMS */}
+                          <div className="text-center p-4 bg-orange-50 dark:bg-orange-950 rounded-lg">
+                            <Smartphone className="h-8 w-8 text-orange-600 mx-auto mb-2" />
+                            <h3 className="font-semibold text-orange-700 dark:text-orange-300">SMS</h3>
+                            <p className="text-sm text-muted-foreground">For backup communication</p>
+                            <div className="mt-2 space-y-1">
+                              <div className="text-xs">✓ Universal compatibility</div>
+                              <div className="text-xs">✓ Fast delivery</div>
+                              <div className="text-xs">✓ Cost effective</div>
+                            </div>
+                          </div>
+
+                          {/* IVR Calls */}
+                          <div className="text-center p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                            <PhoneCall className="h-8 w-8 text-blue-600 mx-auto mb-2" />
+                            <h3 className="font-semibold text-blue-700 dark:text-blue-300">IVR Calls</h3>
+                            <p className="text-sm text-muted-foreground">For serious overdue cases</p>
+                            <div className="mt-2 space-y-1">
+                              <div className="text-xs">✓ Personal touch</div>
+                              <div className="text-xs">✓ Interactive responses</div>
+                              <div className="text-xs">✓ High attention rate</div>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </>
                 )}
               </div>
             </CardContent>
