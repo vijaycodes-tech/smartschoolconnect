@@ -32,10 +32,7 @@ interface ClassFeeConfiguration {
   section?: string;
   totalAnnualFee: number;
   quarterlyBreakdown?: {
-    q1: number;
-    q2: number;
-    q3: number;
-    q4: number;
+    [key: string]: number; // Dynamic quarters (q1, q2, q3, q4, q5, q6...)
   };
   componentBreakdown?: {
     [key: string]: number;
@@ -43,7 +40,6 @@ interface ClassFeeConfiguration {
   feeComponents?: FeeComponent[];
   partialMaxConfig?: {
     maximumAnnualFee: number;
-    minimumPercentage: number;
     flexibilityOptions: string[];
   };
 }
@@ -74,6 +70,9 @@ export default function ClassWiseFeeConfiguration({
   const [newClassName, setNewClassName] = useState("");
   const [showAddClass, setShowAddClass] = useState(false);
   
+  // Quarterly payment configuration
+  const [numberOfQuarters, setNumberOfQuarters] = useState(4); // Default 4 quarters
+  
   // Default fee components per class
   const [classComponentsMap, setClassComponentsMap] = useState<{[className: string]: FeeComponent[]}>(() => {
     const defaultComponents = [
@@ -97,15 +96,15 @@ export default function ClassWiseFeeConfiguration({
     classes.map(className => ({
       className,
       totalAnnualFee: 0,
-      quarterlyBreakdown: paymentStructureType === "QUARTERLY" ? {
-        q1: 0, q2: 0, q3: 0, q4: 0
-      } : undefined,
+      quarterlyBreakdown: paymentStructureType === "QUARTERLY" ? 
+        Array.from({ length: numberOfQuarters }, (_, i) => ({ [`q${i + 1}`]: 0 }))
+          .reduce((acc, curr) => ({ ...acc, ...curr }), {} as { [key: string]: number }) : undefined,
       componentBreakdown: paymentStructureType === "COMPONENT_BASED" ? 
         classComponentsMap[className].reduce((acc, comp) => ({ ...acc, [comp.id]: 0 }), {} as { [key: string]: number }) : undefined,
       feeComponents: paymentStructureType === "COMPONENT_BASED" ? [...classComponentsMap[className]] : undefined,
       partialMaxConfig: paymentStructureType === "PARTIAL_MAX" ? {
         maximumAnnualFee: 0,
-        minimumPercentage: 60,
+
         flexibilityOptions: []
       } : undefined,
     }))
@@ -150,15 +149,14 @@ export default function ClassWiseFeeConfiguration({
     setConfigurations(prev => [...prev, {
       className,
       totalAnnualFee: 0,
-      quarterlyBreakdown: paymentStructureType === "QUARTERLY" ? {
-        q1: 0, q2: 0, q3: 0, q4: 0
-      } : undefined,
+      quarterlyBreakdown: paymentStructureType === "QUARTERLY" ? 
+        Array.from({ length: numberOfQuarters }, (_, i) => ({ [`q${i + 1}`]: 0 }))
+          .reduce((acc, curr) => ({ ...acc, ...curr }), {} as { [key: string]: number }) : undefined,
       componentBreakdown: paymentStructureType === "COMPONENT_BASED" ? 
         defaultComponents.reduce((acc, comp) => ({ ...acc, [comp.id]: 0 }), {} as { [key: string]: number }) : undefined,
       feeComponents: paymentStructureType === "COMPONENT_BASED" ? [...defaultComponents] : undefined,
       partialMaxConfig: paymentStructureType === "PARTIAL_MAX" ? {
         maximumAnnualFee: 0,
-        minimumPercentage: 60,
         flexibilityOptions: []
       } : undefined,
     }]);
@@ -266,15 +264,21 @@ export default function ClassWiseFeeConfiguration({
 
   const autoCalculateQuarterly = (totalFee: number) => {
     if (paymentStructureType === "QUARTERLY") {
-      const quarterlyAmount = Math.round(totalFee / 4);
+      const quarterlyAmount = Math.round(totalFee / numberOfQuarters);
+      const quarterlyBreakdown: { [key: string]: number } = {};
+      
+      for (let i = 1; i <= numberOfQuarters; i++) {
+        if (i === numberOfQuarters) {
+          // Last quarter gets the remainder to avoid rounding errors
+          quarterlyBreakdown[`q${i}`] = totalFee - (quarterlyAmount * (numberOfQuarters - 1));
+        } else {
+          quarterlyBreakdown[`q${i}`] = quarterlyAmount;
+        }
+      }
+      
       updateClassConfiguration({
         totalAnnualFee: totalFee,
-        quarterlyBreakdown: {
-          q1: quarterlyAmount,
-          q2: quarterlyAmount,
-          q3: quarterlyAmount,
-          q4: totalFee - (quarterlyAmount * 3)
-        }
+        quarterlyBreakdown
       });
     }
   };
@@ -384,6 +388,38 @@ export default function ClassWiseFeeConfiguration({
         </AlertDescription>
       </Alert>
 
+      {/* Quarterly Configuration */}
+      {paymentStructureType === "QUARTERLY" && (
+        <Card className="border-orange-200 bg-orange-50">
+          <CardHeader>
+            <CardTitle className="text-orange-800 flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              Quarterly Payment Settings
+            </CardTitle>
+            <CardDescription className="text-orange-700">
+              Configure how many quarters your academic year has
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-4">
+              <Label className="text-sm font-medium">Number of Quarters:</Label>
+              <Select value={numberOfQuarters.toString()} onValueChange={(value) => setNumberOfQuarters(Number(value))}>
+                <SelectTrigger className="w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="2">2 Quarters</SelectItem>
+                  <SelectItem value="3">3 Quarters</SelectItem>
+                  <SelectItem value="4">4 Quarters</SelectItem>
+                  <SelectItem value="6">6 Quarters</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-sm text-gray-600">Total fees will be divided equally across {numberOfQuarters} quarters</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Class Selection */}
       <Card className="border-2 border-purple-200 bg-purple-50">
         <CardHeader>
@@ -475,7 +511,6 @@ export default function ClassWiseFeeConfiguration({
               <Select value={selectedClass} onValueChange={setSelectedClass}>
                 <SelectTrigger className="w-48">
                   <SelectValue />
-                  <ChevronDown className="h-4 w-4" />
                 </SelectTrigger>
                 <SelectContent>
                   {classes.map((className) => (
@@ -636,11 +671,12 @@ export default function ClassWiseFeeConfiguration({
                 <Label>Current Configuration</Label>
                 <div className="p-3 bg-gray-50 rounded border">
                   {paymentStructureType === "QUARTERLY" && currentConfig.quarterlyBreakdown && (
-                    <div className="text-sm">
-                      <div>Q1: {formatCurrency(currentConfig.quarterlyBreakdown.q1)}</div>
-                      <div>Q2: {formatCurrency(currentConfig.quarterlyBreakdown.q2)}</div>
-                      <div>Q3: {formatCurrency(currentConfig.quarterlyBreakdown.q3)}</div>
-                      <div>Q4: {formatCurrency(currentConfig.quarterlyBreakdown.q4)}</div>
+                    <div className="text-sm space-y-1">
+                      {Array.from({ length: numberOfQuarters }, (_, i) => (
+                        <div key={i}>
+                          Q{i + 1}: {formatCurrency(currentConfig.quarterlyBreakdown?.[`q${i + 1}`] || 0)}
+                        </div>
+                      ))}
                     </div>
                   )}
                   {paymentStructureType === "COMPONENT_BASED" && currentConfig.componentBreakdown && (
@@ -655,7 +691,6 @@ export default function ClassWiseFeeConfiguration({
                   {paymentStructureType === "PARTIAL_MAX" && currentConfig.partialMaxConfig && (
                     <div className="text-sm">
                       <div>Maximum: {formatCurrency(currentConfig.partialMaxConfig.maximumAnnualFee)}</div>
-                      <div>Minimum: {currentConfig.partialMaxConfig.minimumPercentage}%</div>
                     </div>
                   )}
                 </div>
@@ -664,47 +699,22 @@ export default function ClassWiseFeeConfiguration({
 
             {/* Structure-specific configurations */}
             {paymentStructureType === "QUARTERLY" && currentConfig.quarterlyBreakdown && (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div>
-                  <Label className="text-xs">Quarter 1</Label>
-                  <Input
-                    type="number"
-                    value={currentConfig.quarterlyBreakdown.q1 || ""}
-                    onChange={(e) => updateClassConfiguration({
-                      quarterlyBreakdown: { ...currentConfig.quarterlyBreakdown!, q1: Number(e.target.value) }
-                    })}
-                  />
-                </div>
-                <div>
-                  <Label className="text-xs">Quarter 2</Label>
-                  <Input
-                    type="number"
-                    value={currentConfig.quarterlyBreakdown.q2 || ""}
-                    onChange={(e) => updateClassConfiguration({
-                      quarterlyBreakdown: { ...currentConfig.quarterlyBreakdown!, q2: Number(e.target.value) }
-                    })}
-                  />
-                </div>
-                <div>
-                  <Label className="text-xs">Quarter 3</Label>
-                  <Input
-                    type="number"
-                    value={currentConfig.quarterlyBreakdown.q3 || ""}
-                    onChange={(e) => updateClassConfiguration({
-                      quarterlyBreakdown: { ...currentConfig.quarterlyBreakdown!, q3: Number(e.target.value) }
-                    })}
-                  />
-                </div>
-                <div>
-                  <Label className="text-xs">Quarter 4</Label>
-                  <Input
-                    type="number"
-                    value={currentConfig.quarterlyBreakdown.q4 || ""}
-                    onChange={(e) => updateClassConfiguration({
-                      quarterlyBreakdown: { ...currentConfig.quarterlyBreakdown!, q4: Number(e.target.value) }
-                    })}
-                  />
-                </div>
+              <div className={`grid grid-cols-2 md:grid-cols-${Math.min(numberOfQuarters, 4)} gap-3`}>
+                {Array.from({ length: numberOfQuarters }, (_, i) => (
+                  <div key={i}>
+                    <Label className="text-xs">Quarter {i + 1}</Label>
+                    <Input
+                      type="number"
+                      value={currentConfig.quarterlyBreakdown?.[`q${i + 1}`] || ""}
+                      onChange={(e) => updateClassConfiguration({
+                        quarterlyBreakdown: { 
+                          ...currentConfig.quarterlyBreakdown!, 
+                          [`q${i + 1}`]: Number(e.target.value) 
+                        }
+                      })}
+                    />
+                  </div>
+                ))}
               </div>
             )}
 
@@ -724,7 +734,7 @@ export default function ClassWiseFeeConfiguration({
             )}
 
             {paymentStructureType === "PARTIAL_MAX" && currentConfig.partialMaxConfig && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 <div>
                   <Label className="text-xs">Maximum Annual Fee</Label>
                   <Input
@@ -734,24 +744,6 @@ export default function ClassWiseFeeConfiguration({
                       partialMaxConfig: { ...currentConfig.partialMaxConfig!, maximumAnnualFee: Number(e.target.value) }
                     })}
                   />
-                </div>
-                <div>
-                  <Label className="text-xs">Minimum Payment %</Label>
-                  <Input
-                    type="number"
-                    min="10"
-                    max="100"
-                    value={currentConfig.partialMaxConfig.minimumPercentage || ""}
-                    onChange={(e) => updateClassConfiguration({
-                      partialMaxConfig: { ...currentConfig.partialMaxConfig!, minimumPercentage: Number(e.target.value) }
-                    })}
-                  />
-                </div>
-                <div>
-                  <Label className="text-xs">Minimum Amount</Label>
-                  <div className="p-2 bg-gray-100 rounded text-sm">
-                    {formatCurrency((currentConfig.partialMaxConfig.maximumAnnualFee || 0) * (currentConfig.partialMaxConfig.minimumPercentage || 0) / 100)}
-                  </div>
                 </div>
               </div>
             )}
