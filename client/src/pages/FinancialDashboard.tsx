@@ -514,9 +514,10 @@ export default function FinancialDashboard() {
 
       {/* Main Content Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="fee-collection">Fee Collection</TabsTrigger>
+          <TabsTrigger value="overdue">Overdue Management</TabsTrigger>
           <TabsTrigger value="expenses">Expenses</TabsTrigger>
           <TabsTrigger value="payments">Payment History</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
@@ -746,6 +747,159 @@ export default function FinancialDashboard() {
               </Card>
             ))}
           </div>
+        </TabsContent>
+
+        {/* Overdue Management Tab */}
+        <TabsContent value="overdue" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h3 className="text-lg font-medium">Overdue Payment Management</h3>
+              <p className="text-sm text-gray-600">Manage and follow up on overdue payments</p>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm">
+                <Mail className="h-4 w-4 mr-2" />
+                Send Bulk Reminders
+              </Button>
+              <Button variant="outline" size="sm">
+                <Download className="h-4 w-4 mr-2" />
+                Export Overdue List
+              </Button>
+            </div>
+          </div>
+
+          {/* Overdue Statistics */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Card className="border-l-4 border-l-red-500">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Total Overdue Amount</p>
+                    <p className="text-2xl font-bold text-red-600">
+                      {formatCurrency(payersWithInvoices.filter(p => p.status === 'overdue').reduce((sum, p) => sum + p.invoice.outstandingTotal, 0))}
+                    </p>
+                  </div>
+                  <AlertTriangle className="h-8 w-8 text-red-500" />
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card className="border-l-4 border-l-orange-500">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Overdue Students</p>
+                    <p className="text-2xl font-bold text-orange-600">
+                      {payersWithInvoices.filter(p => p.status === 'overdue').length}
+                    </p>
+                  </div>
+                  <Users className="h-8 w-8 text-orange-500" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-l-4 border-l-purple-500">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Average Overdue</p>
+                    <p className="text-2xl font-bold text-purple-600">
+                      {formatCurrency(payersWithInvoices.filter(p => p.status === 'overdue').reduce((sum, p) => sum + p.invoice.outstandingTotal, 0) / Math.max(payersWithInvoices.filter(p => p.status === 'overdue').length, 1))}
+                    </p>
+                  </div>
+                  <Calculator className="h-8 w-8 text-purple-500" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Overdue Students List */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-red-500" />
+                Overdue Payments
+              </CardTitle>
+              <CardDescription>Students with payments past due date</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {payersWithInvoices.filter(payer => payer.status === 'overdue').map(payer => (
+                  <Card key={payer.id} className="border-l-4 border-l-red-500">
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-3">
+                            <div className="p-2 bg-red-100 rounded-lg">
+                              <User className="h-4 w-4 text-red-600" />
+                            </div>
+                            <div>
+                              <h4 className="font-medium">{payer.name}</h4>
+                              <p className="text-sm text-gray-500">
+                                Class: {payer.class} • Roll: {payer.rollNumber}
+                              </p>
+                            </div>
+                          </div>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
+                            <div>
+                              <p className="text-xs text-gray-500 mb-1">Total Due</p>
+                              <p className="font-medium text-red-600">{formatCurrency(payer.invoice.outstandingTotal)}</p>
+                            </div>
+                            <div>
+                              <p className="text-xs text-gray-500 mb-1">Due Date</p>
+                              <p className="font-medium">{formatDate(payer.invoice.dueDate)}</p>
+                            </div>
+                            <div>
+                              <p className="text-xs text-gray-500 mb-1">Days Overdue</p>
+                              <p className="font-medium text-red-600">
+                                {Math.floor((new Date().getTime() - new Date(payer.invoice.dueDate).getTime()) / (1000 * 60 * 60 * 24))} days
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Outstanding Fee Breakdown */}
+                          <div className="mb-3">
+                            <p className="text-xs text-gray-500 mb-2">Outstanding Components:</p>
+                            <div className="flex flex-wrap gap-2">
+                              {payer.invoice.lines.filter(line => line.outstanding > 0).map(line => (
+                                <Badge key={line.headId} variant="outline" className="text-xs">
+                                  {line.headName}: {formatCurrency(line.outstanding)}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col gap-2 ml-4">
+                          <Button size="sm" onClick={() => handleEnhancedFeeCollection(payer)}>
+                            <CreditCard className="h-4 w-4 mr-2" />
+                            Collect Payment
+                          </Button>
+                          <Button size="sm" variant="outline">
+                            <Phone className="h-4 w-4 mr-2" />
+                            Call Parent
+                          </Button>
+                          <Button size="sm" variant="outline">
+                            <Mail className="h-4 w-4 mr-2" />
+                            Send Reminder
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+                
+                {payersWithInvoices.filter(payer => payer.status === 'overdue').length === 0 && (
+                  <div className="text-center py-8">
+                    <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-3" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No Overdue Payments!</h3>
+                    <p className="text-gray-600">All students are up to date with their fee payments.</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Expenses Tab */}
