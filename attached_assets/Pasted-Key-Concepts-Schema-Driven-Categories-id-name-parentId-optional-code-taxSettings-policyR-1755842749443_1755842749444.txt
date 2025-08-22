@@ -1,0 +1,118 @@
+Key Concepts (Schema-Driven)
+- Categories: id, name, parentId(optional), code, taxSettings, policyRules, active.
+- Vendors: id, name, GSTIN, PAN, address, defaultTerms, preferredCategory, tags.
+- CostCenters: id, name (Campus/Department/Class), parentId, code.
+- Budgets: id, period (FY/Quarter/Month), categoryId, costCenterId, amount, alerts (80%, 100%).
+- Expense: id, type[Bill|Card|Reimbursement|PettyCash|Advance|PO], categoryId, vendorId, costCenterId, lineItems[], tax, tds, attachments[], status[Draft|Submitted|Approved|Rejected|Paid|Settled|Closed], approvalFlowId, paidAt, paymentRef.
+- Policy: rules with IF/THEN (limit per category, require receipt, max per day, per diem rates, mileage rate, approval thresholds).
+- ApprovalFlow: levels with approvers (role/user), SLA days, auto-escalation.
+
+Pages / Features to Deliver
+
+1) Expenses Dashboard
+- Cards: Month-to-date spend, Budget vs Actual, Pending approvals, Top categories, Top vendors.
+- Charts: Category spend (donut), Trend over time (line), Vendor concentration (bar).
+- Filters: period, campus/cost center, category, vendor.
+
+2) Expense List (Global)
+- Search + filters: status, type, category, vendor, cost center, date range, amount range, createdBy, campus.
+- Columns: Date, No., Type, Category, Vendor, Cost Center, Amount (tax inclusive), Status, Actions.
+- Bulk actions: Export CSV, Submit for approval, Assign category, Move to cost center.
+
+3) New Expense & Edit Expense (Form)
+- Top: Type (Bill/Card/Reimbursement/PettyCash/Advance/PO).
+- Required: Date, Category (select from schema; supports nested categories), Vendor (quick add), Cost Center, Payment Method, Reference No., Notes.
+- Line Items (repeating rows): description, qty, unit price, tax rate (auto from category; editable if allowed), TDS (optional), total.
+- Attachments: upload files (images/PDF). Show image preview; OCR stub button: “Extract from receipt” (simulate with MSW).
+- Policy & Budget panel:
+  - Show policy checks live: ✓ Within limit / ⚠ Over per-item limit / ⚠ Receipt required.
+  - Show budget bar for selected category + cost center with thresholds (80/100%).
+- Split Allocation: split a single expense across multiple cost centers or categories by amount or percentage.
+- Actions: Save Draft, Submit for Approval, Duplicate, Delete (guarded).
+
+4) Approvals Inbox
+- For approvers: list of “Pending” with SLA badges.
+- Detail view shows: header, line items, attachments, comments, budget impact, policy flags.
+- Actions: Approve, Reject (reason), Request Changes, Reassign. Multi-level workflow supported (auto route to next approver).
+
+5) Reimbursements (Staff Claims)
+- “My Claims” view for staff: create reimbursement with per-diem & mileage helpers.
+- Per-diem: select city/class → auto daily rate; date range → computed amount.
+- Mileage: enter kms → amount = kms × rate (from policy).
+- Advances & Settlements: request advance; later attach bills; show balance to settle.
+- Status timeline: Draft → Submitted → Approved → Paid → Settled.
+
+6) Vendors & Recurring
+- Vendor Manager: add/edit vendors, tax IDs (GSTIN/PAN), default terms.
+- Recurring expenses: set frequency (monthly/quarterly), next run date, auto-draft with reminder.
+- Duplicate detection (basic): flag potential duplicates by same vendor+date+amount.
+
+7) Categories & Budgets (Admin)
+- Category Manager: tree view, quick add/edit; tax defaults (GST %, TDS section), policy tags.
+- Budget Manager: define budget by category+cost center for period; set alerts at 80%/100%.
+- When a new category is added in schema/DB, forms and dashboards must pick it up automatically.
+
+8) Reports & Exports
+- Budget vs Actual (by category/cost center), Payables ageing (for Bills), Vendor spend, Tax summary (GST/TDS), Reimbursement summary, Recurring commitments.
+- Export CSV/PDF for each report. Print-friendly views.
+
+9) Audit & Activity
+- Activity log on every expense: created, edited, submitted, approved, paid; who/when; before/after snippets.
+- Comment thread in expense detail with @mentions (mock).
+
+10) Integrations (Mock Now, Real Later)
+- Bank/Gateway reconciliation stub: mark expense “Paid” when a mock transaction id is matched.
+- Optional webhooks: on Approved/Paid (console log in mock).
+
+Advanced UX Details
+- Inline calculator in numeric inputs (`=3*499`).
+- Sticky summary panel (right): Subtotal, Tax, TDS, Total, Budget impact.
+- Keyboard-first: tab order, Enter to add row, Esc to close modals.
+- Empty states with “Add first expense” CTA.
+- Error toasts with clear explanations; validation hints under fields.
+
+Sample Schemas (seed via MSW)
+
+{
+  "categories": [
+    { "id": "UTIL", "name": "Utilities", "code": "5001", "taxSettings": {"gstPercent": 18}, "policyRules": [{"if":{"maxPerBill":50000}}], "active": true },
+    { "id": "STATION", "name": "Stationery", "code": "5002", "taxSettings": {"gstPercent": 12}, "policyRules": [{"if":{"receiptRequired":true,"maxPerDay":5000}}], "active": true },
+    { "id": "FOOD", "name": "Food & Mess", "code": "5003", "taxSettings": {"gstPercent": 5}, "active": true },
+    { "id": "TRAVEL", "name": "Travel", "code": "5004", "taxSettings": {"gstPercent": 0}, "policyRules": [{"if":{"mileageRatePerKm":12}}, {"if":{"perDiem":{"cityClassA":1200,"cityClassB":900}}}], "active": true }
+  ],
+  "costCenters": [
+    { "id":"CAMPUS-HYD", "name":"Campus Hyderabad", "code":"HYD" },
+    { "id":"CAMPUS-VJA", "name":"Campus Vijayawada", "code":"VJA" },
+    { "id":"DEPT-SCI", "name":"Department - Science", "code":"SCI", "parentId":"CAMPUS-HYD" }
+  ],
+  "vendors": [
+    { "id":"VEND-APSPDCL", "name":"APSPDCL", "GSTIN":"37ABCDE1234F1Z5", "defaultTerms":"Net 15", "preferredCategory":"UTIL" },
+    { "id":"VEND-BOOKS", "name":"Sree Lakshmi Books", "GSTIN":"36PQRSX9999L1Z9", "preferredCategory":"STATION" }
+  ],
+  "policies": {
+    "tds": [{ "section":"194C", "percent":1.0, "appliesToCategories":["STATION","TRAVEL"] }],
+    "reimbursement": { "receiptRequiredOver": 200, "settlementWithinDays": 7 }
+  },
+  "budgets": [
+    { "id":"BUD-2025-UTIL-HYD", "period":"FY2025", "categoryId":"UTIL", "costCenterId":"CAMPUS-HYD", "amount": 800000, "alert80": true, "alert100": true },
+    { "id":"BUD-2025-TRAVEL-HYD", "period":"FY2025", "categoryId":"TRAVEL", "costCenterId":"CAMPUS-HYD", "amount": 300000 }
+  ]
+}
+
+Acceptance Criteria
+- Creating any expense assigns it to a category and cost center; it appears under that category in lists, reports, and budgets automatically.
+- Policy & budget checks run live and block/flag violations with clear messages.
+- Approvals move status correctly across levels; activity log captures every action.
+- Reimbursement mileage & per-diem calculators work from policy; advances can be settled.
+- Recurring expenses auto-draft on schedule; duplicate detection warns users.
+- Reports show accurate totals; exports download CSV; print views are clean.
+- Adding a new category/budget/policy in schema instantly affects forms, lists, and dashboards (no code change).
+
+Nice-to-haves (build stubs)
+- OCR button fills date/amount/vendor from receipt (mocked response).
+- Anomaly hints: highlight outliers (e.g., “This bill is 2× average for Utilities this month”).
+- Simple cash-flow projection based on approved-but-unpaid expenses.
+
+Style
+- Clean, modern ERP look: rounded cards, soft shadows, ample whitespace, consistent form spacing.
+- Tooltips for tax/TDS/budget terms; help panel with quick glossary (GST, TDS, Per-diem, Mileage, Cost center).
