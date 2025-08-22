@@ -16,9 +16,22 @@ import {
   TrendingUp,
   CheckCircle,
   AlertTriangle,
-  Info
+  Info,
+  Plus,
+  Edit,
+  Trash2,
+  Save,
+  X,
+  Copy
 } from "lucide-react";
 import { PaymentStructure, samplePaymentStructures } from "@shared/flexibleFeeSchema";
+import { FeeHead, sampleFeeSchema } from "@shared/feeSchema";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { useForm } from "react-hook-form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { formatCurrency } from "@/lib/feeCalculator";
 
 interface PaymentStructureSelectorProps {
   schoolName: string;
@@ -55,6 +68,39 @@ export default function PaymentStructureSelector({
     academicYear
   });
 
+  // Fee Head Management State (for component-based structure)
+  const [feeHeads, setFeeHeads] = useState<FeeHead[]>(sampleFeeSchema.feeHeads);
+  const [isEditingFeeHead, setIsEditingFeeHead] = useState(false);
+  const [editingHead, setEditingHead] = useState<FeeHead | null>(null);
+  
+  const feeHeadForm = useForm<FeeHead>({
+    defaultValues: {
+      id: "",
+      name: "",
+      code: "",
+      category: "",
+      chargeType: "FLAT",
+      amount: 0,
+      taxable: false,
+      taxRate: 0,
+      optional: false,
+      refundable: false,
+      visibility: ["Student"],
+      appliesTo: {
+        classes: [],
+        sections: [],
+        campus: [],
+        hostel: false,
+        transport: false,
+        tags: [],
+      },
+      effectiveFrom: new Date().toISOString().split('T')[0],
+      priority: 50,
+      glCode: "",
+      version: 1,
+    },
+  });
+
   function determineSchoolType(studentCount: number): SchoolConfiguration["schoolType"] {
     if (studentCount <= 100) return "micro";
     if (studentCount <= 500) return "small";
@@ -69,6 +115,52 @@ export default function PaymentStructureSelector({
     if (studentCount <= 1500) return ["QUARTERLY", "PARTIAL_MAX"];
     return ["QUARTERLY", "PARTIAL_MAX", "COMPONENT_BASED"];
   }
+
+  // Fee Head Management Functions
+  const handleAddFeeHead = () => {
+    setEditingHead(null);
+    feeHeadForm.reset();
+    setIsEditingFeeHead(true);
+  };
+
+  const handleEditFeeHead = (head: FeeHead) => {
+    setEditingHead(head);
+    feeHeadForm.reset(head);
+    setIsEditingFeeHead(true);
+  };
+
+  const handleSaveFeeHead = (data: FeeHead) => {
+    if (editingHead) {
+      setFeeHeads(prev => prev.map(head => 
+        head.id === editingHead.id ? { ...data, version: head.version + 1 } : head
+      ));
+    } else {
+      const newHead: FeeHead = {
+        ...data,
+        id: data.id || `FH_${Date.now()}`,
+        code: data.code || `${data.name.toUpperCase().replace(/\s+/g, '_')}_${Date.now()}`,
+      };
+      setFeeHeads(prev => [...prev, newHead]);
+    }
+    setIsEditingFeeHead(false);
+  };
+
+  const handleDeleteFeeHead = (headId: string) => {
+    if (confirm("Are you sure you want to delete this fee head? This action cannot be undone.")) {
+      setFeeHeads(prev => prev.filter(head => head.id !== headId));
+    }
+  };
+
+  const handleDuplicateFeeHead = (head: FeeHead) => {
+    const duplicated: FeeHead = {
+      ...head,
+      id: `${head.id}_COPY_${Date.now()}`,
+      name: `${head.name} (Copy)`,
+      code: `${head.code}_COPY`,
+      version: 1,
+    };
+    setFeeHeads(prev => [...prev, duplicated]);
+  };
 
   const getSchoolTypeInfo = (type: SchoolConfiguration["schoolType"]) => {
     const info = {
@@ -231,10 +323,19 @@ export default function PaymentStructureSelector({
           {/* Structure Details */}
           {selectedStructureId && (
             <Tabs defaultValue="overview" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className={`grid w-full ${(() => {
+                const structure = samplePaymentStructures.find(s => s.id === selectedStructureId);
+                return structure?.type === "COMPONENT_BASED" ? "grid-cols-4" : "grid-cols-3";
+              })()}`}>
                 <TabsTrigger value="overview">Overview</TabsTrigger>
                 <TabsTrigger value="pros-cons">Pros & Cons</TabsTrigger>
                 <TabsTrigger value="implementation">Implementation</TabsTrigger>
+                {(() => {
+                  const structure = samplePaymentStructures.find(s => s.id === selectedStructureId);
+                  return structure?.type === "COMPONENT_BASED" && (
+                    <TabsTrigger value="fee-heads">Fee Components</TabsTrigger>
+                  );
+                })()}
               </TabsList>
 
               <TabsContent value="overview" className="space-y-4">
@@ -270,7 +371,7 @@ export default function PaymentStructureSelector({
                                 {structure.settings.quarters?.map((quarter, index) => (
                                   <div key={index} className="p-2 border rounded text-sm">
                                     <div className="font-medium">{quarter.name}</div>
-                                    <div className="text-xs text-gray-500">{quarter.months}</div>
+                                    <div className="text-xs text-gray-500">{quarter.dueDate}</div>
                                   </div>
                                 ))}
                               </div>
@@ -392,6 +493,276 @@ export default function PaymentStructureSelector({
                   </CardContent>
                 </Card>
               </TabsContent>
+
+              {/* Fee Components Tab - Only for Component-Based Structure */}
+              {(() => {
+                const structure = samplePaymentStructures.find(s => s.id === selectedStructureId);
+                return structure?.type === "COMPONENT_BASED" && (
+                  <TabsContent value="fee-heads" className="space-y-4">
+                    <Card>
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <CardTitle>Fee Components Management</CardTitle>
+                            <CardDescription>Configure individual fee components for traditional payment structure</CardDescription>
+                          </div>
+                          <Button onClick={handleAddFeeHead} size="sm">
+                            <Plus className="h-4 w-4 mr-2" />
+                            Add Component
+                          </Button>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-4">
+                          {/* Fee Heads List */}
+                          <div className="grid gap-4">
+                            {feeHeads.map((head) => (
+                              <div key={head.id} className="p-4 border rounded-lg">
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-2 mb-2">
+                                      <h4 className="font-medium">{head.name}</h4>
+                                      <Badge variant="outline">{head.category}</Badge>
+                                      {head.optional && <Badge variant="secondary" className="text-xs">Optional</Badge>}
+                                    </div>
+                                    <div className="grid grid-cols-3 gap-4 text-sm text-gray-600">
+                                      <div>
+                                        <span className="text-gray-500">Amount:</span> {formatCurrency(head.amount || 0)}
+                                      </div>
+                                      <div>
+                                        <span className="text-gray-500">Type:</span> {head.chargeType}
+                                      </div>
+                                      <div>
+                                        <span className="text-gray-500">Priority:</span> {head.priority}
+                                      </div>
+                                    </div>
+                                    {head.appliesTo?.classes && head.appliesTo.classes.length > 0 && (
+                                      <div className="mt-2">
+                                        <span className="text-xs text-gray-500">Classes: </span>
+                                        <span className="text-xs">{head.appliesTo.classes.join(', ')}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <Button variant="ghost" size="sm" onClick={() => handleEditFeeHead(head)}>
+                                      <Edit className="h-4 w-4" />
+                                    </Button>
+                                    <Button variant="ghost" size="sm" onClick={() => handleDuplicateFeeHead(head)}>
+                                      <Copy className="h-4 w-4" />
+                                    </Button>
+                                    <Button variant="ghost" size="sm" onClick={() => handleDeleteFeeHead(head.id)}>
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Summary */}
+                          <div className="p-4 bg-gray-50 rounded-lg">
+                            <div className="flex justify-between items-center">
+                              <span className="font-medium">Total Fee Components:</span>
+                              <span className="font-bold">{feeHeads.length}</span>
+                            </div>
+                            <div className="flex justify-between items-center mt-2">
+                              <span className="font-medium">Total Base Amount:</span>
+                              <span className="font-bold text-blue-600">
+                                {formatCurrency(feeHeads.reduce((sum, head) => sum + (head.amount || 0), 0))}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    {/* Fee Head Edit Dialog */}
+                    {isEditingFeeHead && (
+                      <Dialog open={isEditingFeeHead} onOpenChange={setIsEditingFeeHead}>
+                        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                          <DialogHeader>
+                            <DialogTitle>{editingHead ? 'Edit Fee Component' : 'Add New Fee Component'}</DialogTitle>
+                            <DialogDescription>
+                              Configure the details for this fee component
+                            </DialogDescription>
+                          </DialogHeader>
+                          <Form {...feeHeadForm}>
+                            <form onSubmit={feeHeadForm.handleSubmit(handleSaveFeeHead)} className="space-y-4">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField
+                                  control={feeHeadForm.control}
+                                  name="name"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Component Name</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="e.g., Tuition Fee" {...field} />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={feeHeadForm.control}
+                                  name="category"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Category</FormLabel>
+                                      <FormControl>
+                                        <Select value={field.value} onValueChange={field.onChange}>
+                                          <SelectTrigger>
+                                            <SelectValue placeholder="Select category" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            <SelectItem value="Academic">Academic</SelectItem>
+                                            <SelectItem value="Transport">Transport</SelectItem>
+                                            <SelectItem value="Hostel">Hostel</SelectItem>
+                                            <SelectItem value="Activity">Activity</SelectItem>
+                                            <SelectItem value="Other">Other</SelectItem>
+                                          </SelectContent>
+                                        </Select>
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <FormField
+                                  control={feeHeadForm.control}
+                                  name="amount"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Amount (₹)</FormLabel>
+                                      <FormControl>
+                                        <Input 
+                                          type="number" 
+                                          placeholder="0"
+                                          {...field}
+                                          value={field.value || ''}
+                                          onChange={(e) => field.onChange(Number(e.target.value))}
+                                        />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={feeHeadForm.control}
+                                  name="chargeType"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Charge Type</FormLabel>
+                                      <FormControl>
+                                        <Select value={field.value} onValueChange={field.onChange}>
+                                          <SelectTrigger>
+                                            <SelectValue />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            <SelectItem value="FLAT">Fixed Amount</SelectItem>
+                                            <SelectItem value="PERCENTAGE">Percentage</SelectItem>
+                                            <SelectItem value="PER_DAY">Per Day</SelectItem>
+                                          </SelectContent>
+                                        </Select>
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={feeHeadForm.control}
+                                  name="priority"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Priority</FormLabel>
+                                      <FormControl>
+                                        <Input 
+                                          type="number" 
+                                          placeholder="50"
+                                          {...field}
+                                          value={field.value || ''}
+                                          onChange={(e) => field.onChange(Number(e.target.value))}
+                                        />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <FormField
+                                  control={feeHeadForm.control}
+                                  name="optional"
+                                  render={({ field }) => (
+                                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                                      <div className="space-y-0.5">
+                                        <FormLabel>Optional</FormLabel>
+                                        <div className="text-xs text-gray-500">
+                                          Can be skipped by students
+                                        </div>
+                                      </div>
+                                      <FormControl>
+                                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                                      </FormControl>
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={feeHeadForm.control}
+                                  name="taxable"
+                                  render={({ field }) => (
+                                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                                      <div className="space-y-0.5">
+                                        <FormLabel>Taxable</FormLabel>
+                                        <div className="text-xs text-gray-500">
+                                          Subject to taxation
+                                        </div>
+                                      </div>
+                                      <FormControl>
+                                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                                      </FormControl>
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={feeHeadForm.control}
+                                  name="refundable"
+                                  render={({ field }) => (
+                                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                                      <div className="space-y-0.5">
+                                        <FormLabel>Refundable</FormLabel>
+                                        <div className="text-xs text-gray-500">
+                                          Can be refunded
+                                        </div>
+                                      </div>
+                                      <FormControl>
+                                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                                      </FormControl>
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+
+                              <div className="flex justify-end gap-2 pt-4">
+                                <Button type="button" variant="outline" onClick={() => setIsEditingFeeHead(false)}>
+                                  <X className="h-4 w-4 mr-2" />
+                                  Cancel
+                                </Button>
+                                <Button type="submit">
+                                  <Save className="h-4 w-4 mr-2" />
+                                  {editingHead ? 'Update' : 'Add'} Component
+                                </Button>
+                              </div>
+                            </form>
+                          </Form>
+                        </DialogContent>
+                      </Dialog>
+                    )}
+                  </TabsContent>
+                );
+              })()}
             </Tabs>
           )}
         </div>
