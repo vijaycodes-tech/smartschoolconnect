@@ -330,7 +330,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Teacher Dashboard Routes - Spring Boot Integration
-  app.get('/api/teachers/user/:userId', isAuthenticated, async (req, res) => {
+  app.get('/api/teachers/user/:userId', isAuthenticated, async (req: any, res) => {
     try {
       const { userId } = req.params;
       const teacher = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}/user/${userId}`);
@@ -341,7 +341,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/teachers/:teacherId/dashboard', isAuthenticated, async (req, res) => {
+  app.get('/api/teachers/:teacherId/dashboard', isAuthenticated, async (req: any, res) => {
     try {
       const { teacherId } = req.params;
       const dashboard = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}/${teacherId}/dashboard`);
@@ -351,7 +351,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/teachers/:teacherId/classes', isAuthenticated, async (req, res) => {
+  app.get('/api/teachers/:teacherId/classes', isAuthenticated, async (req: any, res) => {
     try {
       const { teacherId } = req.params;
       const classes = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}/${teacherId}/classes`);
@@ -361,7 +361,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/teachers/:teacherId/performance', isAuthenticated, async (req, res) => {
+  app.get('/api/teachers/:teacherId/performance', isAuthenticated, async (req: any, res) => {
     try {
       const { teacherId } = req.params;
       const performance = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}/${teacherId}/performance`);
@@ -372,7 +372,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Student Dashboard Routes - Spring Boot Integration
-  app.get('/api/students/user/:userId', isAuthenticated, async (req, res) => {
+  app.get('/api/students/user/:userId', isAuthenticated, async (req: any, res) => {
     try {
       const { userId } = req.params;
       const student = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/user/${userId}`);
@@ -382,7 +382,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/students/:studentId/dashboard', isAuthenticated, async (req, res) => {
+  app.get('/api/students/:studentId/dashboard', isAuthenticated, async (req: any, res) => {
     try {
       const { studentId } = req.params;
       const dashboard = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/${studentId}/dashboard`);
@@ -392,7 +392,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/students/:studentId/assignments', isAuthenticated, async (req, res) => {
+  app.get('/api/students/:studentId/assignments', isAuthenticated, async (req: any, res) => {
     try {
       const { studentId } = req.params;
       const assignments = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/${studentId}/assignments`);
@@ -402,7 +402,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/students/:studentId/attendance', isAuthenticated, async (req, res) => {
+  app.get('/api/students/:studentId/attendance', isAuthenticated, async (req: any, res) => {
     try {
       const { studentId } = req.params;
       const attendance = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/${studentId}/attendance`);
@@ -412,7 +412,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/students/:studentId/grades', isAuthenticated, async (req, res) => {
+  app.get('/api/students/:studentId/grades', isAuthenticated, async (req: any, res) => {
     try {
       const { studentId } = req.params;
       const grades = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/${studentId}/grades`);
@@ -423,7 +423,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Generic proxy routes for teachers and students (backward compatibility)
-  app.get('/api/teachers', isAuthenticated, async (req, res) => {
+  app.get('/api/teachers', isAuthenticated, async (req: any, res) => {
     try {
       const teachers = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}`);
       res.json(teachers);
@@ -432,7 +432,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/students', isAuthenticated, async (req, res) => {
+  app.get('/api/students', isAuthenticated, async (req: any, res) => {
     try {
       const students = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}`);
       res.json(students);
