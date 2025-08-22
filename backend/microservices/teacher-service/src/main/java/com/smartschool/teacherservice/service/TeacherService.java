@@ -167,28 +167,73 @@ public class TeacherService {
             .orElseThrow(() -> new RuntimeException("Teacher not found with id: " + teacherId));
         
         Map<String, Object> dashboard = new HashMap<>();
-        dashboard.put("teacher", convertToDto(teacher));
+        
+        // Enhanced teacher info for dashboard
+        Map<String, Object> teacherInfo = new HashMap<>();
+        teacherInfo.put("id", teacher.getId());
+        teacherInfo.put("firstName", teacher.getFirstName());
+        teacherInfo.put("lastName", teacher.getLastName());
+        teacherInfo.put("email", teacher.getEmail());
+        teacherInfo.put("subjects", teacher.getSubjects());
+        teacherInfo.put("classesAssigned", teacher.getClassesAssigned());
+        teacherInfo.put("experienceYears", teacher.getExperienceYears());
+        teacherInfo.put("profileImageUrl", teacher.getProfileImageUrl());
+        teacherInfo.put("qualification", teacher.getQualification());
+        teacherInfo.put("specialization", teacher.getSpecialization());
+        
+        dashboard.put("teacher", teacherInfo);
         dashboard.put("totalClasses", teacher.getClassesAssigned() != null ? teacher.getClassesAssigned().size() : 0);
         dashboard.put("totalSubjects", teacher.getSubjects() != null ? teacher.getSubjects().size() : 0);
         dashboard.put("experienceYears", teacher.getExperienceYears());
         dashboard.put("activeStatus", teacher.getStatus() == Teacher.Status.ACTIVE);
         
-        // Dashboard stats - integrate with actual services
-        dashboard.put("totalStudents", 150);
+        // Enhanced dashboard stats
+        dashboard.put("totalStudents", calculateTotalStudents(teacher));
         dashboard.put("upcomingAssignments", 8);
         dashboard.put("pendingGrading", 23);
         dashboard.put("attendanceRate", 94.2);
         dashboard.put("averageGrade", 85.7);
         
-        // Recent activities
+        // Enhanced recent activities with more detail
         List<Map<String, Object>> recentActivities = List.of(
-            Map.of("type", "assignment", "description", "Math Quiz 1 assigned to Class 10A", "timestamp", "2 hours ago"),
-            Map.of("type", "grading", "description", "Physics Test graded for 25 students", "timestamp", "1 day ago"),
-            Map.of("type", "attendance", "description", "Attendance marked for Class 9B", "timestamp", "2 days ago")
+            Map.of(
+                "type", "assignment", 
+                "description", "Math Quiz 1 assigned to Class 10A", 
+                "timestamp", "2025-08-22T08:00:00",
+                "status", "active",
+                "details", "30 questions on algebra and geometry"
+            ),
+            Map.of(
+                "type", "grading", 
+                "description", "Physics Test graded for 25 students", 
+                "timestamp", "2025-08-21T14:30:00",
+                "status", "completed",
+                "details", "Average score: 85.4%"
+            ),
+            Map.of(
+                "type", "attendance", 
+                "description", "Attendance marked for Class 9B", 
+                "timestamp", "2025-08-20T09:00:00",
+                "status", "completed",
+                "details", "28/30 students present"
+            ),
+            Map.of(
+                "type", "announcement", 
+                "description", "Sent homework reminder to parents", 
+                "timestamp", "2025-08-19T16:00:00",
+                "status", "sent",
+                "details", "Mathematics homework due tomorrow"
+            )
         );
         dashboard.put("recentActivities", recentActivities);
         
         return dashboard;
+    }
+    
+    private Integer calculateTotalStudents(Teacher teacher) {
+        // In real implementation, this would query the student service
+        // For now, mock calculation based on classes assigned
+        return teacher.getClassesAssigned() != null ? teacher.getClassesAssigned().size() * 30 : 0;
     }
 
     @Transactional(readOnly = true)
@@ -225,6 +270,69 @@ public class TeacherService {
         performance.put("monthlyPerformance", monthlyData);
         
         return performance;
+    }
+    
+    @Transactional(readOnly = true)
+    public Map<String, Object> getTeacherAnalytics(Long teacherId) {
+        Teacher teacher = teacherRepository.findById(teacherId)
+            .orElseThrow(() -> new RuntimeException("Teacher not found with id: " + teacherId));
+        
+        Map<String, Object> analytics = new HashMap<>();
+        analytics.put("totalLessonsDelivered", 245);
+        analytics.put("averageClassDuration", 45);
+        analytics.put("totalHoursTeaching", 184);
+        analytics.put("studentSatisfactionRate", 94.2);
+        analytics.put("assignmentsCreated", 32);
+        analytics.put("testsConducted", 18);
+        
+        // Subject-wise performance
+        List<Map<String, Object>> subjectPerformance = teacher.getSubjects().stream()
+            .map(subject -> Map.of(
+                "subject", subject,
+                "averageGrade", 85.0 + Math.random() * 10,
+                "studentsCount", 30 + (int)(Math.random() * 20),
+                "completionRate", 90.0 + Math.random() * 10
+            )).collect(Collectors.toList());
+        analytics.put("subjectPerformance", subjectPerformance);
+        
+        return analytics;
+    }
+    
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getTeacherActivities(Long teacherId, int limit) {
+        Teacher teacher = teacherRepository.findById(teacherId)
+            .orElseThrow(() -> new RuntimeException("Teacher not found with id: " + teacherId));
+        
+        // In real implementation, this would come from activity log
+        return List.of(
+            Map.of(
+                "id", 1,
+                "type", "LESSON_COMPLETED",
+                "description", "Completed Math lesson on Quadratic Equations",
+                "timestamp", "2025-08-22T09:30:00",
+                "className", "10A",
+                "subject", "Mathematics",
+                "duration", 45
+            ),
+            Map.of(
+                "id", 2,
+                "type", "ASSIGNMENT_CREATED",
+                "description", "Created Physics assignment on Motion",
+                "timestamp", "2025-08-22T08:15:00",
+                "className", "11B",
+                "subject", "Physics",
+                "dueDate", "2025-08-25"
+            ),
+            Map.of(
+                "id", 3,
+                "type", "ATTENDANCE_MARKED",
+                "description", "Marked attendance for morning session",
+                "timestamp", "2025-08-22T08:00:00",
+                "className", "9A",
+                "presentCount", 28,
+                "totalCount", 30
+            )
+        ).stream().limit(limit).collect(Collectors.toList());
     }
 
     private TeacherDto convertToDto(Teacher teacher) {

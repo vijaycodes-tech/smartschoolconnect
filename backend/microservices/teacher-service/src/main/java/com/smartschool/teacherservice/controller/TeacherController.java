@@ -112,6 +112,19 @@ public class TeacherController {
         return ResponseEntity.ok(performance);
     }
 
+    @GetMapping("/{teacherId}/analytics")
+    public ResponseEntity<Map<String, Object>> getTeacherAnalytics(@PathVariable Long teacherId) {
+        Map<String, Object> analytics = teacherService.getTeacherAnalytics(teacherId);
+        return ResponseEntity.ok(analytics);
+    }
+
+    @GetMapping("/{teacherId}/activities")
+    public ResponseEntity<List<Map<String, Object>>> getTeacherActivities(@PathVariable Long teacherId,
+                                                                         @RequestParam(defaultValue = "10") int limit) {
+        List<Map<String, Object>> activities = teacherService.getTeacherActivities(teacherId, limit);
+        return ResponseEntity.ok(activities);
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<String> handleRuntimeException(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
