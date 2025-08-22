@@ -22,6 +22,7 @@ import { ExpenseCalculator } from '@/lib/expenseCalculator';
 import { AutoApprovalSettings } from './AutoApprovalSettings';
 import { QuickFuelForm } from './QuickFuelForm';
 import { DailyWeeklyTracker } from './DailyWeeklyTracker';
+import BudgetTracker from './BudgetTracker';
 import SimpleExpenseForm from './SimpleExpenseForm';
 // import { ExpenseForm } from './ExpenseForm';
 
@@ -270,10 +271,11 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
   return (
     <div className={`space-y-6 ${className}`}>
       <Tabs defaultValue="dashboard" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
           <TabsTrigger value="expenses">Expenses</TabsTrigger>
           <TabsTrigger value="tracking">Daily/Weekly</TabsTrigger>
+          <TabsTrigger value="budget">Budget</TabsTrigger>
           <TabsTrigger value="approvals">Approvals</TabsTrigger>
           <TabsTrigger value="auto-approvals">Auto Approvals</TabsTrigger>
           <TabsTrigger value="reports">Reports</TabsTrigger>
@@ -342,11 +344,13 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-gray-500">Budget vs Actual</p>
-                    <p className="text-2xl font-bold text-green-600">87%</p>
-                    <p className="text-xs text-gray-400">Within budget</p>
+                    <p className="text-sm text-gray-500">Budget Utilization</p>
+                    <p className="text-2xl font-bold text-blue-600">
+                      {((dashboardStats.monthToDateSpend / 1500000) * 100).toFixed(1)}%
+                    </p>
+                    <p className="text-xs text-gray-400">of allocated budget</p>
                   </div>
-                  <TrendingUp className="h-8 w-8 text-green-500" />
+                  <TrendingUp className="h-8 w-8 text-blue-500" />
                 </div>
               </CardContent>
             </Card>
@@ -592,6 +596,11 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
         {/* Daily/Weekly Tracking Tab */}
         <TabsContent value="tracking" className="space-y-6">
           <DailyWeeklyTracker expenses={sampleExpenses} />
+        </TabsContent>
+
+        {/* Budget Tracking Tab */}
+        <TabsContent value="budget" className="space-y-6">
+          <BudgetTracker expenses={sampleExpenses} />
         </TabsContent>
 
         {/* Auto Approvals Tab */}

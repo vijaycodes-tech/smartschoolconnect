@@ -41,6 +41,7 @@ import {
   sampleCategories,
   sampleCostCenters,
   sampleAutoApprovalMatrix,
+  sampleBudgets,
 } from '@shared/expenseSchema';
 
 // Simple form schema
@@ -75,6 +76,12 @@ export default function SimpleExpenseForm({
     eligible: boolean;
     rule?: string;
     reason?: string;
+  } | null>(null);
+  const [budgetStatus, setBudgetStatus] = useState<{
+    available: number;
+    total: number;
+    utilizationPercent: number;
+    warning?: string;
   } | null>(null);
 
   const form = useForm<SimpleExpenseFormData>({
@@ -136,6 +143,33 @@ export default function SimpleExpenseForm({
       rule: applicableRule?.id,
       reason: `Auto-approved by rule: ${applicableRule?.mode === 'APPROVE_AND_PAY' ? 'Approve & Pay' : 'Approve Only'}`
     });
+
+    // Check budget status
+    const budget = sampleBudgets.find(b => 
+      b.categoryId === categoryId && b.costCenterId === costCenterId
+    );
+
+    if (budget) {
+      const currentSpent = budget.spent || 0;
+      const available = budget.amount - currentSpent;
+      const utilizationPercent = ((currentSpent + amount) / budget.amount) * 100;
+      
+      let warning;
+      if (currentSpent + amount > budget.amount) {
+        warning = `This expense would exceed the budget by ₹${((currentSpent + amount) - budget.amount).toLocaleString()}`;
+      } else if (utilizationPercent > 80) {
+        warning = `This expense would utilize ${utilizationPercent.toFixed(1)}% of the budget`;
+      }
+
+      setBudgetStatus({
+        available,
+        total: budget.amount,
+        utilizationPercent,
+        warning
+      });
+    } else {
+      setBudgetStatus(null);
+    }
   }, [watchedValues.categoryId, watchedValues.costCenterId, watchedValues.amount, form]);
 
   const handleSubmit = (data: SimpleExpenseFormData) => {
@@ -389,6 +423,40 @@ export default function SimpleExpenseForm({
                 )}
               />
             </div>
+
+            {/* Budget Status */}
+            {budgetStatus && (
+              <Card className={`border-l-4 ${budgetStatus.utilizationPercent > 100 ? 'border-l-red-400 bg-red-50' : budgetStatus.utilizationPercent > 80 ? 'border-l-yellow-400 bg-yellow-50' : 'border-l-blue-400 bg-blue-50'}`}>
+                <CardContent className="p-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <DollarSign className={`h-5 w-5 ${budgetStatus.utilizationPercent > 100 ? 'text-red-600' : budgetStatus.utilizationPercent > 80 ? 'text-yellow-600' : 'text-blue-600'}`} />
+                        <div>
+                          <p className={`font-medium ${budgetStatus.utilizationPercent > 100 ? 'text-red-800' : budgetStatus.utilizationPercent > 80 ? 'text-yellow-800' : 'text-blue-800'}`}>
+                            Budget Impact
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            Available: ₹{budgetStatus.available.toLocaleString()} of ₹{budgetStatus.total.toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className={`text-lg font-bold ${budgetStatus.utilizationPercent > 100 ? 'text-red-600' : budgetStatus.utilizationPercent > 80 ? 'text-yellow-600' : 'text-blue-600'}`}>
+                          {budgetStatus.utilizationPercent.toFixed(1)}%
+                        </div>
+                        <div className="text-xs text-muted-foreground">utilized</div>
+                      </div>
+                    </div>
+                    {budgetStatus.warning && (
+                      <div className={`text-sm ${budgetStatus.utilizationPercent > 100 ? 'text-red-600' : 'text-yellow-600'}`}>
+                        ⚠️ {budgetStatus.warning}
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Auto-approval Status */}
             {autoApprovalStatus && (
