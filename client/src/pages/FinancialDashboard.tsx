@@ -11,6 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Switch } from "@/components/ui/switch";
+import EnhancedPaymentCollection from "@/components/EnhancedPaymentCollection";
 import { 
   Calculator, 
   Receipt, 
@@ -126,6 +127,8 @@ export default function FinancialDashboard() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [allocationOrder, setAllocationOrder] = useState<'priority' | 'oldest'>('priority');
+  const [isEnhancedPaymentOpen, setIsEnhancedPaymentOpen] = useState(false);
+  const [selectedStudentForEnhancedPayment, setSelectedStudentForEnhancedPayment] = useState<any>(null);
   
   // Fee schema state
   const [feeSchema] = useState<FeeSchemaConfig>(sampleFeeSchema);
@@ -325,6 +328,24 @@ export default function FinancialDashboard() {
     });
     setExpenseDialogOpen(false);
     expenseForm.reset();
+  };
+
+  const handleEnhancedFeeCollection = (payer: PayerWithInvoice) => {
+    // Convert payer to student format for enhanced payment collection
+    const student = {
+      id: payer.id,
+      firstName: payer.name.split(' ')[0],
+      lastName: payer.name.split(' ').slice(1).join(' '),
+      class: payer.class || '10A',
+      section: payer.section || 'A',
+      hostel: payer.hostel || false,
+      transport: payer.transport || false,
+      scholarshipTier: payer.scholarshipTier,
+      tags: payer.tags || []
+    };
+    
+    setSelectedStudentForEnhancedPayment(student);
+    setIsEnhancedPaymentOpen(true);
   };
 
   // Filter payers
@@ -654,11 +675,21 @@ export default function FinancialDashboard() {
                       <Button 
                         size="sm" 
                         disabled={payer.invoice.outstandingTotal === 0}
-                        onClick={() => handlePayerSelect(payer)}
+                        onClick={() => handleEnhancedFeeCollection(payer)}
                         data-testid={`collect-fee-${payer.id}`}
                       >
                         <CreditCard className="h-4 w-4 mr-2" />
                         Collect Fee
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        disabled={payer.invoice.outstandingTotal === 0}
+                        onClick={() => handlePayerSelect(payer)}
+                        data-testid={`legacy-collect-fee-${payer.id}`}
+                      >
+                        <Calculator className="h-4 w-4 mr-2" />
+                        Legacy
                       </Button>
                       <Button variant="outline" size="sm">
                         <FileText className="h-4 w-4 mr-2" />
@@ -1143,6 +1174,25 @@ export default function FinancialDashboard() {
           </Form>
         </DialogContent>
       </Dialog>
+
+      {/* Enhanced Payment Collection Dialog */}
+      <EnhancedPaymentCollection
+        student={selectedStudentForEnhancedPayment}
+        isOpen={isEnhancedPaymentOpen}
+        onClose={() => {
+          setIsEnhancedPaymentOpen(false);
+          setSelectedStudentForEnhancedPayment(null);
+        }}
+        onPaymentSubmit={(paymentData: any) => {
+          console.log('Enhanced Payment Data:', paymentData);
+          toast({
+            title: "Payment Collected Successfully",
+            description: `Payment of ${formatCurrency(paymentData.totalAmount)} collected for ${selectedStudentForEnhancedPayment?.firstName} ${selectedStudentForEnhancedPayment?.lastName}`,
+          });
+          setIsEnhancedPaymentOpen(false);
+          setSelectedStudentForEnhancedPayment(null);
+        }}
+      />
     </div>
   );
 }

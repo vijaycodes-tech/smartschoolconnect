@@ -1,0 +1,819 @@
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { 
+  CreditCard, 
+  Calendar, 
+  Calculator, 
+  AlertTriangle, 
+  CheckCircle, 
+  Info, 
+  Plus,
+  Minus,
+  IndianRupee,
+  Clock,
+  TrendingUp
+} from "lucide-react";
+import { formatCurrency } from "@/lib/feeCalculator";
+import { PaymentStructure, samplePaymentStructures } from "@shared/flexibleFeeSchema";
+
+interface Student {
+  id: string;
+  firstName: string;
+  lastName: string;
+  class: string;
+  section: string;
+  hostel: boolean;
+  transport: boolean;
+  scholarshipTier?: string;
+  tags?: string[];
+}
+
+interface EnhancedPaymentCollectionProps {
+  student: Student;
+  isOpen: boolean;
+  onClose: () => void;
+  onPaymentSubmit: (paymentData: any) => void;
+}
+
+interface PaymentStructureData {
+  type: "COMPONENT_BASED" | "QUARTERLY" | "PARTIAL_MAX";
+  name: string;
+  feeHeads?: Array<{
+    headId: string;
+    headName: string;
+    category: string;
+    outstanding: number;
+    maxAmount: number;
+    priority: number;
+  }>;
+  quarterlyData?: {
+    currentQuarter: string;
+    quarterAmount: number;
+    quarterDueDate: string;
+    outstandingAmount: number;
+    nextQuarters: Array<{
+      quarter: string;
+      amount: number;
+      dueDate: string;
+      status: string;
+    }>;
+    totalAnnualFee: number;
+  };
+  partialMaxData?: {
+    maxAnnualAmount: number;
+    minimumRequired: number;
+    currentPaid: number;
+    remainingAmount: number;
+    carryoverFromPrevious: number;
+    allowedPaymentRange: {
+      min: number;
+      max: number;
+    };
+  };
+  additionalFees?: Array<{
+    headId: string;
+    headName: string;
+    amount: number;
+    reason: string;
+    urgent: boolean;
+    outstanding: number;
+  }>;
+}
+
+export default function EnhancedPaymentCollection({ 
+  student, 
+  isOpen, 
+  onClose, 
+  onPaymentSubmit 
+}: EnhancedPaymentCollectionProps) {
+  const [paymentStructure, setPaymentStructure] = useState<PaymentStructureData | null>(null);
+  const [selectedTab, setSelectedTab] = useState("primary");
+  const [paymentMethod, setPaymentMethod] = useState("Cash");
+  const [referenceNumber, setReferenceNumber] = useState("");
+  const [remarks, setRemarks] = useState("");
+  const [totalAmount, setTotalAmount] = useState(0);
+  const [paymentAllocations, setPaymentAllocations] = useState<Record<string, number>>({});
+  const [showLateFee, setShowLateFee] = useState(false);
+  const [waiverAmount, setWaiverAmount] = useState(0);
+  const [additionalFeeSelections, setAdditionalFeeSelections] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (isOpen && student) {
+      const structure = determineStudentPaymentStructure(student);
+      setPaymentStructure(structure);
+      initializePaymentAllocations(structure);
+    }
+  }, [isOpen, student]);
+
+  const determineStudentPaymentStructure = (student: Student): PaymentStructureData => {
+    // Find applicable payment structure based on student's class
+    const applicableStructure = samplePaymentStructures.find(structure => 
+      structure.active && structure.appliesTo?.classes?.includes(student.class)
+    );
+
+    if (!applicableStructure) {
+      // Default to component-based
+      return getComponentBasedStructure(student);
+    }
+
+    switch (applicableStructure.type) {
+      case "QUARTERLY":
+        return getQuarterlyStructure(student, applicableStructure);
+      case "PARTIAL_MAX":
+        return getPartialMaxStructure(student, applicableStructure);
+      default:
+        return getComponentBasedStructure(student);
+    }
+  };
+
+  const getComponentBasedStructure = (student: Student): PaymentStructureData => {
+    const mockFeeHeads = [
+      { headId: "TUITION", headName: "Tuition Fee", category: "Academics", outstanding: 0, maxAmount: 20000, priority: 10 },
+      { headId: "TRANSPORT", headName: "Transport Fee", category: "Transport", outstanding: student.transport ? 1000 : 0, maxAmount: 4000, priority: 15 },
+      { headId: "HOSTEL", headName: "Hostel Fee", category: "Accommodation", outstanding: student.hostel ? 9440 : 0, maxAmount: 9440, priority: 20 },
+      { headId: "MESS", headName: "Mess Fee", category: "Accommodation", outstanding: student.hostel ? 3150 : 0, maxAmount: 3150, priority: 21 },
+      { headId: "LIB", headName: "Library Fee", category: "Library", outstanding: 500, maxAmount: 1000, priority: 30 },
+      { headId: "LAB", headName: "Lab Fee", category: "Academics", outstanding: 1500, maxAmount: 1500, priority: 31 },
+      { headId: "EXAM", headName: "Exam Fee", category: "Academics", outstanding: 500, maxAmount: 500, priority: 32 },
+      { headId: "MISC", headName: "Miscellaneous", category: "Others", outstanding: 2000, maxAmount: 2000, priority: 50 },
+    ].filter(head => head.outstanding > 0);
+
+    return {
+      type: "COMPONENT_BASED",
+      name: "Traditional Component-Based Payment",
+      feeHeads: mockFeeHeads,
+      additionalFees: getAdditionalFees(student)
+    };
+  };
+
+  const getQuarterlyStructure = (student: Student, structure: PaymentStructure): PaymentStructureData => {
+    const totalAnnualFee = 40000; // Mock calculation
+    const currentQuarter = "Q1 - April-June";
+    const quarterAmount = 10000;
+    
+    return {
+      type: "QUARTERLY",
+      name: structure.name,
+      quarterlyData: {
+        currentQuarter,
+        quarterAmount,
+        quarterDueDate: "2025-06-30",
+        outstandingAmount: quarterAmount,
+        totalAnnualFee,
+        nextQuarters: [
+          { quarter: "Q2 - July-September", amount: 10000, dueDate: "2025-09-30", status: "upcoming" },
+          { quarter: "Q3 - October-December", amount: 10000, dueDate: "2025-12-31", status: "upcoming" },
+          { quarter: "Q4 - January-March", amount: 10000, dueDate: "2026-03-31", status: "upcoming" },
+        ]
+      },
+      feeHeads: [], // Component breakdown available as reference
+      additionalFees: getAdditionalFees(student)
+    };
+  };
+
+  const getPartialMaxStructure = (student: Student, structure: PaymentStructure): PaymentStructureData => {
+    const maxAmount = structure.settings.maxAnnualAmount || 50000;
+    const minPercentage = structure.settings.minimumPaymentPercentage || 60;
+    const currentPaid = 25000; // Mock data
+    const carryover = student.id === "2" ? 5250 : 0;
+    
+    return {
+      type: "PARTIAL_MAX",
+      name: structure.name,
+      partialMaxData: {
+        maxAnnualAmount: maxAmount,
+        minimumRequired: (maxAmount * minPercentage) / 100,
+        currentPaid,
+        remainingAmount: maxAmount - currentPaid,
+        carryoverFromPrevious: carryover,
+        allowedPaymentRange: {
+          min: Math.max(0, (maxAmount * minPercentage) / 100 - currentPaid),
+          max: maxAmount - currentPaid
+        }
+      },
+      feeHeads: [], // Component breakdown available as reference
+      additionalFees: getAdditionalFees(student)
+    };
+  };
+
+  const getAdditionalFees = (student: Student) => {
+    const mockAdditionalFees: Record<string, any[]> = {
+      "1": [
+        { headId: "FIELD_TRIP", headName: "Science Field Trip", amount: 1500, reason: "Educational trip to science museum", urgent: true, outstanding: 1500 },
+      ],
+      "2": [
+        { headId: "UNIFORM_REPLACEMENT", headName: "Uniform Replacement", amount: 800, reason: "Lost uniform items", urgent: false, outstanding: 800 },
+      ],
+    };
+    
+    return mockAdditionalFees[student.id] || [];
+  };
+
+  const initializePaymentAllocations = (structure: PaymentStructureData) => {
+    const allocations: Record<string, number> = {};
+    
+    if (structure.type === "COMPONENT_BASED" && structure.feeHeads) {
+      structure.feeHeads.forEach(head => {
+        allocations[head.headId] = 0;
+      });
+    }
+    
+    if (structure.additionalFees) {
+      structure.additionalFees.forEach(fee => {
+        allocations[fee.headId] = 0;
+        setAdditionalFeeSelections(prev => ({ ...prev, [fee.headId]: false }));
+      });
+    }
+    
+    setPaymentAllocations(allocations);
+  };
+
+  const handleAutoAllocate = () => {
+    if (!paymentStructure || totalAmount <= 0) return;
+
+    const newAllocations: Record<string, number> = {};
+    let remainingAmount = totalAmount;
+
+    if (paymentStructure.type === "COMPONENT_BASED" && paymentStructure.feeHeads) {
+      const sortedHeads = [...paymentStructure.feeHeads].sort((a, b) => a.priority - b.priority);
+      
+      for (const head of sortedHeads) {
+        if (remainingAmount <= 0) break;
+        const allocation = Math.min(remainingAmount, head.outstanding);
+        newAllocations[head.headId] = allocation;
+        remainingAmount -= allocation;
+      }
+    } else if (paymentStructure.type === "QUARTERLY" && paymentStructure.quarterlyData) {
+      newAllocations["QUARTERLY_PAYMENT"] = Math.min(totalAmount, paymentStructure.quarterlyData.outstandingAmount);
+    } else if (paymentStructure.type === "PARTIAL_MAX" && paymentStructure.partialMaxData) {
+      const maxAllowed = paymentStructure.partialMaxData.allowedPaymentRange.max;
+      newAllocations["PARTIAL_PAYMENT"] = Math.min(totalAmount, maxAllowed);
+    }
+
+    setPaymentAllocations(newAllocations);
+  };
+
+  const handlePaymentSubmit = () => {
+    const paymentData = {
+      studentId: student.id,
+      paymentStructureType: paymentStructure?.type,
+      totalAmount,
+      paymentMethod,
+      referenceNumber,
+      remarks,
+      allocations: paymentAllocations,
+      additionalFeeSelections,
+      waiverAmount,
+      showLateFee,
+      timestamp: new Date().toISOString()
+    };
+
+    onPaymentSubmit(paymentData);
+    onClose();
+  };
+
+  const calculateTotalAllocated = () => {
+    return Object.values(paymentAllocations).reduce((sum, amount) => sum + amount, 0);
+  };
+
+  const calculateOutstandingTotal = () => {
+    if (!paymentStructure) return 0;
+
+    if (paymentStructure.type === "COMPONENT_BASED" && paymentStructure.feeHeads) {
+      let total = paymentStructure.feeHeads.reduce((sum, head) => sum + head.outstanding, 0);
+      if (paymentStructure.additionalFees) {
+        const selectedAdditional = paymentStructure.additionalFees
+          .filter(fee => additionalFeeSelections[fee.headId])
+          .reduce((sum, fee) => sum + fee.outstanding, 0);
+        total += selectedAdditional;
+      }
+      return total;
+    } else if (paymentStructure.type === "QUARTERLY" && paymentStructure.quarterlyData) {
+      return paymentStructure.quarterlyData.outstandingAmount;
+    } else if (paymentStructure.type === "PARTIAL_MAX" && paymentStructure.partialMaxData) {
+      return paymentStructure.partialMaxData.remainingAmount;
+    }
+
+    return 0;
+  };
+
+  if (!paymentStructure) return null;
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-3">
+            <CreditCard className="h-5 w-5" />
+            Collect Fee Payment
+          </DialogTitle>
+          <DialogDescription>
+            Collecting payment for {student.firstName} {student.lastName} ({student.class})
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-6">
+          {/* Payment Structure Info */}
+          <Alert>
+            <Info className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Payment Structure:</strong> {paymentStructure.name} ({paymentStructure.type.replace('_', ' ')})
+            </AlertDescription>
+          </Alert>
+
+          <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="primary">
+                {paymentStructure.type === "COMPONENT_BASED" ? "Fee Components" : 
+                 paymentStructure.type === "QUARTERLY" ? "Quarterly Payment" : "Partial Payment"}
+              </TabsTrigger>
+              <TabsTrigger value="additional">Additional Fees</TabsTrigger>
+              <TabsTrigger value="payment">Payment Details</TabsTrigger>
+            </TabsList>
+
+            {/* Primary Payment Tab */}
+            <TabsContent value="primary" className="space-y-4">
+              {paymentStructure.type === "COMPONENT_BASED" && (
+                <ComponentBasedPayment 
+                  feeHeads={paymentStructure.feeHeads || []}
+                  paymentAllocations={paymentAllocations}
+                  setPaymentAllocations={setPaymentAllocations}
+                />
+              )}
+
+              {paymentStructure.type === "QUARTERLY" && paymentStructure.quarterlyData && (
+                <QuarterlyPayment 
+                  quarterlyData={paymentStructure.quarterlyData}
+                  paymentAllocations={paymentAllocations}
+                  setPaymentAllocations={setPaymentAllocations}
+                />
+              )}
+
+              {paymentStructure.type === "PARTIAL_MAX" && paymentStructure.partialMaxData && (
+                <PartialMaxPayment 
+                  partialMaxData={paymentStructure.partialMaxData}
+                  paymentAllocations={paymentAllocations}
+                  setPaymentAllocations={setPaymentAllocations}
+                />
+              )}
+            </TabsContent>
+
+            {/* Additional Fees Tab */}
+            <TabsContent value="additional" className="space-y-4">
+              <AdditionalFeesSection 
+                additionalFees={paymentStructure.additionalFees || []}
+                selections={additionalFeeSelections}
+                setSelections={setAdditionalFeeSelections}
+                paymentAllocations={paymentAllocations}
+                setPaymentAllocations={setPaymentAllocations}
+              />
+            </TabsContent>
+
+            {/* Payment Details Tab */}
+            <TabsContent value="payment" className="space-y-4">
+              <PaymentDetailsSection 
+                paymentMethod={paymentMethod}
+                setPaymentMethod={setPaymentMethod}
+                referenceNumber={referenceNumber}
+                setReferenceNumber={setReferenceNumber}
+                totalAmount={totalAmount}
+                setTotalAmount={setTotalAmount}
+                showLateFee={showLateFee}
+                setShowLateFee={setShowLateFee}
+                waiverAmount={waiverAmount}
+                setWaiverAmount={setWaiverAmount}
+                remarks={remarks}
+                setRemarks={setRemarks}
+                onAutoAllocate={handleAutoAllocate}
+              />
+            </TabsContent>
+          </Tabs>
+
+          {/* Summary Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Payment Summary</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                  <Label className="text-sm text-gray-500">Total Outstanding</Label>
+                  <div className="text-lg font-bold text-red-600">{formatCurrency(calculateOutstandingTotal())}</div>
+                </div>
+                <div>
+                  <Label className="text-sm text-gray-500">Payment Amount</Label>
+                  <div className="text-lg font-bold text-blue-600">{formatCurrency(totalAmount)}</div>
+                </div>
+                <div>
+                  <Label className="text-sm text-gray-500">Allocated Amount</Label>
+                  <div className="text-lg font-bold text-green-600">{formatCurrency(calculateTotalAllocated())}</div>
+                </div>
+                <div>
+                  <Label className="text-sm text-gray-500">Unallocated</Label>
+                  <div className="text-lg font-bold text-orange-600">{formatCurrency(totalAmount - calculateTotalAllocated())}</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button 
+            onClick={handlePaymentSubmit}
+            disabled={totalAmount <= 0 || calculateTotalAllocated() !== totalAmount}
+          >
+            <CreditCard className="h-4 w-4 mr-2" />
+            Collect Payment
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Component-Based Payment Section
+function ComponentBasedPayment({ 
+  feeHeads, 
+  paymentAllocations, 
+  setPaymentAllocations 
+}: {
+  feeHeads: any[];
+  paymentAllocations: Record<string, number>;
+  setPaymentAllocations: (allocations: Record<string, number>) => void;
+}) {
+  const handleAllocationChange = (headId: string, amount: number) => {
+    setPaymentAllocations(prev => ({ ...prev, [headId]: amount }));
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Fee Component Breakdown</CardTitle>
+        <CardDescription>Outstanding amounts for each fee component</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          {feeHeads.map(head => (
+            <div key={head.headId} className="flex items-center justify-between p-3 border rounded">
+              <div className="flex-1">
+                <div className="font-medium">{head.headName}</div>
+                <div className="text-sm text-gray-500">{head.category}</div>
+                <div className="text-sm text-blue-600">Outstanding: {formatCurrency(head.outstanding)}</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Label className="text-sm">Amount:</Label>
+                <Input
+                  type="number"
+                  value={paymentAllocations[head.headId] || 0}
+                  onChange={(e) => handleAllocationChange(head.headId, Number(e.target.value))}
+                  className="w-24"
+                  max={head.outstanding}
+                />
+                <div className="text-sm text-gray-500">Max: {formatCurrency(head.maxAmount)}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Quarterly Payment Section
+function QuarterlyPayment({ 
+  quarterlyData, 
+  paymentAllocations, 
+  setPaymentAllocations 
+}: {
+  quarterlyData: any;
+  paymentAllocations: Record<string, number>;
+  setPaymentAllocations: (allocations: Record<string, number>) => void;
+}) {
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Calendar className="h-5 w-5" />
+            Current Quarter Payment
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div>
+              <Label className="text-sm text-gray-500">Current Quarter</Label>
+              <div className="font-medium">{quarterlyData.currentQuarter}</div>
+            </div>
+            <div>
+              <Label className="text-sm text-gray-500">Due Date</Label>
+              <div className="font-medium">{quarterlyData.quarterDueDate}</div>
+            </div>
+            <div>
+              <Label className="text-sm text-gray-500">Quarter Amount</Label>
+              <div className="font-medium text-blue-600">{formatCurrency(quarterlyData.quarterAmount)}</div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between p-3 border rounded bg-blue-50">
+            <div>
+              <div className="font-medium">Current Quarter Payment</div>
+              <div className="text-sm text-gray-500">Outstanding: {formatCurrency(quarterlyData.outstandingAmount)}</div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Label>Amount:</Label>
+              <Input
+                type="number"
+                value={paymentAllocations["QUARTERLY_PAYMENT"] || 0}
+                onChange={(e) => setPaymentAllocations(prev => ({ 
+                  ...prev, 
+                  "QUARTERLY_PAYMENT": Number(e.target.value) 
+                }))}
+                className="w-32"
+                max={quarterlyData.outstandingAmount}
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Upcoming Quarters</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {quarterlyData.nextQuarters.map((quarter: any, index: number) => (
+              <div key={index} className="p-3 border rounded">
+                <div className="font-medium">{quarter.quarter}</div>
+                <div className="text-blue-600">{formatCurrency(quarter.amount)}</div>
+                <div className="text-sm text-gray-500">Due: {quarter.dueDate}</div>
+                <Badge variant="outline" className="mt-1">{quarter.status}</Badge>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// Partial Max Payment Section
+function PartialMaxPayment({ 
+  partialMaxData, 
+  paymentAllocations, 
+  setPaymentAllocations 
+}: {
+  partialMaxData: any;
+  paymentAllocations: Record<string, number>;
+  setPaymentAllocations: (allocations: Record<string, number>) => void;
+}) {
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <TrendingUp className="h-5 w-5" />
+            Flexible Payment Summary
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+            <div>
+              <Label className="text-sm text-gray-500">Max Annual Amount</Label>
+              <div className="font-medium">{formatCurrency(partialMaxData.maxAnnualAmount)}</div>
+            </div>
+            <div>
+              <Label className="text-sm text-gray-500">Minimum Required</Label>
+              <div className="font-medium text-orange-600">{formatCurrency(partialMaxData.minimumRequired)}</div>
+            </div>
+            <div>
+              <Label className="text-sm text-gray-500">Already Paid</Label>
+              <div className="font-medium text-green-600">{formatCurrency(partialMaxData.currentPaid)}</div>
+            </div>
+            <div>
+              <Label className="text-sm text-gray-500">Remaining</Label>
+              <div className="font-medium text-blue-600">{formatCurrency(partialMaxData.remainingAmount)}</div>
+            </div>
+          </div>
+
+          {partialMaxData.carryoverFromPrevious > 0 && (
+            <Alert className="mb-4">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>
+                <strong>Previous Year Carryover:</strong> {formatCurrency(partialMaxData.carryoverFromPrevious)} 
+                from last academic year (includes interest)
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <div className="flex items-center justify-between p-3 border rounded bg-green-50">
+            <div>
+              <div className="font-medium">Flexible Payment</div>
+              <div className="text-sm text-gray-500">
+                Range: {formatCurrency(partialMaxData.allowedPaymentRange.min)} - {formatCurrency(partialMaxData.allowedPaymentRange.max)}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Label>Amount:</Label>
+              <Input
+                type="number"
+                value={paymentAllocations["PARTIAL_PAYMENT"] || 0}
+                onChange={(e) => setPaymentAllocations(prev => ({ 
+                  ...prev, 
+                  "PARTIAL_PAYMENT": Number(e.target.value) 
+                }))}
+                className="w-32"
+                min={partialMaxData.allowedPaymentRange.min}
+                max={partialMaxData.allowedPaymentRange.max}
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// Additional Fees Section
+function AdditionalFeesSection({ 
+  additionalFees, 
+  selections, 
+  setSelections,
+  paymentAllocations,
+  setPaymentAllocations
+}: {
+  additionalFees: any[];
+  selections: Record<string, boolean>;
+  setSelections: (selections: Record<string, boolean>) => void;
+  paymentAllocations: Record<string, number>;
+  setPaymentAllocations: (allocations: Record<string, number>) => void;
+}) {
+  const handleFeeSelection = (feeId: string, selected: boolean) => {
+    setSelections(prev => ({ ...prev, [feeId]: selected }));
+    if (!selected) {
+      setPaymentAllocations(prev => ({ ...prev, [feeId]: 0 }));
+    }
+  };
+
+  if (additionalFees.length === 0) {
+    return (
+      <Card>
+        <CardContent className="p-6 text-center text-gray-500">
+          No additional fees required for this student.
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Additional Fees (Optional)</CardTitle>
+        <CardDescription>Select additional fees that came up during the academic year</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          {additionalFees.map(fee => (
+            <div key={fee.headId} className="flex items-center justify-between p-3 border rounded">
+              <div className="flex items-center gap-3">
+                <Switch
+                  checked={selections[fee.headId] || false}
+                  onCheckedChange={(checked) => handleFeeSelection(fee.headId, checked)}
+                />
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{fee.headName}</span>
+                    {fee.urgent && <Badge variant="destructive" className="text-xs">Urgent</Badge>}
+                  </div>
+                  <div className="text-sm text-gray-500">{fee.reason}</div>
+                  <div className="text-sm text-blue-600">Amount: {formatCurrency(fee.amount)}</div>
+                </div>
+              </div>
+              {selections[fee.headId] && (
+                <div className="flex items-center gap-2">
+                  <Label>Pay:</Label>
+                  <Input
+                    type="number"
+                    value={paymentAllocations[fee.headId] || 0}
+                    onChange={(e) => setPaymentAllocations(prev => ({ 
+                      ...prev, 
+                      [fee.headId]: Number(e.target.value) 
+                    }))}
+                    className="w-24"
+                    max={fee.outstanding}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Payment Details Section
+function PaymentDetailsSection({
+  paymentMethod,
+  setPaymentMethod,
+  referenceNumber,
+  setReferenceNumber,
+  totalAmount,
+  setTotalAmount,
+  showLateFee,
+  setShowLateFee,
+  waiverAmount,
+  setWaiverAmount,
+  remarks,
+  setRemarks,
+  onAutoAllocate
+}: any) {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <Label>Payment Method *</Label>
+          <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Cash">Cash</SelectItem>
+              <SelectItem value="UPI">UPI</SelectItem>
+              <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+              <SelectItem value="Cheque">Cheque</SelectItem>
+              <SelectItem value="Online">Online Payment</SelectItem>
+              <SelectItem value="Card">Credit/Debit Card</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div>
+          <Label>Reference Number</Label>
+          <Input
+            value={referenceNumber}
+            onChange={(e) => setReferenceNumber(e.target.value)}
+            placeholder="Transaction ID, Cheque No., etc."
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <Label>Total Amount *</Label>
+          <div className="flex gap-2">
+            <Input
+              type="number"
+              value={totalAmount}
+              onChange={(e) => setTotalAmount(Number(e.target.value))}
+              placeholder="0"
+            />
+            <Button variant="outline" onClick={onAutoAllocate}>
+              <Calculator className="h-4 w-4 mr-2" />
+              Auto Allocate
+            </Button>
+          </div>
+        </div>
+
+        <div>
+          <Label>Waiver Amount</Label>
+          <Input
+            type="number"
+            value={waiverAmount}
+            onChange={(e) => setWaiverAmount(Number(e.target.value))}
+            placeholder="0"
+          />
+        </div>
+
+        <div className="flex items-center space-x-2">
+          <Switch checked={showLateFee} onCheckedChange={setShowLateFee} />
+          <Label>Apply Late Fee</Label>
+        </div>
+      </div>
+
+      <div>
+        <Label>Remarks (Optional)</Label>
+        <Textarea
+          value={remarks}
+          onChange={(e) => setRemarks(e.target.value)}
+          placeholder="Add any notes..."
+          rows={3}
+        />
+      </div>
+    </div>
+  );
+}
