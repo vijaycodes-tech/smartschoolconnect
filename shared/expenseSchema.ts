@@ -507,3 +507,181 @@ export const sampleRecurringTemplates: RecurringTemplate[] = [
     createdBy: "U-ADM"
   }
 ];
+
+// Sample expenses for testing and demo
+export const sampleExpenses: Expense[] = [
+  {
+    id: "EXP-001",
+    type: "Bill",
+    date: "2025-08-22",
+    categoryId: "UTIL",
+    vendorId: "VEND-APSPDCL",
+    costCenterId: "CAMPUS-HYD",
+    paymentMethod: "Bank Transfer",
+    referenceNumber: "ELEC-2025-08-001",
+    description: "Monthly electricity bill for August 2025",
+    notes: "Campus Hyderabad electricity consumption",
+    total: 45000,
+    status: "Approved",
+    lineItems: [
+      {
+        id: "LI-001",
+        description: "Electricity consumption",
+        quantity: 1,
+        unitPrice: 38135.59,
+        taxRate: 18,
+        total: 45000
+      }
+    ],
+    attachments: [],
+    submittedBy: "U-001",
+    submittedAt: "2025-08-22T10:30:00Z",
+    approvedBy: "U-002",
+    approvedAt: "2025-08-22T11:15:00Z"
+  },
+  {
+    id: "EXP-002",
+    type: "Bill",
+    date: "2025-08-21",
+    categoryId: "FOOD",
+    vendorId: "VEND-CATERING",
+    costCenterId: "CAMPUS-HYD",
+    paymentMethod: "Card",
+    referenceNumber: "FOOD-2025-08-021",
+    description: "Daily mess food supplies",
+    notes: "Fresh vegetables and groceries",
+    total: 12500,
+    status: "Paid",
+    lineItems: [
+      {
+        id: "LI-002",
+        description: "Food supplies",
+        quantity: 1,
+        unitPrice: 11904.76,
+        taxRate: 5,
+        total: 12500
+      }
+    ],
+    attachments: [],
+    submittedBy: "U-001",
+    submittedAt: "2025-08-21T09:00:00Z",
+    approvedBy: "U-002",
+    approvedAt: "2025-08-21T09:30:00Z"
+  },
+  {
+    id: "EXP-003",
+    type: "Bill",
+    date: "2025-08-20",
+    categoryId: "FUEL",
+    vendorId: "VEND-HP",
+    costCenterId: "BUS-01",
+    paymentMethod: "Card",
+    referenceNumber: "FUEL-2025-08-020",
+    description: "Bus fuel refill",
+    notes: "Regular fuel for school bus operations",
+    total: 4500,
+    status: "Approved",
+    lineItems: [
+      {
+        id: "LI-003",
+        description: "Diesel fuel",
+        quantity: 45,
+        unitPrice: 95.24,
+        taxRate: 5,
+        total: 4500
+      }
+    ],
+    attachments: [],
+    submittedBy: "U-001",
+    submittedAt: "2025-08-20T14:00:00Z",
+    autoApprovalRuleId: "AA-1",
+    isAutoApproved: true
+  },
+  {
+    id: "EXP-004",
+    type: "Bill",
+    date: "2025-08-19",
+    categoryId: "STATION",
+    vendorId: "VEND-BOOKS",
+    costCenterId: "DEPT-SCI",
+    paymentMethod: "Cash",
+    referenceNumber: "STAT-2025-08-019",
+    description: "Laboratory stationery supplies",
+    notes: "Chart papers, markers, and lab notebooks",
+    total: 2800,
+    status: "Approved",
+    lineItems: [
+      {
+        id: "LI-004",
+        description: "Lab stationery",
+        quantity: 1,
+        unitPrice: 2500,
+        taxRate: 12,
+        total: 2800
+      }
+    ],
+    attachments: [],
+    submittedBy: "U-001",
+    submittedAt: "2025-08-19T11:00:00Z",
+    approvedBy: "U-002",
+    approvedAt: "2025-08-19T11:30:00Z"
+  },
+  {
+    id: "EXP-005",
+    type: "Bill",
+    date: "2025-08-18",
+    categoryId: "MAINT",
+    vendorId: "VEND-MAINT",
+    costCenterId: "FACILITIES",
+    paymentMethod: "Bank Transfer",
+    referenceNumber: "MAINT-2025-08-018",
+    description: "Air conditioner maintenance",
+    notes: "Quarterly AC servicing for admin block",
+    total: 15000,
+    status: "Paid",
+    lineItems: [
+      {
+        id: "LI-005",
+        description: "AC maintenance service",
+        quantity: 6,
+        unitPrice: 2118.64,
+        taxRate: 18,
+        total: 15000
+      }
+    ],
+    attachments: [],
+    submittedBy: "U-001",
+    submittedAt: "2025-08-18T08:30:00Z",
+    approvedBy: "U-002",
+    approvedAt: "2025-08-18T09:00:00Z"
+  },
+  {
+    id: "EXP-006",
+    type: "Bill",
+    date: "2025-08-17",
+    categoryId: "TECH",
+    vendorId: "VEND-TECH",
+    costCenterId: "ADMIN",
+    paymentMethod: "Card",
+    referenceNumber: "TECH-2025-08-017",
+    description: "Computer hardware upgrade",
+    notes: "RAM upgrade for office computers",
+    total: 25000,
+    status: "Approved",
+    lineItems: [
+      {
+        id: "LI-006",
+        description: "RAM modules",
+        quantity: 10,
+        unitPrice: 2118.64,
+        taxRate: 18,
+        total: 25000
+      }
+    ],
+    attachments: [],
+    submittedBy: "U-001",
+    submittedAt: "2025-08-17T16:00:00Z",
+    approvedBy: "U-002",
+    approvedAt: "2025-08-17T16:30:00Z"
+  }
+];

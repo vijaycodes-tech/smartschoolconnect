@@ -15,7 +15,7 @@ import {
   Search, Filter, Download, Eye, Edit, Trash2, FileText, Calculator
 } from 'lucide-react';
 import { 
-  sampleCategories, sampleVendors, sampleCostCenters, sampleBudgets,
+  sampleCategories, sampleVendors, sampleCostCenters, sampleBudgets, sampleExpenses,
   type Expense, type Category, type Vendor, type CostCenter, type Budget
 } from '@shared/expenseSchema';
 import { ExpenseCalculator } from '@/lib/expenseCalculator';
@@ -46,131 +46,7 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
     return colors[Math.floor(Math.random() * colors.length)];
   };
 
-  // Sample expense data
-  const sampleExpenses: Expense[] = [
-    {
-      id: 'EXP-001',
-      type: 'Bill',
-      categoryId: 'UTIL',
-      vendorId: 'VEND-APSPDCL',
-      costCenterId: 'CAMPUS-HYD',
-      date: '2025-08-22',
-      referenceNumber: 'ELE-2025-08-001',
-      paymentMethod: 'Bank Transfer',
-      notes: 'Monthly electricity bill for July 2025',
-      lineItems: [{
-        id: '1',
-        description: 'Electricity charges',
-        quantity: 1,
-        unitPrice: 65000,
-        taxRate: 18,
-        total: 76700
-      }],
-      subtotal: 65000,
-      taxAmount: 11700,
-      tdsAmount: 0,
-      total: 76700,
-      status: 'Approved',
-      attachments: [],
-      createdBy: 'admin',
-      createdAt: '2025-08-22T10:00:00Z',
-      updatedAt: '2025-08-22T10:00:00Z'
-    },
-    {
-      id: 'EXP-002',
-      type: 'Reimbursement',
-      categoryId: 'TRAVEL',
-      vendorId: 'VEND-BOOKS',
-      costCenterId: 'DEPT-SCI',
-      date: '2025-08-21',
-      referenceNumber: 'TRV-2025-08-002',
-      notes: 'Conference travel expenses',
-      lineItems: [{
-        id: '1',
-        description: 'Flight tickets',
-        quantity: 2,
-        unitPrice: 8500,
-        taxRate: 5,
-        total: 17850
-      }],
-      subtotal: 17000,
-      taxAmount: 850,
-      tdsAmount: 0,
-      total: 17850,
-      status: 'Submitted',
-      attachments: ['ticket1.pdf', 'ticket2.pdf'],
-      createdBy: 'teacher1',
-      createdAt: '2025-08-21T14:30:00Z',
-      updatedAt: '2025-08-21T14:30:00Z'
-    },
-    {
-      id: 'EXP-003',
-      type: 'Bill',
-      categoryId: 'FOOD',
-      vendorId: 'VEND-CATERING',
-      costCenterId: 'CAMPUS-HYD',
-      date: '2025-08-20',
-      referenceNumber: 'CAT-2025-08-003',
-      paymentMethod: 'Cash',
-      notes: 'Annual day event catering',
-      lineItems: [{
-        id: '1',
-        description: 'Catering services',
-        quantity: 350,
-        unitPrice: 80,
-        taxRate: 5,
-        total: 29400
-      }],
-      subtotal: 28000,
-      taxAmount: 1400,
-      tdsAmount: 0,
-      total: 29400,
-      status: 'Paid',
-      attachments: ['invoice.pdf'],
-      createdBy: 'admin',
-      createdAt: '2025-08-20T09:00:00Z',
-      updatedAt: '2025-08-20T16:00:00Z'
-    },
-    {
-      id: 'EXP-FUEL-001',
-      type: 'Bill',
-      categoryId: 'FUEL',
-      vendorId: 'VEND-HP',
-      costCenterId: 'BUS-01',
-      date: '2025-08-22',
-      referenceNumber: 'FUEL-2025-001',
-      paymentMethod: 'Card',
-      notes: 'Auto-approved fuel expense for Bus 01',
-      lineItems: [{
-        id: '1',
-        description: 'Petrol',
-        quantity: 35,
-        unitPrice: 102.5,
-        taxRate: 5,
-        total: 3773.75
-      }],
-      subtotal: 3587.5,
-      taxAmount: 179.375,
-      tdsAmount: 0,
-      total: 3773.75,
-      status: 'Approved',
-      attachments: ['fuel-receipt-001.jpg'],
-      createdBy: 'U-001',
-      createdAt: '2025-08-22T08:30:00Z',
-      updatedAt: '2025-08-22T08:30:00Z',
-      autoApprovalRuleId: 'AA-1',
-      isAutoApproved: true,
-      meta: {
-        odometer: 15420,
-        previousOdometer: 15280,
-        liters: 35,
-        pricePerLiter: 102.5,
-        distance: 140,
-        kmPerLiter: 4.0,
-        costPerKm: 26.96
-      }
-    }
-  ];
+  // Using sample expense data from schema - imported above
 
   // Helper function for budget calculations
   const calculateBudgetUtilization = () => {

@@ -327,28 +327,63 @@ export function ExpenseReports({ expenses, className }: ExpenseReportsProps) {
   const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D', '#FFC658', '#FF7300'];
 
   const exportToCSV = () => {
-    const headers = ['Period', 'Total Amount', 'Expense Count', 'Average Expense', 'Top Category'];
+    const headers = [
+      'Period',
+      'Total Amount (₹)',
+      'Expense Count',
+      'Average Expense (₹)',
+      'Top Category',
+      'Percentage of Total (%)',
+      'Date Range'
+    ];
+    
     const csvData = [
       headers,
-      ...sortedReportData.map(row => [
-        row.period,
-        row.totalAmount.toString(),
-        row.expenseCount.toString(),
-        row.avgExpense.toFixed(2),
-        row.topCategory
-      ])
+      ...sortedReportData.map(row => {
+        const percentageOfTotal = totalExpenses > 0 ? ((row.totalAmount / totalExpenses) * 100).toFixed(1) : '0.0';
+        return [
+          `"${row.period}"`,
+          row.totalAmount.toFixed(2),
+          row.expenseCount.toString(),
+          row.avgExpense.toFixed(2),
+          `"${row.topCategory}"`,
+          percentageOfTotal,
+          `"${getDateRangeForPeriod(row.period)}"`
+        ];
+      })
     ];
+
+    // Add summary row
+    csvData.push([
+      '"TOTAL"',
+      totalExpenses.toFixed(2),
+      totalCount.toString(),
+      averagePerPeriod.toFixed(2),
+      '"-"',
+      '100.0',
+      `"${selectedPeriod} Report"`
+    ]);
 
     const csvContent = csvData.map(row => row.join(',')).join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
+    const fileName = `expense-report-${selectedPeriod}-${new Date().toISOString().split('T')[0]}.csv`;
     link.setAttribute('href', url);
-    link.setAttribute('download', `expense-report-${selectedPeriod}-${selectedYear}.csv`);
+    link.setAttribute('download', fileName);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  const getDateRangeForPeriod = (periodLabel: string) => {
+    const ranges = generateDateRanges(selectedPeriod, selectedYear);
+    const range = ranges.find(r => r.label === periodLabel);
+    if (range) {
+      return `${range.start.toLocaleDateString()} to ${range.end.toLocaleDateString()}`;
+    }
+    return periodLabel;
   };
 
   return (
