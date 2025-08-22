@@ -50,7 +50,16 @@ The frontend is developed using React 18 with TypeScript for type safety.
 ### Administrative Hierarchy & Dashboard Features
 The system supports a 4-tier administrative hierarchy with comprehensive role-based dashboards:
 
-#### Recent Updates (August 16, 2025)
+#### Recent Updates (August 22, 2025)
+- **Role-Based Auto-Approval System**: Implemented comprehensive auto-approval matrix allowing Admin/Super Admin to configure automatic approval rules per user × expense category with optional spending caps and two modes (Approve/Approve & Pay). Rules are evaluated at submission time with smallest cap taking precedence for multiple matching rules.
+- **Quick Fuel Entry Interface**: Created mobile-friendly Quick Fuel form with automatic efficiency calculations including odometer tracking, liters, price per liter, distance calculation, km/L efficiency, and cost/km metrics. Form shows real-time auto-approval eligibility and integrates with expense workflow.
+- **Daily/Weekly Expense Tracking**: Built comprehensive analytics dashboard with today's spend, weekly spend, week-over-week comparison, daily trend sparklines (14 days), category breakdowns, and fuel efficiency tracking by bus with professional KPI cards and charts.
+- **Enhanced Approval Workflow**: Redesigned approval inbox to intelligently filter out auto-approved expenses, showing only items requiring manual approval with action buttons (Approve, Reject, Review). Added auto-approval status badges and rule information display.
+- **Schema-Driven Expense Enhancement**: Extended expense schema with meta fields for category-specific data (fuel: odometer, liters, efficiency; maintenance: work type, service due; travel: locations, purpose) and auto-approval tracking fields (autoApprovalRuleId, isAutoApproved).
+- **Professional ERP-Style Interface**: Upgraded ExpenseDashboard to 6-tab layout (Dashboard, Expenses, Daily/Weekly, Approvals, Auto Approvals, Reports) with enhanced filtering, search, quick actions, and comprehensive expense lifecycle management suitable for educational institutions from 100 to 7500+ students.
+- **Sample Auto-Approval Data**: Added complete sample dataset including users, auto-approval matrix, recurring templates, and fuel expenses with efficiency metrics to demonstrate the full workflow and analytics capabilities of the enhanced system.
+
+#### Previous Updates (August 16, 2025)
 - **Digital Exam Marks Management System**: Implemented complete digital exam marks and progress reports management system with comprehensive workflow from subject teacher marks entry through class teacher compilation to parent acknowledgment
 - **Progress Report Generation**: Added automated progress report generation with PDF creation and automatic digital signatures from principal and class teacher
 - **Parent Digital Acknowledgment Portal**: Developed parent portal for viewing and digitally acknowledging progress reports with signature capture and feedback submission

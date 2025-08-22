@@ -83,7 +83,6 @@ export function QuickFuelForm({ onSubmit, className }: QuickFuelFormProps) {
     : 0;
 
   // Check auto-approval eligibility whenever amount or bus changes
-  // Check auto-approval eligibility whenever amount or bus changes
   React.useEffect(() => {
     if (calculatedAmount > 0 && costCenterId) {
       checkAutoApprovalEligibility(calculatedAmount);
