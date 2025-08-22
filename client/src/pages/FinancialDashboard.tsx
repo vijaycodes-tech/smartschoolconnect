@@ -124,6 +124,7 @@ export default function FinancialDashboard() {
   const [selectedPayer, setSelectedPayer] = useState<PayerWithInvoice | null>(null);
   const [feeCollectionDialogOpen, setFeeCollectionDialogOpen] = useState(false);
   const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
+  const [bulkReminderLoading, setBulkReminderLoading] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -214,6 +215,48 @@ export default function FinancialDashboard() {
     { id: "1", payerId: "1", payerName: "Rahul Kumar", amount: 5000, paymentMethod: "UPI", date: "2025-08-20", receiptNumber: "REC001", status: "completed" },
     { id: "2", payerId: "4", payerName: "Sneha Patel", amount: 7500, paymentMethod: "Cash", date: "2025-08-20", receiptNumber: "REC002", status: "completed" },
     { id: "3", payerId: "2", payerName: "Priya Singh", amount: 3000, paymentMethod: "Bank Transfer", date: "2025-08-19", receiptNumber: "REC003", status: "completed" }
+  ];
+
+  // Sample class-wise overdue data
+  const sampleClasses = [
+    {
+      className: "10A",
+      pendingStudents: [
+        { name: "Arjun Patel", rollNumber: "10A001", amount: 15000 },
+        { name: "Priya Sharma", rollNumber: "10A015", amount: 18000 },
+        { name: "Rahul Kumar", rollNumber: "10A023", amount: 12000 }
+      ],
+      overdueStudents: [
+        { name: "Sneha Gupta", rollNumber: "10A008", amount: 20000, daysOverdue: 5 },
+        { name: "Vikram Singh", rollNumber: "10A019", amount: 16000, daysOverdue: 10 }
+      ],
+      criticalStudents: [
+        { name: "Anita Reddy", rollNumber: "10A012", amount: 25000, daysOverdue: 18 }
+      ]
+    },
+    {
+      className: "9B",
+      pendingStudents: [
+        { name: "Kiran Joshi", rollNumber: "9B007", amount: 14000 },
+        { name: "Meera Iyer", rollNumber: "9B014", amount: 17000 }
+      ],
+      overdueStudents: [
+        { name: "Rohan Desai", rollNumber: "9B003", amount: 19000, daysOverdue: 8 }
+      ],
+      criticalStudents: [
+        { name: "Deepak Mehta", rollNumber: "9B021", amount: 22000, daysOverdue: 22 }
+      ]
+    },
+    {
+      className: "8C",
+      pendingStudents: [
+        { name: "Kavya Nair", rollNumber: "8C011", amount: 13000 }
+      ],
+      overdueStudents: [
+        { name: "Suresh Rao", rollNumber: "8C005", amount: 15000, daysOverdue: 12 }
+      ],
+      criticalStudents: []
+    }
   ];
 
   // Financial summary calculations
@@ -879,169 +922,270 @@ export default function FinancialDashboard() {
                   </Card>
                 ))}
                 
-                {payersWithInvoices.filter(payer => payer.status === 'overdue').length === 0 && (
-                  <>
-                    <div className="text-center py-4">
-                      <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-3" />
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">No Overdue Payments!</h3>
-                      <p className="text-gray-600">All students are up to date with their fee payments.</p>
-                    </div>
+                {/* Class-wise Overdue Management System */}
+                <div className="space-y-6">
+                  {/* Quick Action Buttons */}
+                  <div className="flex gap-4 mb-6">
+                    <Button 
+                      className="bg-green-600 hover:bg-green-700"
+                      data-testid="bulk-pending-reminders"
+                      onClick={() => {
+                        setBulkReminderLoading('pending');
+                        setTimeout(() => {
+                          setBulkReminderLoading(null);
+                          toast({
+                            title: "Bulk Reminders Sent",
+                            description: "Gentle reminders sent to all pending students across all classes",
+                          });
+                        }, 2000);
+                      }}
+                    >
+                      {bulkReminderLoading === 'pending' ? (
+                        <div className="animate-spin w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full" />
+                      ) : (
+                        <MessageSquare className="h-4 w-4 mr-2" />
+                      )}
+                      Send All Pending Reminders
+                    </Button>
                     
-                    {/* Demo Communication Interface */}
-                    <div className="mt-8">
-                      <h4 className="text-lg font-medium mb-4">Communication-Based Follow-Up Demo</h4>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        {/* 1-7 Days Overdue */}
-                        <Card className="border-l-4 border-l-yellow-500">
-                          <CardHeader className="pb-3">
-                            <div className="flex items-start justify-between">
-                              <div className="flex items-center gap-2">
-                                <AlertCircle className="h-5 w-5 text-yellow-600" />
-                                <CardTitle className="text-lg">1-7 Days Overdue</CardTitle>
-                              </div>
-                            </div>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="space-y-4">
-                              <div className="text-center">
-                                <div className="text-3xl font-bold text-yellow-600">₹2,350</div>
-                                <div className="text-sm text-muted-foreground">3 students</div>
-                              </div>
-                              <Button 
-                                className="w-full bg-blue-600 hover:bg-blue-700"
-                                data-testid="send-gentle-reminders"
-                                onClick={() => {
-                                  toast({
-                                    title: "Gentle Reminders Sent",
-                                    description: "WhatsApp and SMS reminders sent to 3 students",
-                                  });
-                                }}
-                              >
-                                <MessageSquare className="h-4 w-4 mr-2" />
-                                Send Gentle Reminders
-                              </Button>
-                            </div>
-                          </CardContent>
-                        </Card>
+                    <Button 
+                      className="bg-orange-600 hover:bg-orange-700"
+                      data-testid="bulk-overdue-reminders"
+                      onClick={() => {
+                        setBulkReminderLoading('overdue');
+                        setTimeout(() => {
+                          setBulkReminderLoading(null);
+                          toast({
+                            title: "Bulk Overdue Reminders Sent",
+                            description: "Firm reminders sent to all overdue students across all classes",
+                          });
+                        }, 2000);
+                      }}
+                    >
+                      {bulkReminderLoading === 'overdue' ? (
+                        <div className="animate-spin w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full" />
+                      ) : (
+                        <Smartphone className="h-4 w-4 mr-2" />
+                      )}
+                      Send All Overdue Reminders
+                    </Button>
+                    
+                    <Button 
+                      className="bg-red-600 hover:bg-red-700"
+                      data-testid="bulk-critical-reminders"
+                      onClick={() => {
+                        setBulkReminderLoading('critical');
+                        setTimeout(() => {
+                          setBulkReminderLoading(null);
+                          toast({
+                            title: "Critical Reminders Scheduled",
+                            description: "IVR calls scheduled for all 15+ days overdue students",
+                          });
+                        }, 2000);
+                      }}
+                    >
+                      {bulkReminderLoading === 'critical' ? (
+                        <div className="animate-spin w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full" />
+                      ) : (
+                        <Phone className="h-4 w-4 mr-2" />
+                      )}
+                      Schedule All Critical IVR Calls
+                    </Button>
+                  </div>
 
-                        {/* 8-15 Days Overdue */}
-                        <Card className="border-l-4 border-l-orange-500">
-                          <CardHeader className="pb-3">
-                            <div className="flex items-start justify-between">
-                              <div className="flex items-center gap-2">
-                                <AlertCircle className="h-5 w-5 text-orange-600" />
-                                <CardTitle className="text-lg">8-15 Days Overdue</CardTitle>
+                  {/* Class-wise Overdue Lists */}
+                  {sampleClasses.map((classInfo) => {
+                    const classPendingStudents = classInfo.pendingStudents || [];
+                    const classOverdueStudents = classInfo.overdueStudents || [];
+                    const classCriticalStudents = classInfo.criticalStudents || [];
+                    
+                    const totalStudents = classPendingStudents.length + classOverdueStudents.length + classCriticalStudents.length;
+                    
+                    if (totalStudents === 0) return null;
+                    
+                    return (
+                      <Card key={classInfo.className} className="border-2">
+                        <CardHeader>
+                          <div className="flex items-center justify-between">
+                            <CardTitle className="flex items-center gap-2">
+                              <GraduationCap className="h-5 w-5" />
+                              Class {classInfo.className}
+                            </CardTitle>
+                            <Badge variant="outline" className="text-sm">
+                              {totalStudents} students with pending/overdue payments
+                            </Badge>
+                          </div>
+                        </CardHeader>
+                        <CardContent>
+                          <Tabs defaultValue="pending" className="w-full">
+                            <TabsList className="grid w-full grid-cols-3">
+                              <TabsTrigger value="pending" className="flex items-center gap-2">
+                                <Clock className="h-4 w-4" />
+                                Pending ({classPendingStudents.length})
+                              </TabsTrigger>
+                              <TabsTrigger value="overdue" className="flex items-center gap-2">
+                                <AlertCircle className="h-4 w-4" />
+                                Overdue ({classOverdueStudents.length})
+                              </TabsTrigger>
+                              <TabsTrigger value="critical" className="flex items-center gap-2">
+                                <AlertTriangle className="h-4 w-4" />
+                                15+ Days ({classCriticalStudents.length})
+                              </TabsTrigger>
+                            </TabsList>
+                            
+                            {/* Pending Students */}
+                            <TabsContent value="pending" className="space-y-4">
+                              <div className="flex items-center justify-between mb-4">
+                                <h4 className="font-medium">Pending Payments</h4>
+                                <Button 
+                                  size="sm" 
+                                  className="bg-green-600 hover:bg-green-700"
+                                  onClick={() => {
+                                    toast({
+                                      title: "Class Reminders Sent",
+                                      description: `Gentle reminders sent to ${classPendingStudents.length} students in Class ${classInfo.className}`,
+                                    });
+                                  }}
+                                  data-testid={`send-class-pending-${classInfo.className}`}
+                                >
+                                  <MessageSquare className="h-4 w-4 mr-2" />
+                                  Send Class Reminders
+                                </Button>
                               </div>
-                            </div>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="space-y-4">
-                              <div className="text-center">
-                                <div className="text-3xl font-bold text-orange-600">₹1,400</div>
-                                <div className="text-sm text-muted-foreground">2 students</div>
+                              {classPendingStudents.map((student, index) => (
+                                <div key={index} className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-950 rounded-lg border">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                      <User className="h-5 w-5 text-green-600" />
+                                    </div>
+                                    <div>
+                                      <p className="font-medium">{student.name}</p>
+                                      <p className="text-sm text-muted-foreground">Roll: {student.rollNumber} • Due: ₹{student.amount.toLocaleString()}</p>
+                                    </div>
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Button size="sm" variant="outline">
+                                      <MessageSquare className="h-4 w-4" />
+                                    </Button>
+                                    <Button size="sm" variant="outline">
+                                      <CreditCard className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              ))}
+                            </TabsContent>
+                            
+                            {/* Overdue Students */}
+                            <TabsContent value="overdue" className="space-y-4">
+                              <div className="flex items-center justify-between mb-4">
+                                <h4 className="font-medium">Overdue Payments (1-15 Days)</h4>
+                                <Button 
+                                  size="sm" 
+                                  className="bg-orange-600 hover:bg-orange-700"
+                                  onClick={() => {
+                                    toast({
+                                      title: "Firm Reminders Sent",
+                                      description: `Multi-channel reminders sent to ${classOverdueStudents.length} students in Class ${classInfo.className}`,
+                                    });
+                                  }}
+                                  data-testid={`send-class-overdue-${classInfo.className}`}
+                                >
+                                  <Smartphone className="h-4 w-4 mr-2" />
+                                  Send Firm Reminders
+                                </Button>
                               </div>
-                              <Button 
-                                className="w-full bg-blue-600 hover:bg-blue-700"
-                                data-testid="send-firm-reminders"
-                                onClick={() => {
-                                  toast({
-                                    title: "Firm Reminders Sent",
-                                    description: "Multi-channel reminders sent to 2 students",
-                                  });
-                                }}
-                              >
-                                <MessageSquare className="h-4 w-4 mr-2" />
-                                Send Firm Reminders
-                              </Button>
-                            </div>
-                          </CardContent>
-                        </Card>
-
-                        {/* 15+ Days Overdue */}
-                        <Card className="border-l-4 border-l-red-500">
-                          <CardHeader className="pb-3">
-                            <div className="flex items-start justify-between">
-                              <div className="flex items-center gap-2">
-                                <AlertCircle className="h-5 w-5 text-red-600" />
-                                <CardTitle className="text-lg">15+ Days Overdue</CardTitle>
+                              {classOverdueStudents.map((student, index) => (
+                                <div key={index} className="flex items-center justify-between p-3 bg-orange-50 dark:bg-orange-950 rounded-lg border">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center">
+                                      <AlertCircle className="h-5 w-5 text-orange-600" />
+                                    </div>
+                                    <div>
+                                      <p className="font-medium">{student.name}</p>
+                                      <p className="text-sm text-muted-foreground">
+                                        Roll: {student.rollNumber} • Due: ₹{student.amount.toLocaleString()} • {student.daysOverdue} days overdue
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Button size="sm" variant="outline">
+                                      <MessageSquare className="h-4 w-4" />
+                                    </Button>
+                                    <Button size="sm" variant="outline">
+                                      <Phone className="h-4 w-4" />
+                                    </Button>
+                                    <Button size="sm" variant="outline">
+                                      <CreditCard className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              ))}
+                            </TabsContent>
+                            
+                            {/* Critical Students (15+ Days) */}
+                            <TabsContent value="critical" className="space-y-4">
+                              <div className="flex items-center justify-between mb-4">
+                                <h4 className="font-medium">Critical Overdue (15+ Days)</h4>
+                                <Button 
+                                  size="sm" 
+                                  className="bg-red-600 hover:bg-red-700"
+                                  onClick={() => {
+                                    toast({
+                                      title: "IVR Calls Scheduled",
+                                      description: `Automated calls scheduled for ${classCriticalStudents.length} students in Class ${classInfo.className}`,
+                                    });
+                                  }}
+                                  data-testid={`send-class-critical-${classInfo.className}`}
+                                >
+                                  <Phone className="h-4 w-4 mr-2" />
+                                  Schedule IVR Calls
+                                </Button>
                               </div>
-                            </div>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="space-y-4">
-                              <div className="text-center">
-                                <div className="text-3xl font-bold text-red-600">₹500</div>
-                                <div className="text-sm text-muted-foreground">1 student</div>
-                              </div>
-                              <Button 
-                                className="w-full bg-blue-600 hover:bg-blue-700"
-                                data-testid="schedule-ivr-calls"
-                                onClick={() => {
-                                  toast({
-                                    title: "IVR Calls Scheduled",
-                                    description: "Automated calls scheduled for 1 student",
-                                  });
-                                }}
-                              >
-                                <Phone className="h-4 w-4 mr-2" />
-                                Schedule IVR Calls
-                              </Button>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </div>
+                              {classCriticalStudents.map((student, index) => (
+                                <div key={index} className="flex items-center justify-between p-3 bg-red-50 dark:bg-red-950 rounded-lg border">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                                      <AlertTriangle className="h-5 w-5 text-red-600" />
+                                    </div>
+                                    <div>
+                                      <p className="font-medium">{student.name}</p>
+                                      <p className="text-sm text-muted-foreground">
+                                        Roll: {student.rollNumber} • Due: ₹{student.amount.toLocaleString()} • {student.daysOverdue} days overdue
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Button size="sm" variant="outline">
+                                      <Phone className="h-4 w-4" />
+                                    </Button>
+                                    <Button size="sm" variant="outline">
+                                      <Mail className="h-4 w-4" />
+                                    </Button>
+                                    <Button size="sm" variant="outline">
+                                      <CreditCard className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              ))}
+                            </TabsContent>
+                          </Tabs>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                  
+                  {sampleClasses.every(classInfo => 
+                    (!classInfo.pendingStudents || classInfo.pendingStudents.length === 0) &&
+                    (!classInfo.overdueStudents || classInfo.overdueStudents.length === 0) &&
+                    (!classInfo.criticalStudents || classInfo.criticalStudents.length === 0)
+                  ) && (
+                    <div className="text-center py-8">
+                      <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-3" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">All Payments Up to Date!</h3>
+                      <p className="text-gray-600">No pending or overdue payments across all classes.</p>
                     </div>
-
-                    {/* Communication Methods Overview */}
-                    <Card className="mt-6">
-                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                          <MessageSquare className="h-5 w-5" />
-                          Communication Methods Overview
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                          {/* WhatsApp */}
-                          <div className="text-center p-4 bg-green-50 dark:bg-green-950 rounded-lg">
-                            <MessageSquare className="h-8 w-8 text-green-600 mx-auto mb-2" />
-                            <h3 className="font-semibold text-green-700 dark:text-green-300">WhatsApp</h3>
-                            <p className="text-sm text-muted-foreground">For gentle & firm reminders</p>
-                            <div className="mt-2 space-y-1">
-                              <div className="text-xs">✓ High delivery rate (98%)</div>
-                              <div className="text-xs">✓ Read receipts available</div>
-                              <div className="text-xs">✓ Rich media support</div>
-                            </div>
-                          </div>
-
-                          {/* SMS */}
-                          <div className="text-center p-4 bg-orange-50 dark:bg-orange-950 rounded-lg">
-                            <Smartphone className="h-8 w-8 text-orange-600 mx-auto mb-2" />
-                            <h3 className="font-semibold text-orange-700 dark:text-orange-300">SMS</h3>
-                            <p className="text-sm text-muted-foreground">For backup communication</p>
-                            <div className="mt-2 space-y-1">
-                              <div className="text-xs">✓ Universal compatibility</div>
-                              <div className="text-xs">✓ Fast delivery</div>
-                              <div className="text-xs">✓ Cost effective</div>
-                            </div>
-                          </div>
-
-                          {/* IVR Calls */}
-                          <div className="text-center p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
-                            <PhoneCall className="h-8 w-8 text-blue-600 mx-auto mb-2" />
-                            <h3 className="font-semibold text-blue-700 dark:text-blue-300">IVR Calls</h3>
-                            <p className="text-sm text-muted-foreground">For serious overdue cases</p>
-                            <div className="mt-2 space-y-1">
-                              <div className="text-xs">✓ Personal touch</div>
-                              <div className="text-xs">✓ Interactive responses</div>
-                              <div className="text-xs">✓ High attention rate</div>
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </>
-                )}
+                  )}
+                </div>
               </div>
             </CardContent>
           </Card>
