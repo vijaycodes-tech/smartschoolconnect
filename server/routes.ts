@@ -6,6 +6,48 @@ import fetch from 'node-fetch';
 import { updateUserRole } from "./roleManager";
 import { insertAssignmentSchema, insertAttendanceSchema, insertAnnouncementSchema } from "@shared/schema";
 
+// Utility functions for jurisdiction scaling
+function getJurisdictionScaling(jurisdiction: string): number {
+  const scales = {
+    'school': 1,
+    'district': 25,
+    'state': 500,
+    'national': 10000
+  };
+  return scales[jurisdiction as keyof typeof scales] || 1;
+}
+
+function getJurisdictionName(jurisdiction: string): string {
+  const names = {
+    'school': 'School Level',
+    'district': 'District Level', 
+    'state': 'State Level',
+    'national': 'National Level'
+  };
+  return names[jurisdiction as keyof typeof names] || 'School Level';
+}
+
+function generateScaledFeeData(scaling: number, jurisdiction: string) {
+  const baseCount = 50;
+  const scaledCount = Math.floor(baseCount * scaling);
+  
+  return Array.from({ length: Math.min(scaledCount, 1000) }, (_, i) => ({
+    id: i + 1,
+    studentId: i + 1000,
+    studentName: `Student ${i + 1}`,
+    schoolName: jurisdiction !== 'school' ? `School ${Math.floor(i / 10) + 1}` : 'SmartSchool Connect Academy',
+    class: `Grade ${(i % 12) + 1}`,
+    totalAmount: 15000,
+    paidAmount: Math.floor(Math.random() * 15000),
+    remainingAmount: 15000 - Math.floor(Math.random() * 15000),
+    dueDate: new Date(Date.now() + (i * 24 * 60 * 60 * 1000)).toISOString().split('T')[0],
+    status: Math.random() > 0.7 ? 'overdue' : Math.random() > 0.3 ? 'paid' : 'pending',
+    parentPhone: `+91-9876${String(543210 + i).slice(-6)}`,
+    jurisdiction: getJurisdictionName(jurisdiction),
+    adminLevel: jurisdiction
+  }));
+}
+
 // Spring Boot microservices URLs
 const SPRING_BOOT_GATEWAY = process.env.SPRING_BOOT_GATEWAY || 'http://localhost:8080';
 const TEACHER_SERVICE_URL = process.env.TEACHER_SERVICE_URL || `${SPRING_BOOT_GATEWAY}/api/teachers`;
@@ -331,8 +373,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Teacher Dashboard Routes - Spring Boot Integration
   app.get('/api/teachers/user/:userId', isAuthenticated, async (req: any, res) => {
+    const { userId } = req.params;
     try {
-      const { userId } = req.params;
       const teacher = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}/user/${userId}`);
       res.json(teacher);
     } catch (error) {
@@ -1566,7 +1608,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         marksObtained: mark.marksObtained,
         grade: mark.grade || 'TBD',
         remarks: mark.remarks || '',
-        enteredBy: req.user?.claims?.sub || "unknown",
+        enteredBy: (req as any).user?.claims?.sub || "unknown",
         enteredAt: new Date().toISOString()
       }));
 
@@ -2325,5 +2367,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  return app;
+  const server = createServer(app);
+  return server;
 }
