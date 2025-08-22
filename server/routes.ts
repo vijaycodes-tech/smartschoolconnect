@@ -2,8 +2,38 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import fetch from 'node-fetch';
 import { updateUserRole } from "./roleManager";
 import { insertAssignmentSchema, insertAttendanceSchema, insertAnnouncementSchema } from "@shared/schema";
+
+// Spring Boot microservices URLs
+const SPRING_BOOT_GATEWAY = process.env.SPRING_BOOT_GATEWAY || 'http://localhost:8080';
+const TEACHER_SERVICE_URL = process.env.TEACHER_SERVICE_URL || `${SPRING_BOOT_GATEWAY}/api/teachers`;
+const STUDENT_SERVICE_URL = process.env.STUDENT_SERVICE_URL || `${SPRING_BOOT_GATEWAY}/api/students`;
+const ASSIGNMENT_SERVICE_URL = process.env.ASSIGNMENT_SERVICE_URL || `${SPRING_BOOT_GATEWAY}/api/assignments`;
+
+// Proxy helper function
+async function proxyToSpringBoot(url: string, options: any = {}) {
+  try {
+    const response = await fetch(url, {
+      method: options.method || 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+      },
+      body: options.body ? JSON.stringify(options.body) : undefined
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error(`Error proxying to Spring Boot: ${error}`);
+    throw error;
+  }
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -299,102 +329,115 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Student API endpoints
-  app.get('/api/students', isAuthenticated, async (req, res) => {
-    try {
-      const students = [
-        { id: 1, firstName: 'John', lastName: 'Doe', email: 'john.doe@school.com', grade: 'A', classSize: 30 },
-        { id: 2, firstName: 'Jane', lastName: 'Smith', email: 'jane.smith@school.com', grade: 'B+', classSize: 28 }
-      ];
-      res.json(students);
-    } catch (error) {
-      console.error('Error fetching students:', error);
-      res.status(500).json({ message: 'Failed to fetch students' });
-    }
-  });
-
-  app.get('/api/students/user/:userId', isAuthenticated, async (req: any, res) => {
+  // Teacher Dashboard Routes - Spring Boot Integration
+  app.get('/api/teachers/user/:userId', isAuthenticated, async (req, res) => {
     try {
       const { userId } = req.params;
-      const currentUserId = req.user?.claims?.sub;
-      
-      console.log(`Student lookup: requested=${userId}, current=${currentUserId}`);
-      
-      // Mock student data based on user ID
-      const student = {
-        id: 1,
-        userId: userId,
-        firstName: 'John',
-        lastName: 'Doe',
-        email: 'john.doe@school.com',
-        grade: 'A',
-        classSize: 30,
-        enrollmentDate: new Date().toISOString()
-      };
-      res.json(student);
-    } catch (error) {
-      console.error('Error fetching student:', error);
-      res.status(500).json({ message: 'Failed to fetch student' });
-    }
-  });
-
-  // Teacher API endpoints
-  app.get('/api/teachers', isAuthenticated, async (req, res) => {
-    try {
-      const teachers = [
-        { id: 1, firstName: 'Alice', lastName: 'Johnson', email: 'alice.johnson@school.com', subject: 'Mathematics' },
-        { id: 2, firstName: 'Bob', lastName: 'Wilson', email: 'bob.wilson@school.com', subject: 'Science' }
-      ];
-      res.json(teachers);
-    } catch (error) {
-      console.error('Error fetching teachers:', error);
-      res.status(500).json({ message: 'Failed to fetch teachers' });
-    }
-  });
-
-  app.get('/api/teachers/user/:userId', isAuthenticated, async (req: any, res) => {
-    try {
-      const { userId } = req.params;
-      const currentUserId = req.user?.claims?.sub;
-      
-      console.log(`Teacher lookup: requested=${userId}, current=${currentUserId}`);
-      
-      // Mock teacher data based on user ID
-      const teacher = {
-        id: 1,
-        userId: userId,
-        firstName: 'Alice',
-        lastName: 'Johnson',
-        email: 'alice.johnson@school.com',
-        subject: 'Mathematics',
-        department: 'STEM',
-        experience: 5
-      };
+      const teacher = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}/user/${userId}`);
       res.json(teacher);
     } catch (error) {
-      console.error('Error fetching teacher:', error);
-      res.status(500).json({ message: 'Failed to fetch teacher' });
+      console.error("Teacher lookup:", `requested=${userId}, current=${req.user?.claims?.sub}`);
+      res.status(500).json({ message: "Failed to fetch teacher profile" });
+    }
+  });
+
+  app.get('/api/teachers/:teacherId/dashboard', isAuthenticated, async (req, res) => {
+    try {
+      const { teacherId } = req.params;
+      const dashboard = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}/${teacherId}/dashboard`);
+      res.json(dashboard);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch teacher dashboard" });
     }
   });
 
   app.get('/api/teachers/:teacherId/classes', isAuthenticated, async (req, res) => {
     try {
       const { teacherId } = req.params;
-      const classes = [
-        { 
-          id: 1, 
-          name: '10th Standard', 
-          subject: 'Mathematics', 
-          studentsCount: 25, 
-          attendanceRate: 92,
-          schedule: 'Mon, Wed, Fri 10:00 AM'
-        },
-
-      ];
+      const classes = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}/${teacherId}/classes`);
       res.json(classes);
     } catch (error) {
-      console.error('Error fetching teacher classes:', error);
-      res.status(500).json({ message: 'Failed to fetch teacher classes' });
+      res.status(500).json({ message: "Failed to fetch teacher classes" });
+    }
+  });
+
+  app.get('/api/teachers/:teacherId/performance', isAuthenticated, async (req, res) => {
+    try {
+      const { teacherId } = req.params;
+      const performance = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}/${teacherId}/performance`);
+      res.json(performance);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch teacher performance" });
+    }
+  });
+
+  // Student Dashboard Routes - Spring Boot Integration
+  app.get('/api/students/user/:userId', isAuthenticated, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const student = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/user/${userId}`);
+      res.json(student);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch student profile" });
+    }
+  });
+
+  app.get('/api/students/:studentId/dashboard', isAuthenticated, async (req, res) => {
+    try {
+      const { studentId } = req.params;
+      const dashboard = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/${studentId}/dashboard`);
+      res.json(dashboard);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch student dashboard" });
+    }
+  });
+
+  app.get('/api/students/:studentId/assignments', isAuthenticated, async (req, res) => {
+    try {
+      const { studentId } = req.params;
+      const assignments = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/${studentId}/assignments`);
+      res.json(assignments);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch student assignments" });
+    }
+  });
+
+  app.get('/api/students/:studentId/attendance', isAuthenticated, async (req, res) => {
+    try {
+      const { studentId } = req.params;
+      const attendance = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/${studentId}/attendance`);
+      res.json(attendance);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch student attendance" });
+    }
+  });
+
+  app.get('/api/students/:studentId/grades', isAuthenticated, async (req, res) => {
+    try {
+      const { studentId } = req.params;
+      const grades = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}/${studentId}/grades`);
+      res.json(grades);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch student grades" });
+    }
+  });
+
+  // Generic proxy routes for teachers and students (backward compatibility)
+  app.get('/api/teachers', isAuthenticated, async (req, res) => {
+    try {
+      const teachers = await proxyToSpringBoot(`${TEACHER_SERVICE_URL}`);
+      res.json(teachers);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch teachers" });
+    }
+  });
+
+  app.get('/api/students', isAuthenticated, async (req, res) => {
+    try {
+      const students = await proxyToSpringBoot(`${STUDENT_SERVICE_URL}`);
+      res.json(students);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch students" });
     }
   });
 
@@ -431,40 +474,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/assignments/teacher/:teacherId', isAuthenticated, async (req, res) => {
     try {
       const { teacherId } = req.params;
-      const assignments = [
-        {
-          id: 1,
-          title: 'Math Quiz 1',
-          description: 'Basic algebra quiz',
-          dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-          status: 'pending',
-          submissions: 15,
-          totalStudents: 25,
-          maxGrade: 100
-        }
-      ];
+      const assignments = await proxyToSpringBoot(`${ASSIGNMENT_SERVICE_URL}/teacher/${teacherId}`);
       res.json(assignments);
     } catch (error) {
-      console.error('Error fetching teacher assignments:', error);
-      res.status(500).json({ message: 'Failed to fetch teacher assignments' });
+      res.status(500).json({ message: "Failed to fetch teacher assignments" });
     }
   });
 
   app.get('/api/assignments/teacher/:teacherId/upcoming', isAuthenticated, async (req, res) => {
     try {
       const { teacherId } = req.params;
-      const upcomingAssignments = [
-        {
-          id: 1,
-          title: 'Math Quiz 1',
-          dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-          status: 'pending'
-        }
-      ];
-      res.json(upcomingAssignments);
+      const assignments = await proxyToSpringBoot(`${ASSIGNMENT_SERVICE_URL}/teacher/${teacherId}/upcoming`);
+      res.json(assignments);
     } catch (error) {
-      console.error('Error fetching upcoming assignments:', error);
-      res.status(500).json({ message: 'Failed to fetch upcoming assignments' });
+      res.status(500).json({ message: "Failed to fetch upcoming assignments" });
     }
   });
 

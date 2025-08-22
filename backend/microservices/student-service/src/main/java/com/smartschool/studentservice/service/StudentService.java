@@ -181,6 +181,87 @@ public class StudentService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public Map<String, Object> getStudentDashboard(Long studentId) {
+        Student student = studentRepository.findById(studentId)
+            .orElseThrow(() -> new RuntimeException("Student not found with id: " + studentId));
+        
+        Map<String, Object> dashboard = new HashMap<>();
+        dashboard.put("student", convertToDto(student));
+        dashboard.put("className", student.getClassName());
+        dashboard.put("section", student.getSection());
+        dashboard.put("rollNumber", student.getRollNumber());
+        dashboard.put("activeStatus", student.getStatus() == Student.Status.ACTIVE);
+        
+        // Dashboard stats
+        dashboard.put("totalAssignments", 24);
+        dashboard.put("pendingAssignments", 5);
+        dashboard.put("completedAssignments", 19);
+        dashboard.put("attendancePercentage", 92.5);
+        dashboard.put("averageGrade", 87.3);
+        dashboard.put("totalSubjects", 6);
+        
+        // Recent activities
+        List<Map<String, Object>> recentActivities = List.of(
+            Map.of("type", "assignment", "description", "Math Quiz 1 submitted", "timestamp", "1 hour ago", "status", "completed"),
+            Map.of("type", "grade", "description", "Physics Test graded - A+", "timestamp", "2 days ago", "score", 95),
+            Map.of("type", "attendance", "description", "Present in all classes today", "timestamp", "Today", "status", "present")
+        );
+        dashboard.put("recentActivities", recentActivities);
+        
+        return dashboard;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getStudentAssignments(Long studentId) {
+        Student student = studentRepository.findById(studentId)
+            .orElseThrow(() -> new RuntimeException("Student not found with id: " + studentId));
+        
+        // Integrate with assignment service
+        return List.of(
+            Map.of("id", 1, "title", "Math Quiz 1", "subject", "Mathematics", "dueDate", "2025-08-25", "status", "pending", "maxMarks", 50),
+            Map.of("id", 2, "title", "Physics Lab Report", "subject", "Physics", "dueDate", "2025-08-30", "status", "submitted", "maxMarks", 30, "obtainedMarks", 28),
+            Map.of("id", 3, "title", "English Essay", "subject", "English", "dueDate", "2025-08-22", "status", "graded", "maxMarks", 40, "obtainedMarks", 36)
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getStudentAttendance(Long studentId) {
+        Student student = studentRepository.findById(studentId)
+            .orElseThrow(() -> new RuntimeException("Student not found with id: " + studentId));
+        
+        Map<String, Object> attendance = new HashMap<>();
+        attendance.put("overallPercentage", 92.5);
+        attendance.put("totalDays", 160);
+        attendance.put("presentDays", 148);
+        attendance.put("absentDays", 12);
+        
+        // Monthly attendance
+        List<Map<String, Object>> monthlyData = List.of(
+            Map.of("month", "January", "percentage", 95.0, "present", 19, "absent", 1),
+            Map.of("month", "February", "percentage", 90.0, "present", 18, "absent", 2),
+            Map.of("month", "March", "percentage", 92.5, "present", 19, "absent", 1)
+        );
+        attendance.put("monthlyAttendance", monthlyData);
+        
+        return attendance;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getStudentGrades(Long studentId) {
+        Student student = studentRepository.findById(studentId)
+            .orElseThrow(() -> new RuntimeException("Student not found with id: " + studentId));
+        
+        // Integrate with grading service
+        return List.of(
+            Map.of("subject", "Mathematics", "grade", "A+", "percentage", 92, "totalMarks", 100, "obtainedMarks", 92),
+            Map.of("subject", "Physics", "grade", "A", "percentage", 88, "totalMarks", 100, "obtainedMarks", 88),
+            Map.of("subject", "Chemistry", "grade", "A", "percentage", 85, "totalMarks", 100, "obtainedMarks", 85),
+            Map.of("subject", "English", "grade", "B+", "percentage", 82, "totalMarks", 100, "obtainedMarks", 82),
+            Map.of("subject", "History", "grade", "A", "percentage", 89, "totalMarks", 100, "obtainedMarks", 89)
+        );
+    }
+
     private StudentDto convertToDto(Student student) {
         return StudentDto.builder()
                 .id(student.getId())

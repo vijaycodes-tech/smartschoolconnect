@@ -94,6 +94,24 @@ public class TeacherController {
         return ResponseEntity.ok(stats);
     }
 
+    @GetMapping("/{teacherId}/dashboard")
+    public ResponseEntity<Map<String, Object>> getTeacherDashboard(@PathVariable Long teacherId) {
+        Map<String, Object> dashboard = teacherService.getTeacherDashboard(teacherId);
+        return ResponseEntity.ok(dashboard);
+    }
+
+    @GetMapping("/{teacherId}/classes")
+    public ResponseEntity<List<Map<String, Object>>> getTeacherClasses(@PathVariable Long teacherId) {
+        List<Map<String, Object>> classes = teacherService.getTeacherClasses(teacherId);
+        return ResponseEntity.ok(classes);
+    }
+
+    @GetMapping("/{teacherId}/performance")
+    public ResponseEntity<Map<String, Object>> getTeacherPerformance(@PathVariable Long teacherId) {
+        Map<String, Object> performance = teacherService.getTeacherPerformance(teacherId);
+        return ResponseEntity.ok(performance);
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<String> handleRuntimeException(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
