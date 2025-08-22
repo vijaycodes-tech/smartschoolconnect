@@ -62,13 +62,17 @@ export default function ClassWiseFeeConfiguration({
   onCancel
 }: ClassWiseFeeConfigurationProps) {
   
-  const [classes] = useState<string[]>([
+  const [classes, setClasses] = useState<string[]>([
     "LKG", "UKG", "1st", "2nd", "3rd", "4th", "5th", 
     "6th", "7th", "8th", "9th", "10th", "11th", "12th"
   ]);
 
   // Currently selected class for editing
   const [selectedClass, setSelectedClass] = useState<string>("LKG");
+  
+  // New class input
+  const [newClassName, setNewClassName] = useState("");
+  const [showAddClass, setShowAddClass] = useState(false);
   
   // Default fee components per class
   const [classComponentsMap, setClassComponentsMap] = useState<{[className: string]: FeeComponent[]}>(() => {
@@ -114,6 +118,81 @@ export default function ClassWiseFeeConfiguration({
 
   const getCurrentClassComponents = () => {
     return classComponentsMap[selectedClass] || [];
+  };
+
+  // Add new class functionality
+  const addNewClass = () => {
+    if (!newClassName.trim()) return;
+    
+    const className = newClassName.trim();
+    if (classes.includes(className)) {
+      alert("Class already exists!");
+      return;
+    }
+
+    // Add to classes list
+    setClasses(prev => [...prev, className]);
+    
+    // Initialize components for new class (copy from default)
+    const defaultComponents = [
+      { id: "tuition", name: "Tuition", amount: 0, category: "Academic", optional: false },
+      { id: "transport", name: "Transport", amount: 0, category: "Transport", optional: true },
+      { id: "library", name: "Library", amount: 0, category: "Academic", optional: true },
+      { id: "laboratory", name: "Laboratory", amount: 0, category: "Academic", optional: true },
+    ];
+    
+    setClassComponentsMap(prev => ({
+      ...prev,
+      [className]: [...defaultComponents]
+    }));
+
+    // Initialize configuration for new class
+    setConfigurations(prev => [...prev, {
+      className,
+      totalAnnualFee: 0,
+      quarterlyBreakdown: paymentStructureType === "QUARTERLY" ? {
+        q1: 0, q2: 0, q3: 0, q4: 0
+      } : undefined,
+      componentBreakdown: paymentStructureType === "COMPONENT_BASED" ? 
+        defaultComponents.reduce((acc, comp) => ({ ...acc, [comp.id]: 0 }), {} as { [key: string]: number }) : undefined,
+      feeComponents: paymentStructureType === "COMPONENT_BASED" ? [...defaultComponents] : undefined,
+      partialMaxConfig: paymentStructureType === "PARTIAL_MAX" ? {
+        maximumAnnualFee: 0,
+        minimumPercentage: 60,
+        flexibilityOptions: []
+      } : undefined,
+    }]);
+
+    // Select the newly added class
+    setSelectedClass(className);
+    setNewClassName("");
+    setShowAddClass(false);
+  };
+
+  const removeClass = (classToRemove: string) => {
+    if (classes.length <= 1) {
+      alert("Cannot remove the last class!");
+      return;
+    }
+
+    // Remove from classes list
+    setClasses(prev => prev.filter(c => c !== classToRemove));
+    
+    // Remove from components map
+    setClassComponentsMap(prev => {
+      const updated = { ...prev };
+      delete updated[classToRemove];
+      return updated;
+    });
+
+    // Remove from configurations
+    setConfigurations(prev => prev.filter(config => config.className !== classToRemove));
+
+    // If we're removing the selected class, select the first available class
+    if (selectedClass === classToRemove) {
+      const remainingClasses = classes.filter(c => c !== classToRemove);
+      setSelectedClass(remainingClasses[0]);
+    }
   };
 
   // Component management functions for selected class only
@@ -320,18 +399,72 @@ export default function ClassWiseFeeConfiguration({
           <div className="space-y-4">
             {/* Class Selection Buttons */}
             <div>
-              <Label className="text-sm font-medium mb-2 block">Quick Class Selection:</Label>
-              <div className="grid grid-cols-4 md:grid-cols-7 gap-2">
+              <div className="flex justify-between items-center mb-2">
+                <Label className="text-sm font-medium">Quick Class Selection:</Label>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowAddClass(!showAddClass)}
+                  className="text-xs"
+                >
+                  <Plus className="h-3 w-3 mr-1" />
+                  Add Custom Class
+                </Button>
+              </div>
+              
+              {/* Add New Class Input */}
+              {showAddClass && (
+                <div className="mb-3 p-3 bg-white border rounded-lg">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Enter class name (e.g., Pre-K, Diploma, Certificate)"
+                      value={newClassName}
+                      onChange={(e) => setNewClassName(e.target.value)}
+                      className="flex-1"
+                      onKeyPress={(e) => e.key === 'Enter' && addNewClass()}
+                    />
+                    <Button onClick={addNewClass} disabled={!newClassName.trim()}>
+                      Add
+                    </Button>
+                    <Button variant="outline" onClick={() => {
+                      setShowAddClass(false);
+                      setNewClassName("");
+                    }}>
+                      Cancel
+                    </Button>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Examples: Pre-K, Nursery, Diploma Year 1, Certificate Course, etc.
+                  </p>
+                </div>
+              )}
+              
+              <div className="grid grid-cols-3 md:grid-cols-6 lg:grid-cols-8 gap-2">
                 {classes.map((className) => (
-                  <Button
-                    key={className}
-                    variant={selectedClass === className ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setSelectedClass(className)}
-                    className={selectedClass === className ? "bg-purple-600 hover:bg-purple-700" : ""}
-                  >
-                    {className}
-                  </Button>
+                  <div key={className} className="relative group">
+                    <Button
+                      variant={selectedClass === className ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setSelectedClass(className)}
+                      className={`w-full ${selectedClass === className ? "bg-purple-600 hover:bg-purple-700" : ""}`}
+                    >
+                      {className}
+                    </Button>
+                    {/* Remove button for custom classes (not default ones) */}
+                    {!["LKG", "UKG", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"].includes(className) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeClass(className);
+                        }}
+                        className="absolute -top-2 -right-2 h-5 w-5 p-0 bg-red-500 hover:bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    )}
+                  </div>
                 ))}
               </div>
             </div>
