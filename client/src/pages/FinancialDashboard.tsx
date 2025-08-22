@@ -424,10 +424,7 @@ export default function FinancialDashboard() {
             <BarChart3 className="h-4 w-4 mr-2" />
             Analytics
           </Button>
-          <Button size="sm" variant="outline" onClick={() => window.location.href = '/fee-head-management'}>
-            <Settings className="h-4 w-4 mr-2" />
-            Manage Fee Heads
-          </Button>
+
           <Button size="sm" variant="outline" onClick={() => setIsPaymentStructureSelectorOpen(true)}>
             <Calendar className="h-4 w-4 mr-2" />
             Configure Payment Structure
