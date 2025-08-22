@@ -379,17 +379,35 @@ export default function EnhancedPaymentCollection({
 
             {/* Additional Fees Tab */}
             <TabsContent value="additional" className="space-y-4">
+              <Alert className="mb-4">
+                <Info className="h-4 w-4" />
+                <AlertDescription>
+                  <strong>Additional Fees for {paymentStructure.type === "QUARTERLY" ? "Quarterly" : paymentStructure.type === "PARTIAL_MAX" ? "Flexible Payment" : "Component-Based"} Structure:</strong>
+                  {paymentStructure.type === "QUARTERLY" && " These are unexpected fees that came up during the academic year and need to be collected separately from your quarterly payments."}
+                  {paymentStructure.type === "PARTIAL_MAX" && " These are extra charges beyond your maximum annual limit and must be paid separately as they weren't included in the original fee structure."}
+                  {paymentStructure.type === "COMPONENT_BASED" && " These are additional fees that came up during the academic year beyond the standard fee components."}
+                </AlertDescription>
+              </Alert>
               <AdditionalFeesSection 
                 additionalFees={paymentStructure.additionalFees || []}
                 selections={additionalFeeSelections}
                 setSelections={setAdditionalFeeSelections}
                 paymentAllocations={paymentAllocations}
                 setPaymentAllocations={setPaymentAllocations}
+                paymentStructureType={paymentStructure.type}
               />
             </TabsContent>
 
             {/* Payment Details Tab */}
             <TabsContent value="payment" className="space-y-4">
+              <Alert className="mb-4">
+                <Info className="h-4 w-4" />
+                <AlertDescription>
+                  <strong>Payment Details:</strong> Configure how the payment will be processed, including payment method, reference numbers for tracking, 
+                  total amount to collect, and any discounts or late fees. Use "Auto Allocate" to automatically distribute the payment amount 
+                  across outstanding fees based on priority.
+                </AlertDescription>
+              </Alert>
               <PaymentDetailsSection 
                 paymentMethod={paymentMethod}
                 setPaymentMethod={setPaymentMethod}
@@ -404,6 +422,7 @@ export default function EnhancedPaymentCollection({
                 remarks={remarks}
                 setRemarks={setRemarks}
                 onAutoAllocate={handleAutoAllocate}
+                paymentStructureType={paymentStructure.type}
               />
             </TabsContent>
           </Tabs>
@@ -662,13 +681,15 @@ function AdditionalFeesSection({
   selections, 
   setSelections,
   paymentAllocations,
-  setPaymentAllocations
+  setPaymentAllocations,
+  paymentStructureType
 }: {
   additionalFees: any[];
   selections: Record<string, boolean>;
   setSelections: (selections: Record<string, boolean>) => void;
   paymentAllocations: Record<string, number>;
   setPaymentAllocations: (allocations: Record<string, number>) => void;
+  paymentStructureType: string;
 }) {
   const handleFeeSelection = (feeId: string, selected: boolean) => {
     setSelections(prev => ({ ...prev, [feeId]: selected }));
@@ -681,19 +702,58 @@ function AdditionalFeesSection({
     return (
       <Card>
         <CardContent className="p-6 text-center text-gray-500">
-          No additional fees required for this student.
+          <div className="space-y-2">
+            <div>No additional fees required for this student.</div>
+            <div className="text-sm">
+              {paymentStructureType === "QUARTERLY" && "All regular fees are covered by quarterly payments."}
+              {paymentStructureType === "PARTIAL_MAX" && "All fees are within the annual maximum limit."}
+              {paymentStructureType === "COMPONENT_BASED" && "All standard fee components are already included."}
+            </div>
+          </div>
         </CardContent>
       </Card>
     );
   }
 
+  const getAdditionalFeeExplanation = () => {
+    switch (paymentStructureType) {
+      case "QUARTERLY":
+        return {
+          title: "Unexpected Fees (Beyond Quarterly Plan)",
+          description: "These fees came up during the academic year and need to be collected separately from your quarterly payments",
+          note: "Your quarterly payments cover the planned annual fees. These are additional charges."
+        };
+      case "PARTIAL_MAX":
+        return {
+          title: "Extra Fees (Beyond Annual Maximum)",
+          description: "These fees exceed your annual maximum limit and must be paid separately",
+          note: "Your flexible payment covers fees up to the maximum annual amount. These are additional charges."
+        };
+      default:
+        return {
+          title: "Additional Fees (Optional)",
+          description: "Select additional fees that came up during the academic year",
+          note: "These are beyond the standard fee components."
+        };
+    }
+  };
+
+  const explanation = getAdditionalFeeExplanation();
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Additional Fees (Optional)</CardTitle>
-        <CardDescription>Select additional fees that came up during the academic year</CardDescription>
+        <CardTitle>{explanation.title}</CardTitle>
+        <CardDescription>{explanation.description}</CardDescription>
       </CardHeader>
       <CardContent>
+        <Alert className="mb-4 bg-blue-50 border-blue-200">
+          <Info className="h-4 w-4 text-blue-600" />
+          <AlertDescription className="text-blue-800">
+            <strong>Important:</strong> {explanation.note}
+          </AlertDescription>
+        </Alert>
+
         <div className="space-y-4">
           {additionalFees.map(fee => (
             <div key={fee.headId} className="flex items-center justify-between p-3 border rounded">
@@ -706,9 +766,17 @@ function AdditionalFeesSection({
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{fee.headName}</span>
                     {fee.urgent && <Badge variant="destructive" className="text-xs">Urgent</Badge>}
+                    {paymentStructureType === "QUARTERLY" && <Badge variant="outline" className="text-xs">Extra</Badge>}
+                    {paymentStructureType === "PARTIAL_MAX" && <Badge variant="outline" className="text-xs">Beyond Limit</Badge>}
                   </div>
                   <div className="text-sm text-gray-500">{fee.reason}</div>
                   <div className="text-sm text-blue-600">Amount: {formatCurrency(fee.amount)}</div>
+                  {paymentStructureType === "QUARTERLY" && (
+                    <div className="text-xs text-orange-600">Not covered by quarterly payments</div>
+                  )}
+                  {paymentStructureType === "PARTIAL_MAX" && (
+                    <div className="text-xs text-orange-600">Exceeds annual maximum limit</div>
+                  )}
                 </div>
               </div>
               {selections[fee.headId] && (
@@ -748,80 +816,139 @@ function PaymentDetailsSection({
   setWaiverAmount,
   remarks,
   setRemarks,
-  onAutoAllocate
+  onAutoAllocate,
+  paymentStructureType
 }: any) {
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <Label>Payment Method *</Label>
-          <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Cash">Cash</SelectItem>
-              <SelectItem value="UPI">UPI</SelectItem>
-              <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-              <SelectItem value="Cheque">Cheque</SelectItem>
-              <SelectItem value="Online">Online Payment</SelectItem>
-              <SelectItem value="Card">Credit/Debit Card</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+    <div className="space-y-6">
+      {/* Payment Method and Reference */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Transaction Details</CardTitle>
+          <CardDescription>How the payment will be processed and tracked</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label>Payment Method *</Label>
+              <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Cash">Cash</SelectItem>
+                  <SelectItem value="UPI">UPI</SelectItem>
+                  <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+                  <SelectItem value="Cheque">Cheque</SelectItem>
+                  <SelectItem value="Online">Online Payment</SelectItem>
+                  <SelectItem value="Card">Credit/Debit Card</SelectItem>
+                </SelectContent>
+              </Select>
+              <div className="text-xs text-gray-500 mt-1">
+                Select how the student will pay
+              </div>
+            </div>
 
-        <div>
-          <Label>Reference Number</Label>
-          <Input
-            value={referenceNumber}
-            onChange={(e) => setReferenceNumber(e.target.value)}
-            placeholder="Transaction ID, Cheque No., etc."
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div>
-          <Label>Total Amount *</Label>
-          <div className="flex gap-2">
-            <Input
-              type="number"
-              value={totalAmount}
-              onChange={(e) => setTotalAmount(Number(e.target.value))}
-              placeholder="0"
-            />
-            <Button variant="outline" onClick={onAutoAllocate}>
-              <Calculator className="h-4 w-4 mr-2" />
-              Auto Allocate
-            </Button>
+            <div>
+              <Label>Reference Number</Label>
+              <Input
+                value={referenceNumber}
+                onChange={(e) => setReferenceNumber(e.target.value)}
+                placeholder="Transaction ID, Cheque No., etc."
+              />
+              <div className="text-xs text-gray-500 mt-1">
+                For tracking and receipt generation
+              </div>
+            </div>
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        <div>
-          <Label>Waiver Amount</Label>
-          <Input
-            type="number"
-            value={waiverAmount}
-            onChange={(e) => setWaiverAmount(Number(e.target.value))}
-            placeholder="0"
-          />
-        </div>
+      {/* Amount and Allocation */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Payment Amount & Allocation</CardTitle>
+          <CardDescription>Set the total amount and how it should be distributed</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label>Total Amount to Collect *</Label>
+              <div className="flex gap-2">
+                <Input
+                  type="number"
+                  value={totalAmount}
+                  onChange={(e) => setTotalAmount(Number(e.target.value))}
+                  placeholder="0"
+                />
+                <Button variant="outline" onClick={onAutoAllocate}>
+                  <Calculator className="h-4 w-4 mr-2" />
+                  Auto Allocate
+                </Button>
+              </div>
+              <div className="text-xs text-gray-500 mt-1">
+                Auto Allocate distributes amount across outstanding fees
+              </div>
+            </div>
 
-        <div className="flex items-center space-x-2">
-          <Switch checked={showLateFee} onCheckedChange={setShowLateFee} />
-          <Label>Apply Late Fee</Label>
-        </div>
-      </div>
+            <div>
+              <Label>Discount/Waiver Amount</Label>
+              <Input
+                type="number"
+                value={waiverAmount}
+                onChange={(e) => setWaiverAmount(Number(e.target.value))}
+                placeholder="0"
+              />
+              <div className="text-xs text-gray-500 mt-1">
+                Any scholarship or administrative discount
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
-      <div>
-        <Label>Remarks (Optional)</Label>
-        <Textarea
-          value={remarks}
-          onChange={(e) => setRemarks(e.target.value)}
-          placeholder="Add any notes..."
-          rows={3}
-        />
-      </div>
+      {/* Additional Options */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Additional Options</CardTitle>
+          <CardDescription>Late fees, notes, and special instructions</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between p-3 border rounded">
+              <div>
+                <Label className="font-medium">Apply Late Fee</Label>
+                <div className="text-sm text-gray-500">Add penalty for overdue payments</div>
+              </div>
+              <Switch checked={showLateFee} onCheckedChange={setShowLateFee} />
+            </div>
+
+            <div>
+              <Label>Internal Remarks (Optional)</Label>
+              <Textarea
+                value={remarks}
+                onChange={(e) => setRemarks(e.target.value)}
+                placeholder="Add any internal notes for this payment..."
+                rows={3}
+              />
+              <div className="text-xs text-gray-500 mt-1">
+                These notes are for internal use and will appear on receipts
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Payment Structure Context */}
+      <Alert className="bg-gray-50">
+        <Info className="h-4 w-4" />
+        <AlertDescription>
+          <strong>Payment Structure Context:</strong>
+          {paymentStructureType === "QUARTERLY" && " This payment will be recorded against your quarterly payment schedule. Any additional fees will be tracked separately."}
+          {paymentStructureType === "PARTIAL_MAX" && " This payment will count toward your annual maximum limit. Additional fees beyond the limit are tracked separately."}
+          {paymentStructureType === "COMPONENT_BASED" && " This payment will be allocated across individual fee components based on priority and outstanding amounts."}
+        </AlertDescription>
+      </Alert>
     </div>
   );
 }
