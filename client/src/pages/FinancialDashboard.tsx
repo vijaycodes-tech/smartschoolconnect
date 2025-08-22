@@ -77,6 +77,9 @@ interface Expense {
   paymentMethod: string;
   status: string;
   description: string;
+  billNumber?: string;
+  department?: string;
+  recurring?: boolean;
 }
 
 interface PaymentRecord {
@@ -117,7 +120,9 @@ const expenseSchema = z.object({
   amount: z.number(),
   vendor: z.string(),
   description: z.string(),
-  paymentMethod: z.string()
+  paymentMethod: z.string(),
+  billNumber: z.string().optional(),
+  department: z.string().optional()
 });
 
 export default function FinancialDashboard() {
@@ -136,6 +141,12 @@ export default function FinancialDashboard() {
   const [currentPaymentStructure, setCurrentPaymentStructure] = useState<any>(null);
   const [classConfigurationOpen, setClassConfigurationOpen] = useState(false);
   const [selectedPaymentStructureType, setSelectedPaymentStructureType] = useState<"COMPONENT_BASED" | "QUARTERLY" | "PARTIAL_MAX">("COMPONENT_BASED");
+  
+  // Expense filter states
+  const [expenseSearchTerm, setExpenseSearchTerm] = useState("");
+  const [expenseCategoryFilter, setExpenseCategoryFilter] = useState("all");
+  const [expenseStatusFilter, setExpenseStatusFilter] = useState("all");
+  const [expenseDateFilter, setExpenseDateFilter] = useState("all");
   
   // Fee schema state
   const [feeSchema] = useState<FeeSchemaConfig>(sampleFeeSchema);
@@ -163,7 +174,9 @@ export default function FinancialDashboard() {
       amount: 0,
       vendor: "",
       description: "",
-      paymentMethod: "cash"
+      paymentMethod: "cash",
+      billNumber: "",
+      department: ""
     }
   });
 
@@ -217,12 +230,112 @@ export default function FinancialDashboard() {
     });
   }, [feeSchema]);
 
+  // Enhanced expense data
   const expensesData: Expense[] = [
-    { id: "1", date: "2025-08-20", category: "Utilities", vendor: "State Electricity Board", amount: 25000, paymentMethod: "Bank Transfer", status: "paid", description: "Monthly electricity bill" },
-    { id: "2", date: "2025-08-19", category: "Maintenance", vendor: "ABC Construction", amount: 15000, paymentMethod: "Cheque", status: "paid", description: "Classroom maintenance" },
-    { id: "3", date: "2025-08-18", category: "Supplies", vendor: "Office Mart", amount: 8500, paymentMethod: "Cash", status: "paid", description: "Stationery and supplies" },
-    { id: "4", date: "2025-08-17", category: "Transport", vendor: "City Transport", amount: 12000, paymentMethod: "UPI", status: "paid", description: "Student transport fuel" },
-    { id: "5", date: "2025-08-16", category: "Food", vendor: "Fresh Foods Ltd", amount: 30000, paymentMethod: "Bank Transfer", status: "paid", description: "Mess supplies" }
+    { 
+      id: "1", 
+      date: "2025-08-22", 
+      category: "utilities", 
+      vendor: "State Electricity Board", 
+      amount: 12500, 
+      paymentMethod: "bank_transfer", 
+      status: "paid", 
+      description: "Monthly electricity bill for July 2025 - Main campus", 
+      billNumber: "ELE-2025-08-001",
+      department: "facilities",
+      recurring: true
+    },
+    { 
+      id: "2", 
+      date: "2025-08-21", 
+      category: "maintenance", 
+      vendor: "ABC Air Conditioning Services", 
+      amount: 8500, 
+      paymentMethod: "cheque", 
+      status: "paid", 
+      description: "AC maintenance and filter replacement in all classrooms", 
+      billNumber: "AC-SRV-2025-142",
+      department: "facilities",
+      recurring: false
+    },
+    { 
+      id: "3", 
+      date: "2025-08-21", 
+      category: "supplies", 
+      vendor: "Educational Supplies Co.", 
+      amount: 6800, 
+      paymentMethod: "upi", 
+      status: "approved", 
+      description: "Chemistry lab equipment and consumables for new semester", 
+      billNumber: "EDU-SUP-2025-089",
+      department: "lab",
+      recurring: false
+    },
+    { 
+      id: "4", 
+      date: "2025-08-20", 
+      category: "food", 
+      vendor: "Fresh Meals Catering", 
+      amount: 18000, 
+      paymentMethod: "cash", 
+      status: "paid", 
+      description: "Annual day event catering for 300 students and 50 staff", 
+      billNumber: "FM-CAT-2025-156",
+      department: "administration",
+      recurring: false
+    },
+    { 
+      id: "5", 
+      date: "2025-08-20", 
+      category: "transport", 
+      vendor: "Reliable Transport Services", 
+      amount: 15000, 
+      paymentMethod: "bank_transfer", 
+      status: "paid", 
+      description: "Monthly school bus maintenance and fuel costs", 
+      billNumber: "RTS-2025-08-023",
+      department: "transport",
+      recurring: true
+    },
+    { 
+      id: "6", 
+      date: "2025-08-19", 
+      category: "salaries", 
+      vendor: "Teaching Staff", 
+      amount: 125000, 
+      paymentMethod: "bank_transfer", 
+      status: "pending", 
+      description: "Monthly salary payment for August 2025 - 8 teachers", 
+      billNumber: "SAL-TEACH-2025-08",
+      department: "administration",
+      recurring: true
+    },
+    { 
+      id: "7", 
+      date: "2025-08-18", 
+      category: "technology", 
+      vendor: "TechPro Solutions", 
+      amount: 22000, 
+      paymentMethod: "cheque", 
+      status: "approved", 
+      description: "Computer lab software licenses and hardware upgrades", 
+      billNumber: "TECH-PRO-2025-067",
+      department: "lab",
+      recurring: false
+    },
+    { 
+      id: "8", 
+      date: "2025-08-17", 
+      category: "infrastructure", 
+      vendor: "BuildRight Construction", 
+      amount: 45000, 
+      paymentMethod: "bank_transfer", 
+      status: "pending", 
+      description: "Playground renovation and safety equipment installation", 
+      billNumber: "BRC-2025-PLAY-034",
+      department: "facilities",
+      recurring: false
+    }
   ];
 
   const recentPayments: PaymentRecord[] = [
@@ -278,7 +391,80 @@ export default function FinancialDashboard() {
     { category: "Food", amount: 35000, color: "#d084d0" }
   ];
 
-  // Helper functions
+  // Helper functions for expenses
+  const getCategoryColor = (category: string) => {
+    const colors: { [key: string]: string } = {
+      utilities: "bg-yellow-100",
+      maintenance: "bg-blue-100", 
+      supplies: "bg-green-100",
+      transport: "bg-purple-100",
+      food: "bg-orange-100",
+      salaries: "bg-red-100",
+      infrastructure: "bg-gray-100",
+      technology: "bg-indigo-100",
+      marketing: "bg-pink-100",
+      other: "bg-slate-100"
+    };
+    return colors[category] || "bg-gray-100";
+  };
+
+  const getCategoryIcon = (category: string) => {
+    const icons: { [key: string]: React.ReactNode } = {
+      utilities: <Receipt className="h-5 w-5 text-yellow-600" />,
+      maintenance: <Settings className="h-5 w-5 text-blue-600" />,
+      supplies: <PiggyBank className="h-5 w-5 text-green-600" />,
+      transport: <Calendar className="h-5 w-5 text-purple-600" />,
+      food: <User className="h-5 w-5 text-orange-600" />,
+      salaries: <Users className="h-5 w-5 text-red-600" />,
+      infrastructure: <Settings className="h-5 w-5 text-gray-600" />,
+      technology: <Settings className="h-5 w-5 text-indigo-600" />,
+      marketing: <TrendingUp className="h-5 w-5 text-pink-600" />,
+      other: <Receipt className="h-5 w-5 text-slate-600" />
+    };
+    return icons[category] || <Receipt className="h-5 w-5 text-gray-600" />;
+  };
+
+  // Filter expenses based on search and filters
+  const filteredExpenses = useMemo(() => {
+    return expensesData.filter(expense => {
+      const matchesSearch = expenseSearchTerm === "" || 
+        expense.description.toLowerCase().includes(expenseSearchTerm.toLowerCase()) ||
+        expense.vendor.toLowerCase().includes(expenseSearchTerm.toLowerCase()) ||
+        expense.category.toLowerCase().includes(expenseSearchTerm.toLowerCase());
+      
+      const matchesCategory = expenseCategoryFilter === "all" || expense.category === expenseCategoryFilter;
+      const matchesStatus = expenseStatusFilter === "all" || expense.status === expenseStatusFilter;
+      
+      let matchesDate = true;
+      if (expenseDateFilter !== "all") {
+        const expenseDate = new Date(expense.date);
+        const today = new Date();
+        
+        switch (expenseDateFilter) {
+          case "today":
+            matchesDate = expenseDate.toDateString() === today.toDateString();
+            break;
+          case "week":
+            const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+            matchesDate = expenseDate >= weekAgo;
+            break;
+          case "month":
+            matchesDate = expenseDate.getMonth() === today.getMonth() && 
+                         expenseDate.getFullYear() === today.getFullYear();
+            break;
+          case "quarter":
+            const quarter = Math.floor(today.getMonth() / 3);
+            const expenseQuarter = Math.floor(expenseDate.getMonth() / 3);
+            matchesDate = expenseQuarter === quarter && 
+                         expenseDate.getFullYear() === today.getFullYear();
+            break;
+        }
+      }
+      
+      return matchesSearch && matchesCategory && matchesStatus && matchesDate;
+    });
+  }, [expensesData, expenseSearchTerm, expenseCategoryFilter, expenseStatusFilter, expenseDateFilter]);
+
   const getStatusBadge = (status: string) => {
     const variants = {
       paid: "bg-green-100 text-green-800 border-green-200",
@@ -902,149 +1088,388 @@ export default function FinancialDashboard() {
           </Card>
         </TabsContent>
 
-        {/* Expenses Tab */}
+        {/* Enhanced Expenses Tab */}
         <TabsContent value="expenses" className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h3 className="text-lg font-medium">Expense Management</h3>
-            <Dialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Expense
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Add New Expense</DialogTitle>
-                  <DialogDescription>Record a new expense transaction</DialogDescription>
-                </DialogHeader>
-                <Form {...expenseForm}>
-                  <form onSubmit={expenseForm.handleSubmit(handleExpenseAdd)} className="space-y-4">
-                    <FormField
-                      control={expenseForm.control}
-                      name="category"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Category</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select category" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="utilities">Utilities</SelectItem>
-                              <SelectItem value="maintenance">Maintenance</SelectItem>
-                              <SelectItem value="supplies">Supplies</SelectItem>
-                              <SelectItem value="transport">Transport</SelectItem>
-                              <SelectItem value="food">Food</SelectItem>
-                              <SelectItem value="salaries">Salaries</SelectItem>
-                              <SelectItem value="other">Other</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={expenseForm.control}
-                      name="amount"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Amount</FormLabel>
-                          <FormControl>
-                            <Input type="number" placeholder="Enter amount" {...field} onChange={e => field.onChange(Number(e.target.value))} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={expenseForm.control}
-                      name="vendor"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Vendor/Payee</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Enter vendor name" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={expenseForm.control}
-                      name="description"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Description</FormLabel>
-                          <FormControl>
-                            <Textarea placeholder="Enter description" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={expenseForm.control}
-                      name="paymentMethod"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Payment Method</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select payment method" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="cash">Cash</SelectItem>
-                              <SelectItem value="upi">UPI</SelectItem>
-                              <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                              <SelectItem value="cheque">Cheque</SelectItem>
-                              <SelectItem value="card">Card</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <DialogFooter>
-                      <Button type="button" variant="outline" onClick={() => setExpenseDialogOpen(false)}>
-                        Cancel
-                      </Button>
-                      <Button type="submit">Add Expense</Button>
-                    </DialogFooter>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
+          {/* Expense Header & Quick Stats */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">This Month</p>
+                    <p className="text-2xl font-bold text-red-600">{formatCurrency(125000)}</p>
+                  </div>
+                  <TrendingDown className="h-8 w-8 text-red-500" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Today</p>
+                    <p className="text-2xl font-bold text-orange-600">{formatCurrency(8500)}</p>
+                  </div>
+                  <Calendar className="h-8 w-8 text-orange-500" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Pending Approvals</p>
+                    <p className="text-2xl font-bold text-yellow-600">12</p>
+                  </div>
+                  <Clock className="h-8 w-8 text-yellow-500" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Total Vendors</p>
+                    <p className="text-2xl font-bold text-blue-600">43</p>
+                  </div>
+                  <Users className="h-8 w-8 text-blue-500" />
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
-          <div className="grid gap-4">
-            {expensesData.map((expense) => (
-              <Card key={expense.id}>
-                <CardContent className="p-4">
-                  <div className="flex justify-between items-center">
+          {/* Enhanced Controls & Filters */}
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+                <div className="flex flex-wrap gap-3 items-center">
+                  <div className="relative">
+                    <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                    <Input 
+                      placeholder="Search expenses, vendors..." 
+                      className="pl-10 w-64"
+                      value={expenseSearchTerm}
+                      onChange={(e) => setExpenseSearchTerm(e.target.value)}
+                    />
+                  </div>
+                  <Select value={expenseCategoryFilter} onValueChange={setExpenseCategoryFilter}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue placeholder="All Categories" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Categories</SelectItem>
+                      <SelectItem value="utilities">Utilities</SelectItem>
+                      <SelectItem value="maintenance">Maintenance</SelectItem>
+                      <SelectItem value="supplies">Supplies</SelectItem>
+                      <SelectItem value="transport">Transport</SelectItem>
+                      <SelectItem value="food">Food & Catering</SelectItem>
+                      <SelectItem value="salaries">Staff Salaries</SelectItem>
+                      <SelectItem value="infrastructure">Infrastructure</SelectItem>
+                      <SelectItem value="technology">Technology</SelectItem>
+                      <SelectItem value="marketing">Marketing</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select value={expenseStatusFilter} onValueChange={setExpenseStatusFilter}>
+                    <SelectTrigger className="w-40">
+                      <SelectValue placeholder="All Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Status</SelectItem>
+                      <SelectItem value="paid">Paid</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="approved">Approved</SelectItem>
+                      <SelectItem value="rejected">Rejected</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select value={expenseDateFilter} onValueChange={setExpenseDateFilter}>
+                    <SelectTrigger className="w-32">
+                      <SelectValue placeholder="Date" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Time</SelectItem>
+                      <SelectItem value="today">Today</SelectItem>
+                      <SelectItem value="week">This Week</SelectItem>
+                      <SelectItem value="month">This Month</SelectItem>
+                      <SelectItem value="quarter">This Quarter</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm">
+                    <Download className="h-4 w-4 mr-2" />
+                    Export
+                  </Button>
+                  <Dialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button size="sm">
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add Expense
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-2xl">
+                      <DialogHeader>
+                        <DialogTitle>Add New Expense</DialogTitle>
+                        <DialogDescription>Record a new expense transaction with detailed information</DialogDescription>
+                      </DialogHeader>
+                      <Form {...expenseForm}>
+                        <form onSubmit={expenseForm.handleSubmit(handleExpenseAdd)} className="space-y-6">
+                          <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                              control={expenseForm.control}
+                              name="category"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Category *</FormLabel>
+                                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                      <SelectTrigger>
+                                        <SelectValue placeholder="Select category" />
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      <SelectItem value="utilities">🔌 Utilities</SelectItem>
+                                      <SelectItem value="maintenance">🔧 Maintenance</SelectItem>
+                                      <SelectItem value="supplies">📦 Supplies</SelectItem>
+                                      <SelectItem value="transport">🚐 Transport</SelectItem>
+                                      <SelectItem value="food">🍽️ Food & Catering</SelectItem>
+                                      <SelectItem value="salaries">👥 Staff Salaries</SelectItem>
+                                      <SelectItem value="infrastructure">🏗️ Infrastructure</SelectItem>
+                                      <SelectItem value="technology">💻 Technology</SelectItem>
+                                      <SelectItem value="marketing">📢 Marketing</SelectItem>
+                                      <SelectItem value="other">📋 Other</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={expenseForm.control}
+                              name="amount"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Amount *</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      type="text" 
+                                      placeholder="Enter amount" 
+                                      value={field.value || ''}
+                                      onChange={e => field.onChange(Number(e.target.value.replace(/[^0-9]/g, '')) || 0)}
+                                      className="text-lg"
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                          
+                          <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                              control={expenseForm.control}
+                              name="vendor"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Vendor/Payee *</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="Enter vendor name" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={expenseForm.control}
+                              name="paymentMethod"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Payment Method *</FormLabel>
+                                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                      <SelectTrigger>
+                                        <SelectValue placeholder="Select method" />
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      <SelectItem value="cash">💵 Cash</SelectItem>
+                                      <SelectItem value="upi">📱 UPI</SelectItem>
+                                      <SelectItem value="bank_transfer">🏦 Bank Transfer</SelectItem>
+                                      <SelectItem value="cheque">📝 Cheque</SelectItem>
+                                      <SelectItem value="card">💳 Card</SelectItem>
+                                      <SelectItem value="online">🌐 Online</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+
+                          <FormField
+                            control={expenseForm.control}
+                            name="description"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Description</FormLabel>
+                                <FormControl>
+                                  <Textarea 
+                                    placeholder="Enter detailed description of the expense..." 
+                                    rows={3}
+                                    {...field} 
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                              control={expenseForm.control}
+                              name="billNumber"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Bill/Invoice Number</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="Bill/Invoice reference" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={expenseForm.control}
+                              name="department"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Department</FormLabel>
+                                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                      <SelectTrigger>
+                                        <SelectValue placeholder="Select department" />
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      <SelectItem value="administration">Administration</SelectItem>
+                                      <SelectItem value="academic">Academic</SelectItem>
+                                      <SelectItem value="facilities">Facilities</SelectItem>
+                                      <SelectItem value="transport">Transport</SelectItem>
+                                      <SelectItem value="hostel">Hostel</SelectItem>
+                                      <SelectItem value="sports">Sports</SelectItem>
+                                      <SelectItem value="library">Library</SelectItem>
+                                      <SelectItem value="lab">Laboratory</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+
+                          <div className="flex items-center space-x-2">
+                            <Switch id="recurring-expense" />
+                            <Label htmlFor="recurring-expense">This is a recurring expense</Label>
+                          </div>
+
+                          <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setExpenseDialogOpen(false)}>
+                              Cancel
+                            </Button>
+                            <Button type="submit">
+                              <Receipt className="h-4 w-4 mr-2" />
+                              Add Expense
+                            </Button>
+                          </DialogFooter>
+                        </form>
+                      </Form>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Enhanced Expense List */}
+          <div className="space-y-4">
+            {filteredExpenses.map((expense) => (
+              <Card key={expense.id} className="hover:shadow-md transition-shadow">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                      <div className="p-3 bg-red-100 rounded-lg">
-                        <Receipt className="h-5 w-5 text-red-600" />
+                      <div className={`p-3 rounded-lg ${getCategoryColor(expense.category)}`}>
+                        {getCategoryIcon(expense.category)}
                       </div>
-                      <div>
-                        <h4 className="font-medium">{expense.category}</h4>
-                        <p className="text-sm text-gray-500">{expense.vendor}</p>
-                        <p className="text-xs text-gray-400">{expense.description}</p>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-1">
+                          <h4 className="font-semibold text-lg">{expense.category}</h4>
+                          <Badge variant={expense.status === 'paid' ? 'default' : expense.status === 'pending' ? 'secondary' : 'destructive'}>
+                            {expense.status}
+                          </Badge>
+                          {expense.recurring && <Badge variant="outline">Recurring</Badge>}
+                        </div>
+                        <div className="flex items-center gap-4 text-sm text-gray-600 mb-2">
+                          <span className="flex items-center gap-1">
+                            <User className="h-4 w-4" />
+                            {expense.vendor}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Calendar className="h-4 w-4" />
+                            {expense.date}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <CreditCard className="h-4 w-4" />
+                            {expense.paymentMethod}
+                          </span>
+                          {expense.department && (
+                            <span className="flex items-center gap-1">
+                              <Settings className="h-4 w-4" />
+                              {expense.department}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-gray-500 line-clamp-2">{expense.description}</p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-lg font-bold text-red-600">{formatCurrency(expense.amount)}</p>
-                      <p className="text-sm text-gray-500">{expense.paymentMethod}</p>
-                      <p className="text-xs text-gray-400">{expense.date}</p>
+                      <p className="text-2xl font-bold text-red-600 mb-1">{formatCurrency(expense.amount)}</p>
+                      {expense.billNumber && (
+                        <p className="text-xs text-gray-400">Bill: {expense.billNumber}</p>
+                      )}
+                      <div className="flex gap-2 mt-3">
+                        <Button size="sm" variant="outline">
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button size="sm" variant="outline">
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button size="sm" variant="outline">
+                          <Download className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </CardContent>
               </Card>
             ))}
+
+            {filteredExpenses.length === 0 && (
+              <Card>
+                <CardContent className="p-8 text-center">
+                  <Receipt className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No expenses found</h3>
+                  <p className="text-gray-600 mb-4">No expenses match your current filters. Try adjusting your search criteria.</p>
+                  <Button onClick={() => {
+                    setExpenseSearchTerm('');
+                    setExpenseCategoryFilter('all');
+                    setExpenseStatusFilter('all');
+                    setExpenseDateFilter('all');
+                  }}>
+                    Clear Filters
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </TabsContent>
 
