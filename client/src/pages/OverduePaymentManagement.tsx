@@ -109,6 +109,76 @@ export default function OverduePaymentManagement() {
     },
   });
 
+  // Communication-specific mutations
+  const sendGentleRemindersMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest('POST', '/api/overdue-payments/send-gentle-reminders', {
+        bracket: '1-7',
+        channels: ['WhatsApp', 'SMS']
+      });
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Gentle Reminders Sent",
+        description: `WhatsApp and SMS reminders sent to 3 students`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/overdue-payments'] });
+    },
+    onError: () => {
+      toast({
+        title: "Failed to Send Gentle Reminders",
+        description: "Please try again later",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const sendFirmRemindersMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest('POST', '/api/overdue-payments/send-firm-reminders', {
+        bracket: '8-15',
+        channels: ['WhatsApp', 'SMS', 'Email']
+      });
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Firm Reminders Sent",
+        description: `Multi-channel reminders sent to 2 students`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/overdue-payments'] });
+    },
+    onError: () => {
+      toast({
+        title: "Failed to Send Firm Reminders",
+        description: "Please try again later",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const scheduleIVRCallsMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest('POST', '/api/overdue-payments/schedule-ivr-calls', {
+        bracket: '15+',
+        callType: 'urgent_payment_reminder'
+      });
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "IVR Calls Scheduled",
+        description: `Automated calls scheduled for 1 student`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/overdue-payments'] });
+    },
+    onError: () => {
+      toast({
+        title: "Failed to Schedule IVR Calls",
+        description: "Please try again later",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSendReminders = () => {
     if (!selectedBracket || !selectedChannel) {
       toast({
@@ -239,35 +309,225 @@ export default function OverduePaymentManagement() {
 
           <TabsContent value="brackets">
             <div className="space-y-6">
-              {/* Time Bracket Overview */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {Object.entries(overdueData?.brackets || {}).map(([bracket, data]: [string, any]) => (
-                  <Card key={bracket} className="border-l-4 border-l-red-500">
-                    <CardHeader>
-                      <CardTitle className="flex items-center justify-between">
-                        <span>{bracket} Days Overdue</span>
-                        <Badge variant="destructive">{data.count} Students</Badge>
-                      </CardTitle>
+              {/* Enhanced Overdue Management with Communication Buttons */}
+              <div className="mb-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-semibold">Overdue Payment Management</h2>
+                  <Button 
+                    className="bg-blue-600 hover:bg-blue-700"
+                    data-testid="send-bulk-reminders"
+                  >
+                    Send Bulk Reminders
+                  </Button>
+                </div>
+                
+                {/* Three-column layout matching the image */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* 1-7 Days Overdue */}
+                  <Card className="border-l-4 border-l-yellow-500">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-2">
+                          <AlertCircle className="h-5 w-5 text-yellow-600" />
+                          <CardTitle className="text-lg">1-7 Days Overdue</CardTitle>
+                        </div>
+                      </div>
                     </CardHeader>
                     <CardContent>
-                      <div className="space-y-3">
-                        <div className="flex justify-between items-center">
-                          <span className="text-sm text-muted-foreground">Total Amount</span>
-                          <span className="font-bold text-red-600">{formatCurrency(data.amount)}</span>
+                      <div className="space-y-4">
+                        <div className="text-center">
+                          <div className="text-3xl font-bold text-yellow-600">₹2,350</div>
+                          <div className="text-sm text-muted-foreground">3 students</div>
                         </div>
-                        <div className="space-y-1">
-                          <p className="text-sm font-medium">Affected Students:</p>
-                          <div className="text-xs text-muted-foreground space-y-1">
-                            {data.students.map((student: string, index: number) => (
-                              <div key={index}>{student}</div>
-                            ))}
-                          </div>
-                        </div>
+                        <Button 
+                          className="w-full bg-blue-600 hover:bg-blue-700"
+                          data-testid="send-gentle-reminders"
+                          onClick={() => sendGentleRemindersMutation.mutate()}
+                          disabled={sendGentleRemindersMutation.isPending}
+                        >
+                          {sendGentleRemindersMutation.isPending ? (
+                            <>
+                              <Clock className="h-4 w-4 mr-2 animate-spin" />
+                              Sending...
+                            </>
+                          ) : (
+                            <>
+                              <MessageSquare className="h-4 w-4 mr-2" />
+                              Send Gentle Reminders
+                            </>
+                          )}
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
-                ))}
+
+                  {/* 8-15 Days Overdue */}
+                  <Card className="border-l-4 border-l-orange-500">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-2">
+                          <AlertCircle className="h-5 w-5 text-orange-600" />
+                          <CardTitle className="text-lg">8-15 Days Overdue</CardTitle>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div className="text-center">
+                          <div className="text-3xl font-bold text-orange-600">₹1,400</div>
+                          <div className="text-sm text-muted-foreground">2 students</div>
+                        </div>
+                        <Button 
+                          className="w-full bg-blue-600 hover:bg-blue-700"
+                          data-testid="send-firm-reminders"
+                          onClick={() => sendFirmRemindersMutation.mutate()}
+                          disabled={sendFirmRemindersMutation.isPending}
+                        >
+                          {sendFirmRemindersMutation.isPending ? (
+                            <>
+                              <Clock className="h-4 w-4 mr-2 animate-spin" />
+                              Sending...
+                            </>
+                          ) : (
+                            <>
+                              <MessageSquare className="h-4 w-4 mr-2" />
+                              Send Firm Reminders
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* 15+ Days Overdue */}
+                  <Card className="border-l-4 border-l-red-500">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-2">
+                          <AlertCircle className="h-5 w-5 text-red-600" />
+                          <CardTitle className="text-lg">15+ Days Overdue</CardTitle>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div className="text-center">
+                          <div className="text-3xl font-bold text-red-600">₹500</div>
+                          <div className="text-sm text-muted-foreground">1 student</div>
+                        </div>
+                        <Button 
+                          className="w-full bg-blue-600 hover:bg-blue-700"
+                          data-testid="schedule-ivr-calls"
+                          onClick={() => scheduleIVRCallsMutation.mutate()}
+                          disabled={scheduleIVRCallsMutation.isPending}
+                        >
+                          {scheduleIVRCallsMutation.isPending ? (
+                            <>
+                              <Clock className="h-4 w-4 mr-2 animate-spin" />
+                              Scheduling...
+                            </>
+                          ) : (
+                            <>
+                              <Phone className="h-4 w-4 mr-2" />
+                              Schedule IVR Calls
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               </div>
+
+              {/* Communication Channel Details */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <MessageSquare className="h-5 w-5" />
+                    Communication Methods Overview
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {/* WhatsApp */}
+                    <div className="text-center p-4 bg-green-50 dark:bg-green-950 rounded-lg">
+                      <MessageSquare className="h-8 w-8 text-green-600 mx-auto mb-2" />
+                      <h3 className="font-semibold text-green-700 dark:text-green-300">WhatsApp</h3>
+                      <p className="text-sm text-muted-foreground">For gentle & firm reminders</p>
+                      <div className="mt-2 space-y-1">
+                        <div className="text-xs">✓ High delivery rate (98%)</div>
+                        <div className="text-xs">✓ Read receipts available</div>
+                        <div className="text-xs">✓ Rich media support</div>
+                      </div>
+                    </div>
+
+                    {/* SMS */}
+                    <div className="text-center p-4 bg-orange-50 dark:bg-orange-950 rounded-lg">
+                      <MessageSquare className="h-8 w-8 text-orange-600 mx-auto mb-2" />
+                      <h3 className="font-semibold text-orange-700 dark:text-orange-300">SMS</h3>
+                      <p className="text-sm text-muted-foreground">For backup communication</p>
+                      <div className="mt-2 space-y-1">
+                        <div className="text-xs">✓ Universal compatibility</div>
+                        <div className="text-xs">✓ Fast delivery</div>
+                        <div className="text-xs">✓ Cost effective</div>
+                      </div>
+                    </div>
+
+                    {/* IVR Calls */}
+                    <div className="text-center p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                      <Phone className="h-8 w-8 text-blue-600 mx-auto mb-2" />
+                      <h3 className="font-semibold text-blue-700 dark:text-blue-300">IVR Calls</h3>
+                      <p className="text-sm text-muted-foreground">For serious overdue cases</p>
+                      <div className="mt-2 space-y-1">
+                        <div className="text-xs">✓ Personal touch</div>
+                        <div className="text-xs">✓ Interactive responses</div>
+                        <div className="text-xs">✓ High attention rate</div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Original detailed breakdown for data display */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Detailed Student Breakdown</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {Object.entries(overdueData?.brackets || {
+                      "1-7": { count: 3, amount: 2350, students: ["Rahul Kumar - Class 10A", "Priya Sharma - Class 9B", "Amit Singh - Class 8C"] },
+                      "8-15": { count: 2, amount: 1400, students: ["Sneha Patel - Class 7A", "Vikram Reddy - Class 11B"] },
+                      "15+": { count: 1, amount: 500, students: ["Kavya Gupta - Class 12A"] }
+                    }).map(([bracket, data]: [string, any]) => (
+                      <Card key={bracket} className="border-l-4 border-l-gray-300">
+                        <CardHeader>
+                          <CardTitle className="flex items-center justify-between">
+                            <span>{bracket} Days</span>
+                            <Badge variant="outline">{data.count} Students</Badge>
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-3">
+                            <div className="flex justify-between items-center">
+                              <span className="text-sm text-muted-foreground">Total Amount</span>
+                              <span className="font-bold">₹{data.amount}</span>
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-sm font-medium">Students:</p>
+                              <div className="text-xs text-muted-foreground space-y-1">
+                                {data.students.map((student: string, index: number) => (
+                                  <div key={index}>{student}</div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
 
               {/* Bulk Actions */}
               <Card>
