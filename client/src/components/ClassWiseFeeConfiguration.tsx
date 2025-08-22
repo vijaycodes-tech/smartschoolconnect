@@ -6,11 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   GraduationCap, 
   Calculator, 
-  IndianRupee, 
   Settings, 
   Info,
   AlertTriangle,
@@ -196,29 +194,6 @@ export default function ClassWiseFeeConfiguration({
     }
   };
 
-      const componentBreakdown = {
-        tuition: Math.round(totalFee * distribution.tuition),
-        transport: Math.round(totalFee * distribution.transport),
-        library: Math.round(totalFee * distribution.library),
-        laboratory: Math.round(totalFee * distribution.laboratory),
-        sports: Math.round(totalFee * distribution.sports),
-        examination: Math.round(totalFee * distribution.examination),
-        other: Math.round(totalFee * distribution.other)
-      };
-
-      // Adjust for rounding errors
-      const sum = Object.values(componentBreakdown).reduce((a, b) => a + b, 0);
-      if (sum !== totalFee) {
-        componentBreakdown.tuition += (totalFee - sum);
-      }
-
-      updateClassConfiguration(className, {
-        totalAnnualFee: totalFee,
-        componentBreakdown
-      });
-    }
-  };
-
   const copyToAllClasses = (sourceClassName: string) => {
     const sourceConfig = configurations.find(c => c.className === sourceClassName);
     if (!sourceConfig) return;
@@ -237,19 +212,19 @@ export default function ClassWiseFeeConfiguration({
       case "QUARTERLY":
         return {
           title: "Quarterly Payment Structure",
-          description: "Configure quarterly fee amounts for each class. The system will automatically calculate 4 equal installments.",
-          note: "Students will pay the same amount each quarter, but you can customize quarterly distribution if needed."
+          description: "Students pay their annual fees in 4 equal quarterly installments throughout the academic year.",
+          note: "Set total annual fee, then distribute across quarters. Use the calculator to auto-distribute equally."
         };
       case "COMPONENT_BASED":
         return {
-          title: "Component-Based Payment Structure",
-          description: "Configure individual fee components for each class. Students can pay for each component separately.",
-          note: "Set specific amounts for each fee component. Students will see itemized breakdown during payment."
+          title: "Component-Based Payment Structure", 
+          description: "Configure individual fee components for each class. Students will see itemized breakdown during payment.",
+          note: "Set specific amounts for each fee component. Students can pay for each component separately."
         };
       case "PARTIAL_MAX":
         return {
-          title: "Flexible Payment Structure",
-          description: "Set maximum annual fee limits for each class. Students can pay any amount up to this limit.",
+          title: "Partial Max Payment Structure",
+          description: "Set maximum annual fees with flexibility for partial payments based on minimum percentage requirements.",
           note: "Configure maximum amounts and minimum payment percentages for flexibility."
         };
       default:
@@ -366,7 +341,7 @@ export default function ClassWiseFeeConfiguration({
                     Class Configuration
                   </CardTitle>
                   <CardDescription>
-                    {paymentStructureType === "QUARTERLY" && "Set quarterly payment amounts"}
+                    {paymentStructureType === "QUARTERLY" && "Configure individual fee components"}
                     {paymentStructureType === "COMPONENT_BASED" && "Configure individual fee components"}
                     {paymentStructureType === "PARTIAL_MAX" && "Set maximum annual fee and flexibility options"}
                   </CardDescription>
@@ -503,46 +478,16 @@ export default function ClassWiseFeeConfiguration({
 
                 {paymentStructureType === "COMPONENT_BASED" && config.componentBreakdown && (
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <div>
-                      <Label className="text-xs">Tuition</Label>
-                      <Input
-                        type="number"
-                        value={config.componentBreakdown.tuition || ""}
-                        onChange={(e) => updateClassConfiguration(config.className, {
-                          componentBreakdown: { ...config.componentBreakdown!, tuition: Number(e.target.value) }
-                        })}
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs">Transport</Label>
-                      <Input
-                        type="number"
-                        value={config.componentBreakdown.transport || ""}
-                        onChange={(e) => updateClassConfiguration(config.className, {
-                          componentBreakdown: { ...config.componentBreakdown!, transport: Number(e.target.value) }
-                        })}
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs">Library</Label>
-                      <Input
-                        type="number"
-                        value={config.componentBreakdown.library || ""}
-                        onChange={(e) => updateClassConfiguration(config.className, {
-                          componentBreakdown: { ...config.componentBreakdown!, library: Number(e.target.value) }
-                        })}
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs">Laboratory</Label>
-                      <Input
-                        type="number"
-                        value={config.componentBreakdown.laboratory || ""}
-                        onChange={(e) => updateClassConfiguration(config.className, {
-                          componentBreakdown: { ...config.componentBreakdown!, laboratory: Number(e.target.value) }
-                        })}
-                      />
-                    </div>
+                    {availableComponents.map((component) => (
+                      <div key={component.id}>
+                        <Label className="text-xs">{component.name}</Label>
+                        <Input
+                          type="number"
+                          value={config.componentBreakdown?.[component.id] || ""}
+                          onChange={(e) => updateComponentAmount(config.className, component.id, Number(e.target.value))}
+                        />
+                      </div>
+                    ))}
                   </div>
                 )}
 
@@ -573,7 +518,7 @@ export default function ClassWiseFeeConfiguration({
                     <div>
                       <Label className="text-xs">Minimum Amount</Label>
                       <div className="p-2 bg-gray-100 rounded text-sm">
-                        {formatCurrency((config.partialMaxConfig.maximumAnnualFee * config.partialMaxConfig.minimumPercentage) / 100)}
+                        {formatCurrency((config.partialMaxConfig.maximumAnnualFee || 0) * (config.partialMaxConfig.minimumPercentage || 0) / 100)}
                       </div>
                     </div>
                   </div>
@@ -587,26 +532,12 @@ export default function ClassWiseFeeConfiguration({
       {/* Action Buttons */}
       <div className="flex justify-between pt-4 border-t">
         <Button variant="outline" onClick={onCancel}>
-          Cancel Configuration
+          Cancel
         </Button>
-        <Button 
-          onClick={() => onSave(configurations)}
-          className="bg-green-600 hover:bg-green-700"
-        >
-          <Settings className="h-4 w-4 mr-2" />
-          Save Class-wise Configuration
+        <Button onClick={() => onSave(configurations)}>
+          Save Configuration
         </Button>
       </div>
-
-      {/* Summary */}
-      <Alert className="bg-green-50 border-green-200">
-        <AlertTriangle className="h-4 w-4 text-green-600" />
-        <AlertDescription className="text-green-800">
-          <strong>Configuration Summary:</strong> 
-          {configurations.filter(c => c.totalAnnualFee > 0).length} out of {configurations.length} classes configured.
-          Total configured classes will use the {paymentStructureType.toLowerCase().replace('_', '-')} payment structure.
-        </AlertDescription>
-      </Alert>
     </div>
   );
 }
