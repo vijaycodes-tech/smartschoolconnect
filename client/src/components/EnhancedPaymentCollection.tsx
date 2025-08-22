@@ -464,7 +464,7 @@ export default function EnhancedPaymentCollection({
                   <div className="space-y-2 text-sm">
                     {(() => {
                       const amount = paymentAllocations["QUARTERLY_PAYMENT"];
-                      const currentQuarterOutstanding = payer.invoice?.outstandingTotal || 10000;
+                      const currentQuarterOutstanding = getPaymentData(paymentStructure.type).quarterlyData?.outstandingAmount || 10000;
                       const currentQuarter = Math.min(amount, currentQuarterOutstanding);
                       const advance = Math.max(0, amount - currentQuarterOutstanding);
                       
@@ -522,7 +522,7 @@ function ComponentBasedPayment({
   setPaymentAllocations: (allocations: Record<string, number>) => void;
 }) {
   const handleAllocationChange = (headId: string, amount: number) => {
-    setPaymentAllocations(prev => ({ ...prev, [headId]: amount }));
+    setPaymentAllocations((prev: Record<string, number>) => ({ ...prev, [headId]: amount }));
   };
 
   return (
@@ -806,7 +806,7 @@ function PartialMaxPayment({
               <Input
                 type="number"
                 value={paymentAllocations["PARTIAL_PAYMENT"] || 0}
-                onChange={(e) => setPaymentAllocations(prev => ({ 
+                onChange={(e) => setPaymentAllocations((prev: Record<string, number>) => ({ 
                   ...prev, 
                   "PARTIAL_PAYMENT": Number(e.target.value) 
                 }))}
@@ -839,9 +839,9 @@ function AdditionalFeesSection({
   paymentStructureType: string;
 }) {
   const handleFeeSelection = (feeId: string, selected: boolean) => {
-    setSelections(prev => ({ ...prev, [feeId]: selected }));
+    setSelections((prev: Record<string, boolean>) => ({ ...prev, [feeId]: selected }));
     if (!selected) {
-      setPaymentAllocations(prev => ({ ...prev, [feeId]: 0 }));
+      setPaymentAllocations((prev: Record<string, number>) => ({ ...prev, [feeId]: 0 }));
     }
   };
 
@@ -932,7 +932,7 @@ function AdditionalFeesSection({
                   <Input
                     type="number"
                     value={paymentAllocations[fee.headId] || 0}
-                    onChange={(e) => setPaymentAllocations(prev => ({ 
+                    onChange={(e) => setPaymentAllocations((prev: Record<string, number>) => ({ 
                       ...prev, 
                       [fee.headId]: Number(e.target.value) 
                     }))}
