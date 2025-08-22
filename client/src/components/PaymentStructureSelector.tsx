@@ -405,7 +405,7 @@ export default function PaymentStructureSelector({
             disabled={!selectedStructureId}
           >
             <Settings className="h-4 w-4 mr-2" />
-            Apply Payment Structure
+            Configure Structure & Class Amounts
           </Button>
         </div>
       </DialogContent>

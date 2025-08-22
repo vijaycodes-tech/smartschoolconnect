@@ -13,6 +13,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Switch } from "@/components/ui/switch";
 import EnhancedPaymentCollection from "@/components/EnhancedPaymentCollection";
 import PaymentStructureSelector from "@/components/PaymentStructureSelector";
+import ClassWiseFeeConfiguration from "@/components/ClassWiseFeeConfiguration";
 import { 
   Calculator, 
   Receipt, 
@@ -133,6 +134,8 @@ export default function FinancialDashboard() {
   const [selectedStudentForEnhancedPayment, setSelectedStudentForEnhancedPayment] = useState<any>(null);
   const [isPaymentStructureSelectorOpen, setIsPaymentStructureSelectorOpen] = useState(false);
   const [currentPaymentStructure, setCurrentPaymentStructure] = useState<any>(null);
+  const [classConfigurationOpen, setClassConfigurationOpen] = useState(false);
+  const [selectedPaymentStructureType, setSelectedPaymentStructureType] = useState<"COMPONENT_BASED" | "QUARTERLY" | "PARTIAL_MAX">("COMPONENT_BASED");
   
   // Fee schema state
   const [feeSchema] = useState<FeeSchemaConfig>(sampleFeeSchema);
@@ -334,6 +337,32 @@ export default function FinancialDashboard() {
     expenseForm.reset();
   };
 
+  // Handler functions for class configuration
+  const handlePaymentStructureSelect = (structure: any) => {
+    setSelectedPaymentStructureType(structure.type);
+    setClassConfigurationOpen(true);
+    setIsPaymentStructureSelectorOpen(false);
+  };
+
+  const handleClassConfigurationSave = (configurations: any[]) => {
+    setCurrentPaymentStructure({
+      type: selectedPaymentStructureType,
+      academicYear: "2025-26",
+      configurations
+    });
+    setClassConfigurationOpen(false);
+    
+    toast({
+      title: "Payment Structure Configured",
+      description: `Successfully configured ${selectedPaymentStructureType.replace('_', ' ').toLowerCase()} payment structure with class-wise amounts.`,
+    });
+  };
+
+  const handleClassConfigurationCancel = () => {
+    setClassConfigurationOpen(false);
+    setIsPaymentStructureSelectorOpen(true);
+  };
+
   const handleEnhancedFeeCollection = (payer: PayerWithInvoice) => {
     // Convert payer to student format for enhanced payment collection
     const student = {
@@ -352,13 +381,7 @@ export default function FinancialDashboard() {
     setIsEnhancedPaymentOpen(true);
   };
 
-  const handlePaymentStructureSelect = (structure: any) => {
-    setCurrentPaymentStructure(structure);
-    toast({
-      title: "Payment Structure Updated",
-      description: `${structure.name} has been applied for Academic Year 2025-26`,
-    });
-  };
+
 
   // Filter payers
   const filteredPayers = payersWithInvoices.filter(payer => {
@@ -1242,6 +1265,22 @@ export default function FinancialDashboard() {
         onClose={() => setIsPaymentStructureSelectorOpen(false)}
         isOpen={isPaymentStructureSelectorOpen}
       />
+
+      {/* Class-wise Fee Configuration Dialog */}
+      {classConfigurationOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg max-w-6xl w-full max-h-[90vh] overflow-y-auto m-4">
+            <div className="p-6">
+              <ClassWiseFeeConfiguration
+                paymentStructureType={selectedPaymentStructureType}
+                academicYear="2025-26"
+                onSave={handleClassConfigurationSave}
+                onCancel={handleClassConfigurationCancel}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
