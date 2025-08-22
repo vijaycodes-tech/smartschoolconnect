@@ -363,6 +363,10 @@ export default function FinancialDashboard() {
             <Settings className="h-4 w-4 mr-2" />
             Manage Fee Heads
           </Button>
+          <Button size="sm" variant="outline" onClick={() => window.location.href = '/flexible-payment-manager'}>
+            <Calendar className="h-4 w-4 mr-2" />
+            Payment Structures
+          </Button>
         </div>
       </div>
 

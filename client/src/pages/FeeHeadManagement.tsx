@@ -20,6 +20,9 @@ export default function FeeHeadManagement() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingHead, setEditingHead] = useState<FeeHead | null>(null);
   const [selectedClass, setSelectedClass] = useState<string>("all");
+  const [classes, setClasses] = useState<string[]>(["10A", "10B", "11A", "11B", "12A", "12B", "LKG", "UKG", "1A", "2A", "3A"]);
+  const [isClassDialogOpen, setIsClassDialogOpen] = useState(false);
+  const [newClassName, setNewClassName] = useState("");
 
   const form = useForm<FeeHead>({
     defaultValues: {
@@ -117,7 +120,28 @@ export default function FeeHeadManagement() {
         head.appliesTo?.classes?.includes(selectedClass) || !head.appliesTo?.classes?.length
       );
 
-  const availableClasses = ["10A", "10B", "11A", "11B", "12A", "12B", "LKG", "UKG", "1A", "2A", "3A"];
+  const handleAddClass = () => {
+    if (newClassName.trim() && !classes.includes(newClassName.trim())) {
+      setClasses(prev => [...prev, newClassName.trim()]);
+      setNewClassName("");
+      setIsClassDialogOpen(false);
+    }
+  };
+
+  const handleDeleteClass = (className: string) => {
+    if (confirm(`Are you sure you want to delete class ${className}? This will remove it from all fee assignments.`)) {
+      setClasses(prev => prev.filter(cls => cls !== className));
+      // Remove class from all fee heads
+      setFeeHeads(prev => prev.map(head => ({
+        ...head,
+        appliesTo: {
+          ...head.appliesTo,
+          classes: head.appliesTo?.classes?.filter(cls => cls !== className)
+        }
+      })));
+    }
+  };
+
   const categories = ["Academics", "Transport", "Accommodation", "Activities", "Others", "Medical", "Library"];
 
   return (
@@ -148,7 +172,7 @@ export default function FeeHeadManagement() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Classes</SelectItem>
-                {availableClasses.map(cls => (
+                {classes.map(cls => (
                   <SelectItem key={cls} value={cls}>{cls}</SelectItem>
                 ))}
               </SelectContent>
@@ -245,8 +269,14 @@ export default function FeeHeadManagement() {
         <TabsContent value="class-assignment" className="space-y-4">
           <ClassAssignmentTab 
             feeHeads={feeHeads} 
-            availableClasses={availableClasses}
+            availableClasses={classes}
             onApplyToClass={applyToClass}
+            onAddClass={handleAddClass}
+            onDeleteClass={handleDeleteClass}
+            isClassDialogOpen={isClassDialogOpen}
+            setIsClassDialogOpen={setIsClassDialogOpen}
+            newClassName={newClassName}
+            setNewClassName={setNewClassName}
           />
         </TabsContent>
 
@@ -319,6 +349,8 @@ export default function FeeHeadManagement() {
                           <SelectItem value="PER_UNIT">Per Unit</SelectItem>
                           <SelectItem value="PERCENT">Percentage</SelectItem>
                           <SelectItem value="PER_DAY">Per Day</SelectItem>
+                          <SelectItem value="QUARTERLY">Quarterly Installments</SelectItem>
+                          <SelectItem value="PARTIAL_MAX">Partial with Max Limit</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -479,11 +511,23 @@ export default function FeeHeadManagement() {
 function ClassAssignmentTab({ 
   feeHeads, 
   availableClasses, 
-  onApplyToClass 
+  onApplyToClass,
+  onAddClass,
+  onDeleteClass,
+  isClassDialogOpen,
+  setIsClassDialogOpen,
+  newClassName,
+  setNewClassName
 }: {
   feeHeads: FeeHead[];
   availableClasses: string[];
   onApplyToClass: (className: string, selectedHeads: string[]) => void;
+  onAddClass: () => void;
+  onDeleteClass: (className: string) => void;
+  isClassDialogOpen: boolean;
+  setIsClassDialogOpen: (open: boolean) => void;
+  newClassName: string;
+  setNewClassName: (name: string) => void;
 }) {
   const [selectedClass, setSelectedClass] = useState("");
   const [selectedHeads, setSelectedHeads] = useState<string[]>([]);
@@ -497,6 +541,34 @@ function ClassAssignmentTab({
 
   return (
     <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="flex justify-between items-center">
+            <CardTitle>Class Management</CardTitle>
+            <Button onClick={() => setIsClassDialogOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add New Class
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            {availableClasses.map(className => (
+              <div key={className} className="flex items-center justify-between p-2 border rounded">
+                <span className="font-medium">{className}</span>
+                <Button 
+                  size="sm" 
+                  variant="destructive" 
+                  onClick={() => onDeleteClass(className)}
+                >
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>Assign Fee Heads to Class</CardTitle>
