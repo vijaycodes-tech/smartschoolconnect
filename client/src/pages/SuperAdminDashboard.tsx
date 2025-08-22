@@ -195,21 +195,12 @@ export default function SuperAdminDashboard() {
             System Access
           </Button>
           <Button 
-            onClick={() => setLocation("/fee-management")}
+            onClick={() => setLocation("/financial-dashboard")}
             className="bg-blue-600 hover:bg-blue-700"
-            data-testid="button-fee-management"
+            data-testid="button-financial-dashboard"
           >
             <Calculator className="h-4 w-4 mr-2" />
-            Fee Management
-          </Button>
-          <Button 
-            onClick={() => setLocation("/overdue-payment-management")}
-            variant="outline"
-            className="bg-red-50 hover:bg-red-100 text-red-700 border-red-200"
-            data-testid="button-overdue-management"
-          >
-            <AlertTriangle className="h-4 w-4 mr-2" />
-            Overdue Management
+            Financial Dashboard
           </Button>
           <Button 
             variant="destructive" 

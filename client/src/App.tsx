@@ -12,10 +12,7 @@ import TeacherDashboard from "@/pages/TeacherDashboard";
 import AdminDashboard from "@/pages/AdminDashboard";
 import SuperAdminDashboard from "@/pages/SuperAdminDashboard";
 import AccountsDashboard from "@/pages/AccountsDashboard";
-import FeeManagement from "@/pages/FeeManagement";
-import FeeManagementDashboard from "@/pages/FeeManagementDashboard";
-import StudentFeePortal from "@/pages/StudentFeePortal";
-import OverduePaymentManagement from "@/pages/OverduePaymentManagement";
+import FinancialDashboard from "@/pages/FinancialDashboard";
 import ParentFeeView from "@/pages/ParentFeeView";
 import ExamManagement from "@/pages/ExamManagement";
 import ParentPortal from "@/pages/ParentPortal";
@@ -70,34 +67,24 @@ function Router() {
               <SuperAdminDashboard />
             </ProtectedRoute>
           </Route>
-          <Route path="/accounts-dashboard">
-            <ProtectedRoute allowedRoles={["super_admin"]}>
-              <AccountsDashboard />
+          <Route path="/financial-dashboard">
+            <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+              <FinancialDashboard />
             </ProtectedRoute>
           </Route>
-          <Route path="/fees">
+          <Route path="/accounts-dashboard">
             <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-              <FeeManagement />
+              <FinancialDashboard />
             </ProtectedRoute>
           </Route>
           <Route path="/fee-management">
             <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-              <FeeManagementDashboard />
-            </ProtectedRoute>
-          </Route>
-          <Route path="/my-fees">
-            <ProtectedRoute allowedRoles={["student", "teacher", "admin", "super_admin"]}>
-              <ParentFeeView />
-            </ProtectedRoute>
-          </Route>
-          <Route path="/student-fees">
-            <ProtectedRoute allowedRoles={["student", "teacher", "admin", "super_admin"]}>
-              <StudentFeePortal />
+              <FinancialDashboard />
             </ProtectedRoute>
           </Route>
           <Route path="/overdue-payment-management">
             <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
-              <OverduePaymentManagement />
+              <FinancialDashboard />
             </ProtectedRoute>
           </Route>
           <Route path="/admin/role-management">
