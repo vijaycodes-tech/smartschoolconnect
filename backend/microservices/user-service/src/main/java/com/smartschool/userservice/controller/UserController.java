@@ -3,6 +3,9 @@ package com.smartschool.userservice.controller;
 import com.smartschool.userservice.dto.UserDto;
 import com.smartschool.userservice.dto.UserRegistrationDto;
 import com.smartschool.userservice.dto.UserUpdateDto;
+import com.smartschool.userservice.dto.UserDashboardDto;
+import com.smartschool.userservice.dto.UserActivityDto;
+import com.smartschool.userservice.dto.UserProfileStatsDto;
 import com.smartschool.userservice.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -129,6 +132,44 @@ public class UserController {
     public ResponseEntity<Map<String, Object>> getUserStats() {
         Map<String, Object> stats = userService.getUserStats();
         return ResponseEntity.ok(stats);
+    }
+
+    // Dashboard-specific endpoints
+    @GetMapping("/{userId}/dashboard")
+    @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
+    public ResponseEntity<UserDashboardDto> getUserDashboard(@PathVariable Long userId) {
+        UserDashboardDto dashboard = userService.getUserDashboard(userId);
+        return ResponseEntity.ok(dashboard);
+    }
+
+    @GetMapping("/{userId}/activities")
+    @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
+    public ResponseEntity<List<UserActivityDto>> getUserActivities(@PathVariable Long userId,
+                                                                 @RequestParam(defaultValue = "10") int limit) {
+        List<UserActivityDto> activities = userService.getUserActivities(userId, limit);
+        return ResponseEntity.ok(activities);
+    }
+
+    @GetMapping("/{userId}/profile-stats")
+    @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
+    public ResponseEntity<UserProfileStatsDto> getUserProfileStats(@PathVariable Long userId) {
+        UserProfileStatsDto stats = userService.getUserProfileStats(userId);
+        return ResponseEntity.ok(stats);
+    }
+
+    @PostMapping("/{userId}/activity")
+    @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
+    public ResponseEntity<Void> logUserActivity(@PathVariable Long userId,
+                                              @RequestBody UserActivityDto activityDto) {
+        userService.logUserActivity(userId, activityDto);
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/dashboard/overview")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Map<String, Object>> getDashboardOverview() {
+        Map<String, Object> overview = userService.getDashboardOverview();
+        return ResponseEntity.ok(overview);
     }
 
     @ExceptionHandler(RuntimeException.class)
