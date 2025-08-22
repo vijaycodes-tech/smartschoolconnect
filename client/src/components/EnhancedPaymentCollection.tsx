@@ -191,8 +191,8 @@ export default function EnhancedPaymentCollection({
   };
 
   const getPartialMaxStructure = (student: Student, structure: PaymentStructure): PaymentStructureData => {
-    const maxAmount = structure.settings.maxAnnualAmount || 50000;
-    const minPercentage = structure.settings.minimumPaymentPercentage || 60;
+    const maxAmount = structure.settings?.maxAnnualAmount || 50000;
+    const minPercentage = structure.settings?.minimumPaymentPercentage || 60;
     const currentPaid = 25000; // Mock data
     const carryover = student.id === "2" ? 5250 : 0;
     
