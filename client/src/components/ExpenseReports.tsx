@@ -89,101 +89,132 @@ export function ExpenseReports({ expenses, className }: ExpenseReportsProps) {
   const [sortBy, setSortBy] = useState<'date' | 'amount' | 'category'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
+  // Academic year settings - can be configured by institution
+  const getAcademicYearStart = (year: number) => {
+    // Most institutions start academic year in June or July
+    // Using June 1st as default, can be customized
+    return new Date(year, 5, 1); // June 1st
+  };
+
+  const getCurrentAcademicYear = () => {
+    const today = new Date();
+    const currentYear = today.getFullYear();
+    const academicStart = getAcademicYearStart(currentYear);
+    
+    // If current date is before academic year start, we're in previous academic year
+    return today >= academicStart ? currentYear : currentYear - 1;
+  };
+
   // Generate date ranges based on selected period
   const generateDateRanges = (period: ReportPeriod, year: number) => {
     const ranges: Array<{ start: Date; end: Date; label: string }> = [];
+    const today = new Date();
     
     switch (period) {
       case 'daily':
-        // Last 30 days
-        for (let i = 29; i >= 0; i--) {
-          const date = new Date();
-          date.setDate(date.getDate() - i);
-          ranges.push({
-            start: new Date(date.getFullYear(), date.getMonth(), date.getDate()),
-            end: new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59),
-            label: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-          });
-        }
+        // Current day only
+        const todayDate = new Date();
+        ranges.push({
+          start: new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate()),
+          end: new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate(), 23, 59, 59),
+          label: `Today - ${todayDate.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}`
+        });
         break;
         
       case 'weekly':
-        // Last 12 weeks
-        for (let i = 11; i >= 0; i--) {
-          const endDate = new Date();
-          endDate.setDate(endDate.getDate() - (i * 7));
-          const startDate = new Date(endDate);
-          startDate.setDate(startDate.getDate() - 6);
-          
-          ranges.push({
-            start: startDate,
-            end: endDate,
-            label: `Week ${startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
-          });
-        }
+        // Current week (Monday to Saturday)
+        const currentDate = new Date();
+        const dayOfWeek = currentDate.getDay(); // 0 = Sunday, 1 = Monday, etc.
+        
+        // Calculate Monday of current week
+        const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // If Sunday, go back 6 days
+        const monday = new Date(currentDate);
+        monday.setDate(currentDate.getDate() + mondayOffset);
+        monday.setHours(0, 0, 0, 0);
+        
+        // Calculate Saturday of current week
+        const saturday = new Date(monday);
+        saturday.setDate(monday.getDate() + 5); // Monday + 5 days = Saturday
+        saturday.setHours(23, 59, 59, 999);
+        
+        ranges.push({
+          start: monday,
+          end: saturday,
+          label: `Current Week - ${monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} to ${saturday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+        });
         break;
         
       case 'semi-monthly':
-        // Last 12 periods (6 months)
-        for (let monthOffset = 5; monthOffset >= 0; monthOffset--) {
-          const currentMonth = new Date(year, new Date().getMonth() - monthOffset, 1);
-          
-          // First half (1-15)
+        // Current semi-monthly period (1-15 or 16-end)
+        const currentMonth = new Date();
+        const currentDayOfMonth = currentMonth.getDate();
+        
+        if (currentDayOfMonth <= 15) {
+          // First half of month (1-15)
           ranges.push({
             start: new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1),
             end: new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 15, 23, 59, 59),
-            label: `${currentMonth.toLocaleDateString('en-US', { month: 'short' })} 1-15`
+            label: `${currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} - Days 1-15`
           });
-          
-          // Second half (16-end)
+        } else {
+          // Second half of month (16-end)
           const lastDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
           ranges.push({
             start: new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 16),
             end: new Date(currentMonth.getFullYear(), currentMonth.getMonth(), lastDay, 23, 59, 59),
-            label: `${currentMonth.toLocaleDateString('en-US', { month: 'short' })} 16-${lastDay}`
+            label: `${currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} - Days 16-${lastDay}`
           });
         }
         break;
         
       case 'monthly':
-        // 12 months
-        for (let i = 11; i >= 0; i--) {
-          const month = new Date(year, new Date().getMonth() - i, 1);
-          const lastDay = new Date(month.getFullYear(), month.getMonth() + 1, 0);
-          
-          ranges.push({
-            start: month,
-            end: lastDay,
-            label: month.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-          });
-        }
+        // Current month (1st to last day)
+        const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+        const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59);
+        
+        ranges.push({
+          start: monthStart,
+          end: monthEnd,
+          label: `${today.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`
+        });
         break;
         
       case 'quarterly':
-        // 4 quarters
+        // Academic quarters (3-month periods from academic year start)
+        const academicYear = getCurrentAcademicYear();
+        const academicStart = getAcademicYearStart(academicYear);
+        
+        // Define 4 quarters from academic year start
         for (let quarter = 0; quarter < 4; quarter++) {
-          const startMonth = quarter * 3;
-          const start = new Date(year, startMonth, 1);
-          const end = new Date(year, startMonth + 3, 0, 23, 59, 59);
+          const quarterStart = new Date(academicStart);
+          quarterStart.setMonth(academicStart.getMonth() + (quarter * 3));
+          
+          const quarterEnd = new Date(quarterStart);
+          quarterEnd.setMonth(quarterStart.getMonth() + 3);
+          quarterEnd.setDate(0); // Last day of previous month
+          quarterEnd.setHours(23, 59, 59, 999);
           
           ranges.push({
-            start,
-            end,
-            label: `Q${quarter + 1} ${year}`
+            start: quarterStart,
+            end: quarterEnd,
+            label: `Academic Q${quarter + 1} ${academicYear} - ${quarterStart.toLocaleDateString('en-US', { month: 'short' })} to ${quarterEnd.toLocaleDateString('en-US', { month: 'short' })}`
           });
         }
         break;
         
       case 'yearly':
-        // Last 5 years
-        for (let i = 4; i >= 0; i--) {
-          const yearValue = year - i;
-          ranges.push({
-            start: new Date(yearValue, 0, 1),
-            end: new Date(yearValue, 11, 31, 23, 59, 59),
-            label: yearValue.toString()
-          });
-        }
+        // Current academic year (full year from academic start)
+        const currentAcademicYear = getCurrentAcademicYear();
+        const yearStart = getAcademicYearStart(currentAcademicYear);
+        const yearEnd = new Date(getAcademicYearStart(currentAcademicYear + 1));
+        yearEnd.setDate(yearEnd.getDate() - 1); // Day before next academic year
+        yearEnd.setHours(23, 59, 59, 999);
+        
+        ranges.push({
+          start: yearStart,
+          end: yearEnd,
+          label: `Academic Year ${currentAcademicYear}-${currentAcademicYear + 1}`
+        });
         break;
     }
     
@@ -330,7 +361,7 @@ export function ExpenseReports({ expenses, className }: ExpenseReportsProps) {
             Expense Reports
           </CardTitle>
           <CardDescription>
-            Comprehensive expense analysis across multiple time periods with detailed breakdowns
+            Current period expense analysis with academic calendar alignment and detailed breakdowns
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -342,12 +373,12 @@ export function ExpenseReports({ expenses, className }: ExpenseReportsProps) {
                   <SelectValue placeholder="Select period" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="daily">Daily (Last 30 days)</SelectItem>
-                  <SelectItem value="weekly">Weekly (Last 12 weeks)</SelectItem>
-                  <SelectItem value="semi-monthly">Semi-Monthly (Last 6 months)</SelectItem>
-                  <SelectItem value="monthly">Monthly (Last 12 months)</SelectItem>
-                  <SelectItem value="quarterly">Quarterly (Current year)</SelectItem>
-                  <SelectItem value="yearly">Yearly (Last 5 years)</SelectItem>
+                  <SelectItem value="daily">Daily (Today)</SelectItem>
+                  <SelectItem value="weekly">Weekly (Current Week: Mon-Sat)</SelectItem>
+                  <SelectItem value="semi-monthly">Semi-Monthly (Current Period: 1-15 or 16-End)</SelectItem>
+                  <SelectItem value="monthly">Monthly (Current Month)</SelectItem>
+                  <SelectItem value="quarterly">Quarterly (Academic Quarters)</SelectItem>
+                  <SelectItem value="yearly">Yearly (Academic Year)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
