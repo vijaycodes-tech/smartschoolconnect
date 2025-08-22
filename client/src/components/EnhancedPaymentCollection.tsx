@@ -464,7 +464,7 @@ export default function EnhancedPaymentCollection({
                   <div className="space-y-2 text-sm">
                     {(() => {
                       const amount = paymentAllocations["QUARTERLY_PAYMENT"];
-                      const currentQuarterOutstanding = getPaymentData(paymentStructure.type).quarterlyData?.outstandingAmount || 10000;
+                      const currentQuarterOutstanding = 10000; // Default quarter amount
                       const currentQuarter = Math.min(amount, currentQuarterOutstanding);
                       const advance = Math.max(0, amount - currentQuarterOutstanding);
                       
