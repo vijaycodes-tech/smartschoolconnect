@@ -1774,34 +1774,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const students = [
         {
           id: "1", firstName: "Rahul", lastName: "Kumar", className: "Class 10A", rollNumber: "101",
-          totalDue: 15000, paid: 12000, outstanding: 3000,
+          totalDue: 28000, paid: 20000, outstanding: 8000,
           feeBreakdown: [
-            { category: "Tuition Fee", amount: 8000, paid: 8000, due: 0, dueDate: "2025-08-05" },
-            { category: "Transport Fee", amount: 3000, paid: 2000, due: 1000, dueDate: "2025-08-05" },
-            { category: "Exam Fee", amount: 2000, paid: 1000, due: 1000, dueDate: "2025-08-10" },
-            { category: "Activity Fee", amount: 2000, paid: 1000, due: 1000, dueDate: "2025-08-15" }
+            { category: "Tuition Fee", amount: 12000, paid: 12000, due: 0, dueDate: "2025-08-05" },
+            { category: "Transport Fee", amount: 4000, paid: 3000, due: 1000, dueDate: "2025-08-05" },
+            { category: "Hostel Fee", amount: 6000, paid: 3000, due: 3000, dueDate: "2025-08-01" },
+            { category: "Mess Fee", amount: 3000, paid: 1000, due: 2000, dueDate: "2025-08-01" },
+            { category: "Library Fee", amount: 1000, paid: 500, due: 500, dueDate: "2025-08-10" },
+            { category: "Lab Fee", amount: 1500, paid: 500, due: 1000, dueDate: "2025-08-10" },
+            { category: "Exam Fee", amount: 500, paid: 0, due: 500, dueDate: "2025-08-15" }
           ],
           status: "partial"
         },
         {
           id: "2", firstName: "Priya", lastName: "Singh", className: "Class 10A", rollNumber: "102",
-          totalDue: 15000, paid: 15000, outstanding: 0,
+          totalDue: 25000, paid: 25000, outstanding: 0,
           feeBreakdown: [
-            { category: "Tuition Fee", amount: 8000, paid: 8000, due: 0, dueDate: "2025-08-05" },
-            { category: "Transport Fee", amount: 3000, paid: 3000, due: 0, dueDate: "2025-08-05" },
-            { category: "Exam Fee", amount: 2000, paid: 2000, due: 0, dueDate: "2025-08-10" },
-            { category: "Activity Fee", amount: 2000, paid: 2000, due: 0, dueDate: "2025-08-15" }
+            { category: "Tuition Fee", amount: 12000, paid: 12000, due: 0, dueDate: "2025-08-05" },
+            { category: "Transport Fee", amount: 4000, paid: 4000, due: 0, dueDate: "2025-08-05" },
+            { category: "Hostel Fee", amount: 6000, paid: 6000, due: 0, dueDate: "2025-08-01" },
+            { category: "Mess Fee", amount: 3000, paid: 3000, due: 0, dueDate: "2025-08-01" },
+            { category: "Library Fee", amount: 1000, paid: 1000, due: 0, dueDate: "2025-08-10" },
+            { category: "Lab Fee", amount: 1500, paid: 1500, due: 0, dueDate: "2025-08-10" },
+            { category: "Exam Fee", amount: 500, paid: 500, due: 0, dueDate: "2025-08-15" }
           ],
           status: "paid"
         },
         {
           id: "3", firstName: "Amit", lastName: "Sharma", className: "Class 10B", rollNumber: "103",
-          totalDue: 15000, paid: 0, outstanding: 15000,
+          totalDue: 22000, paid: 5000, outstanding: 17000,
           feeBreakdown: [
-            { category: "Tuition Fee", amount: 8000, paid: 0, due: 8000, dueDate: "2025-08-05" },
-            { category: "Transport Fee", amount: 3000, paid: 0, due: 3000, dueDate: "2025-08-05" },
-            { category: "Exam Fee", amount: 2000, paid: 0, due: 2000, dueDate: "2025-08-10" },
-            { category: "Activity Fee", amount: 2000, paid: 0, due: 2000, dueDate: "2025-08-15" }
+            { category: "Tuition Fee", amount: 12000, paid: 5000, due: 7000, dueDate: "2025-08-05" },
+            { category: "Transport Fee", amount: 4000, paid: 0, due: 4000, dueDate: "2025-08-05" },
+            { category: "Library Fee", amount: 1000, paid: 0, due: 1000, dueDate: "2025-08-10" },
+            { category: "Lab Fee", amount: 1500, paid: 0, due: 1500, dueDate: "2025-08-10" },
+            { category: "Exam Fee", amount: 500, paid: 0, due: 500, dueDate: "2025-08-15" },
+            { category: "Miscellaneous", amount: 3000, paid: 0, due: 3000, dueDate: "2025-08-20" }
+          ],
+          status: "unpaid"
+        },
+        {
+          id: "4", firstName: "Sneha", lastName: "Patel", className: "Class 11A", rollNumber: "201",
+          totalDue: 30000, paid: 15000, outstanding: 15000,
+          feeBreakdown: [
+            { category: "Tuition Fee", amount: 15000, paid: 10000, due: 5000, dueDate: "2025-08-05" },
+            { category: "Transport Fee", amount: 5000, paid: 2500, due: 2500, dueDate: "2025-08-05" },
+            { category: "Hostel Fee", amount: 7000, paid: 2500, due: 4500, dueDate: "2025-08-01" },
+            { category: "Mess Fee", amount: 3000, paid: 0, due: 3000, dueDate: "2025-08-01" }
+          ],
+          status: "partial"
+        },
+        {
+          id: "5", firstName: "Arjun", lastName: "Reddy", className: "Class 12A", rollNumber: "301",
+          totalDue: 35000, paid: 0, outstanding: 35000,
+          feeBreakdown: [
+            { category: "Tuition Fee", amount: 18000, paid: 0, due: 18000, dueDate: "2025-08-05" },
+            { category: "Transport Fee", amount: 6000, paid: 0, due: 6000, dueDate: "2025-08-05" },
+            { category: "Hostel Fee", amount: 8000, paid: 0, due: 8000, dueDate: "2025-08-01" },
+            { category: "Mess Fee", amount: 3000, paid: 0, due: 3000, dueDate: "2025-08-01" }
           ],
           status: "unpaid"
         }
