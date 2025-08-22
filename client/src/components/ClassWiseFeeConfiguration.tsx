@@ -20,6 +20,14 @@ import {
 } from "lucide-react";
 import { formatCurrency } from "@/lib/feeCalculator";
 
+interface FeeComponent {
+  id: string;
+  name: string;
+  amount: number;
+  category: string;
+  optional: boolean;
+}
+
 interface ClassFeeConfiguration {
   className: string;
   section?: string;
@@ -31,14 +39,9 @@ interface ClassFeeConfiguration {
     q4: number;
   };
   componentBreakdown?: {
-    tuition: number;
-    transport: number;
-    library: number;
-    laboratory: number;
-    sports: number;
-    examination: number;
-    other: number;
+    [key: string]: number;
   };
+  feeComponents?: FeeComponent[];
   partialMaxConfig?: {
     maximumAnnualFee: number;
     minimumPercentage: number;
@@ -65,6 +68,17 @@ export default function ClassWiseFeeConfiguration({
     "6th", "7th", "8th", "9th", "10th", "11th", "12th"
   ]);
 
+  // Default fee components
+  const [availableComponents, setAvailableComponents] = useState<FeeComponent[]>([
+    { id: "tuition", name: "Tuition", amount: 0, category: "Academic", optional: false },
+    { id: "transport", name: "Transport", amount: 0, category: "Transport", optional: true },
+    { id: "library", name: "Library", amount: 0, category: "Academic", optional: true },
+    { id: "laboratory", name: "Laboratory", amount: 0, category: "Academic", optional: true },
+  ]);
+
+  const [newComponentName, setNewComponentName] = useState("");
+  const [newComponentCategory, setNewComponentCategory] = useState("Academic");
+
   const [configurations, setConfigurations] = useState<ClassFeeConfiguration[]>(
     classes.map(className => ({
       className,
@@ -72,17 +86,69 @@ export default function ClassWiseFeeConfiguration({
       quarterlyBreakdown: paymentStructureType === "QUARTERLY" ? {
         q1: 0, q2: 0, q3: 0, q4: 0
       } : undefined,
-      componentBreakdown: paymentStructureType === "COMPONENT_BASED" ? {
-        tuition: 0, transport: 0, library: 0, laboratory: 0, 
-        sports: 0, examination: 0, other: 0
-      } : undefined,
+      componentBreakdown: paymentStructureType === "COMPONENT_BASED" ? 
+        availableComponents.reduce((acc, comp) => ({ ...acc, [comp.id]: 0 }), {} as { [key: string]: number }) : undefined,
+      feeComponents: paymentStructureType === "COMPONENT_BASED" ? [...availableComponents] : undefined,
       partialMaxConfig: paymentStructureType === "PARTIAL_MAX" ? {
         maximumAnnualFee: 0,
         minimumPercentage: 60,
-        flexibilityOptions: ["Monthly", "Quarterly", "Half-yearly"]
-      } : undefined
+        flexibilityOptions: []
+      } : undefined,
     }))
   );
+
+  // Component management functions
+  const addNewComponent = () => {
+    if (!newComponentName.trim()) return;
+    
+    const newComponent: FeeComponent = {
+      id: newComponentName.toLowerCase().replace(/\s+/g, '_'),
+      name: newComponentName,
+      amount: 0,
+      category: newComponentCategory,
+      optional: true
+    };
+
+    // Add to available components
+    setAvailableComponents(prev => [...prev, newComponent]);
+
+    // Add to all class configurations
+    setConfigurations(prev => prev.map(config => ({
+      ...config,
+      feeComponents: config.feeComponents ? [...config.feeComponents, newComponent] : [newComponent],
+      componentBreakdown: config.componentBreakdown ? {
+        ...config.componentBreakdown,
+        [newComponent.id]: 0
+      } : { [newComponent.id]: 0 }
+    })));
+
+    setNewComponentName("");
+  };
+
+  const removeComponent = (componentId: string) => {
+    // Remove from available components
+    setAvailableComponents(prev => prev.filter(comp => comp.id !== componentId));
+
+    // Remove from all class configurations
+    setConfigurations(prev => prev.map(config => ({
+      ...config,
+      feeComponents: config.feeComponents?.filter(comp => comp.id !== componentId),
+      componentBreakdown: config.componentBreakdown ? 
+        Object.fromEntries(Object.entries(config.componentBreakdown).filter(([key]) => key !== componentId)) : undefined
+    })));
+  };
+
+  const updateComponentAmount = (className: string, componentId: string, amount: number) => {
+    setConfigurations(prev => prev.map(config => 
+      config.className === className ? {
+        ...config,
+        componentBreakdown: config.componentBreakdown ? {
+          ...config.componentBreakdown,
+          [componentId]: amount
+        } : { [componentId]: amount }
+      } : config
+    ));
+  };
 
   const updateClassConfiguration = (className: string, updates: Partial<ClassFeeConfiguration>) => {
     setConfigurations(prev => prev.map(config => 
@@ -107,16 +173,28 @@ export default function ClassWiseFeeConfiguration({
 
   const autoDistributeComponents = (className: string, totalFee: number) => {
     if (paymentStructureType === "COMPONENT_BASED") {
-      // Default distribution percentages
-      const distribution = {
-        tuition: 0.60,      // 60%
-        transport: 0.15,    // 15%
-        library: 0.05,      // 5%
-        laboratory: 0.08,   // 8%
-        sports: 0.05,       // 5%
-        examination: 0.04,  // 4%
-        other: 0.03        // 3%
-      };
+      const config = configurations.find(c => c.className === className);
+      if (!config?.feeComponents) return;
+
+      const totalComponents = config.feeComponents.length;
+      const equalAmount = Math.round(totalFee / totalComponents);
+      
+      const componentBreakdown: { [key: string]: number } = {};
+      config.feeComponents.forEach((comp, index) => {
+        if (index === config.feeComponents!.length - 1) {
+          // Last component gets the remainder to avoid rounding errors
+          componentBreakdown[comp.id] = totalFee - (equalAmount * (totalComponents - 1));
+        } else {
+          componentBreakdown[comp.id] = equalAmount;
+        }
+      });
+
+      updateClassConfiguration(className, {
+        totalAnnualFee: totalFee,
+        componentBreakdown
+      });
+    }
+  };
 
       const componentBreakdown = {
         tuition: Math.round(totalFee * distribution.tuition),
@@ -202,6 +280,77 @@ export default function ClassWiseFeeConfiguration({
           <div className="mt-2 text-sm">{explanation.note}</div>
         </AlertDescription>
       </Alert>
+
+      {/* Component Management Section - Only for Component-Based */}
+      {paymentStructureType === "COMPONENT_BASED" && (
+        <Card className="border-green-200 bg-green-50">
+          <CardHeader>
+            <CardTitle className="text-green-800 flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              Manage Fee Components
+            </CardTitle>
+            <CardDescription className="text-green-700">
+              Add or remove fee breakdown components that will be used for all classes
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {/* Current Components */}
+              <div>
+                <Label className="text-sm font-medium">Current Components:</Label>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
+                  {availableComponents.map((component) => (
+                    <div key={component.id} className="flex items-center justify-between p-2 bg-white border rounded">
+                      <span className="text-sm">{component.name}</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeComponent(component.id)}
+                        className="h-6 w-6 p-0 hover:bg-red-100"
+                        disabled={component.id === "tuition"} // Prevent removing tuition
+                      >
+                        <Trash2 className="h-3 w-3 text-red-600" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Add New Component */}
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Component name (e.g., Sports, Activity)"
+                  value={newComponentName}
+                  onChange={(e) => setNewComponentName(e.target.value)}
+                  className="flex-1"
+                />
+                <Select value={newComponentCategory} onValueChange={setNewComponentCategory}>
+                  <SelectTrigger className="w-32">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Academic">Academic</SelectItem>
+                    <SelectItem value="Transport">Transport</SelectItem>
+                    <SelectItem value="Activity">Activity</SelectItem>
+                    <SelectItem value="Other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button onClick={addNewComponent} disabled={!newComponentName.trim()}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add
+                </Button>
+              </div>
+
+              <Alert className="bg-yellow-50 border-yellow-200">
+                <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                <AlertDescription className="text-yellow-800">
+                  <strong>Note:</strong> Adding or removing components will affect all classes. Changes will be applied immediately to all class configurations.
+                </AlertDescription>
+              </Alert>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Configuration for each class */}
       <div className="grid gap-4">
@@ -289,10 +438,11 @@ export default function ClassWiseFeeConfiguration({
                       )}
                       {paymentStructureType === "COMPONENT_BASED" && config.componentBreakdown && (
                         <div className="text-sm space-y-1">
-                          <div>Tuition: {formatCurrency(config.componentBreakdown.tuition)}</div>
-                          <div>Transport: {formatCurrency(config.componentBreakdown.transport)}</div>
-                          <div>Library: {formatCurrency(config.componentBreakdown.library)}</div>
-                          <div>Laboratory: {formatCurrency(config.componentBreakdown.laboratory)}</div>
+                          {availableComponents.map((component) => (
+                            <div key={component.id}>
+                              {component.name}: {formatCurrency(config.componentBreakdown?.[component.id] || 0)}
+                            </div>
+                          ))}
                         </div>
                       )}
                       {paymentStructureType === "PARTIAL_MAX" && config.partialMaxConfig && (
