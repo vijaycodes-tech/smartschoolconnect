@@ -34,6 +34,12 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
   const [expenseFormOpen, setExpenseFormOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
 
+  // Helper function for random colors
+  const getRandomColor = () => {
+    const colors = ['#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#8dd1e1', '#d084d0'];
+    return colors[Math.floor(Math.random() * colors.length)];
+  };
+
   // Sample expense data
   const sampleExpenses: Expense[] = [
     {
@@ -175,11 +181,6 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
         remaining: budget.amount - spent
       };
     });
-  };
-
-  const getRandomColor = () => {
-    const colors = ['#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#8dd1e1', '#d084d0'];
-    return colors[Math.floor(Math.random() * colors.length)];
   };
 
   const filteredExpenses = useMemo(() => {
