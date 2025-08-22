@@ -34,7 +34,7 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
   const [expenseFormOpen, setExpenseFormOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
 
-  // Helper function for random colors
+  // Helper functions
   const getRandomColor = () => {
     const colors = ['#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#8dd1e1', '#d084d0'];
     return colors[Math.floor(Math.random() * colors.length)];
@@ -127,6 +127,24 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
     }
   ];
 
+  // Helper function for budget calculations
+  const calculateBudgetUtilization = () => {
+    return sampleBudgets.map(budget => {
+      const categoryExpenses = sampleExpenses.filter(exp => 
+        exp.categoryId === budget.categoryId && exp.costCenterId === budget.costCenterId
+      );
+      const spent = categoryExpenses.reduce((sum, exp) => sum + exp.total, 0);
+      const utilization = (spent / budget.amount) * 100;
+      
+      return {
+        ...budget,
+        spent,
+        utilization,
+        remaining: budget.amount - spent
+      };
+    });
+  };
+
   // Dashboard calculations
   const dashboardStats = useMemo(() => {
     const currentMonth = sampleExpenses.filter(exp => 
@@ -165,23 +183,6 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
       budgetUtilization: calculateBudgetUtilization()
     };
   }, [sampleExpenses]);
-
-  const calculateBudgetUtilization = () => {
-    return sampleBudgets.map(budget => {
-      const categoryExpenses = sampleExpenses.filter(exp => 
-        exp.categoryId === budget.categoryId && exp.costCenterId === budget.costCenterId
-      );
-      const spent = categoryExpenses.reduce((sum, exp) => sum + exp.total, 0);
-      const utilization = (spent / budget.amount) * 100;
-      
-      return {
-        ...budget,
-        spent,
-        utilization,
-        remaining: budget.amount - spent
-      };
-    });
-  };
 
   const filteredExpenses = useMemo(() => {
     return sampleExpenses.filter(expense => {
