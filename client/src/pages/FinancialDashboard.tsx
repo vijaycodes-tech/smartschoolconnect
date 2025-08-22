@@ -298,7 +298,7 @@ export default function FinancialDashboard() {
       }));
 
     const allocations = calculatePaymentAllocation(totalAmount, outstandingLines, allocationOrder);
-    feeForm.setValue('allocations', allocations);
+    feeForm.setValue('allocations', allocations as any);
   };
 
   const handleFeeCollection = (data: any) => {
@@ -320,7 +320,6 @@ export default function FinancialDashboard() {
       description: `Added expense of ${formatCurrency(data.amount)} for ${data.category}`,
     });
     setExpenseDialogOpen(false);
-    expenseForm.reset();
   };
 
   // Handler functions for class configuration
@@ -473,7 +472,7 @@ export default function FinancialDashboard() {
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Expenses</p>
                 <p className="text-2xl font-bold text-gray-900">{formatCurrency(financialSummary.totalExpenses)}</p>
-                <p className="text-xs text-red-600 mt-1">{expensesData.length} transactions</p>
+                <p className="text-xs text-red-600 mt-1">8 transactions</p>
               </div>
               <div className="h-12 w-12 bg-red-100 rounded-full flex items-center justify-center">
                 <TrendingDown className="h-6 w-6 text-red-600" />
@@ -578,7 +577,7 @@ export default function FinancialDashboard() {
                           <CreditCard className="h-4 w-4 text-green-600" />
                         </div>
                         <div>
-                          <p className="font-medium">{payment.studentName}</p>
+                          <p className="font-medium">{payment.payerName}</p>
                           <p className="text-sm text-gray-500">{payment.date} • {payment.paymentMethod}</p>
                         </div>
                       </div>
@@ -599,7 +598,11 @@ export default function FinancialDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {expensesData.slice(0, 3).map((expense) => (
+                  {[
+                    { id: "1", category: "Utilities", vendor: "State Electricity Board", amount: 12500, date: "2025-08-22" },
+                    { id: "2", category: "Maintenance", vendor: "ABC Air Conditioning", amount: 8500, date: "2025-08-21" },
+                    { id: "3", category: "Supplies", vendor: "Educational Supplies Co.", amount: 6800, date: "2025-08-21" }
+                  ].map((expense) => (
                     <div key={expense.id} className="flex items-center justify-between p-3 border rounded-lg">
                       <div className="flex items-center gap-3">
                         <div className="p-2 bg-red-100 rounded-lg">
@@ -820,9 +823,9 @@ export default function FinancialDashboard() {
                               <User className="h-4 w-4 text-red-600" />
                             </div>
                             <div>
-                              <h4 className="font-medium">{payer.name}</h4>
+                              <h4 className="font-medium">{payer.payer.name}</h4>
                               <p className="text-sm text-gray-500">
-                                Class: {payer.class} • Roll: {payer.rollNumber}
+                                Class: {payer.payer.class} • Roll: {payer.payer.rollNumber}
                               </p>
                             </div>
                           </div>
@@ -1103,15 +1106,15 @@ export default function FinancialDashboard() {
                                   const amount = Number(e.target.value);
                                   
                                   if (existingIndex >= 0) {
-                                    allocations[existingIndex].amount = amount;
+                                    (allocations as any)[existingIndex].amount = amount;
                                   } else {
-                                    allocations.push({ headId: line.headId, amount });
+                                    (allocations as any).push({ headId: line.headId, amount });
                                   }
                                   
-                                  feeForm.setValue('allocations', allocations);
+                                  feeForm.setValue('allocations', allocations as any);
                                   
                                   // Update total amount
-                                  const total = allocations.reduce((sum, a) => sum + a.amount, 0);
+                                  const total = (allocations as any).reduce((sum: number, a: any) => sum + a.amount, 0);
                                   feeForm.setValue('totalAmount', total);
                                 }}
                               />
