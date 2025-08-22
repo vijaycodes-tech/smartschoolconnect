@@ -555,23 +555,26 @@ function QuarterlyPayment({
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-3 border rounded bg-blue-50">
-            <div>
+          <div className="space-y-3">
+            <div className="p-3 border rounded bg-blue-50">
               <div className="font-medium">Current Quarter Payment</div>
-              <div className="text-sm text-gray-500">Outstanding: {formatCurrency(quarterlyData.outstandingAmount)}</div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Label>Amount:</Label>
-              <Input
-                type="number"
-                value={paymentAllocations["QUARTERLY_PAYMENT"] || 0}
-                onChange={(e) => setPaymentAllocations(prev => ({ 
-                  ...prev, 
-                  "QUARTERLY_PAYMENT": Number(e.target.value) 
-                }))}
-                className="w-32"
-                max={quarterlyData.outstandingAmount}
-              />
+              <div className="text-sm text-gray-500 mb-3">Outstanding: {formatCurrency(quarterlyData.outstandingAmount)}</div>
+              
+              <div className="space-y-2">
+                <Label>Amount:</Label>
+                <Input
+                  type="number"
+                  placeholder="Enter amount to collect"
+                  value={paymentAllocations["QUARTERLY_PAYMENT"] || ''}
+                  onChange={(e) => setPaymentAllocations(prev => ({ 
+                    ...prev, 
+                    "QUARTERLY_PAYMENT": Number(e.target.value) 
+                  }))}
+                  className="w-full"
+                  max={quarterlyData.outstandingAmount}
+                />
+                <div className="text-xs text-gray-500">Maximum: {formatCurrency(quarterlyData.outstandingAmount)}</div>
+              </div>
             </div>
           </div>
         </CardContent>
