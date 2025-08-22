@@ -900,7 +900,7 @@ export default function FinancialDashboard() {
 
       {/* Fee Collection Dialog */}
       <Dialog open={feeCollectionDialogOpen} onOpenChange={setFeeCollectionDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Collect Fee Payment</DialogTitle>
             <DialogDescription>
@@ -996,64 +996,67 @@ export default function FinancialDashboard() {
               {selectedPayer && (
                 <div className="space-y-3">
                   <Label>Fee Breakdown - Outstanding Amounts</Label>
-                  {selectedPayer.invoice.lines
-                    .filter(line => line.outstanding > 0)
-                    .map((line, index) => {
-                      const allocation = feeForm.watch('allocations')?.find(a => a.headId === line.headId);
-                      return (
-                        <div key={line.headId} className="grid grid-cols-4 gap-3 items-center p-3 border rounded-lg">
-                          <div>
-                            <p className="font-medium">{line.headName}</p>
-                            <p className="text-sm text-gray-500">{line.category}</p>
+                  <div className="max-h-64 overflow-y-auto space-y-2">
+                    {selectedPayer.invoice.lines
+                      .filter(line => line.outstanding > 0)
+                      .map((line, index) => {
+                        const allocation = feeForm.watch('allocations')?.find(a => a.headId === line.headId);
+                        return (
+                          <div key={line.headId} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-center p-3 border rounded-lg">
+                            <div>
+                              <p className="font-medium text-sm">{line.headName}</p>
+                              <p className="text-xs text-gray-500">{line.category}</p>
+                            </div>
+                            <div>
+                              <p className="text-sm text-gray-500">Outstanding: {formatCurrency(line.outstanding)}</p>
+                              {line.lateFeeAmount > 0 && <p className="text-xs text-red-500">Late Fee: {formatCurrency(line.lateFeeAmount)}</p>}
+                            </div>
+                            <div>
+                              <Input
+                                type="number"
+                                placeholder="Amount"
+                                max={line.outstanding}
+                                value={allocation?.amount || 0}
+                                className="text-sm"
+                                onChange={(e) => {
+                                  const allocations = feeForm.getValues('allocations') || [];
+                                  const existingIndex = allocations.findIndex(a => a.headId === line.headId);
+                                  const amount = Number(e.target.value);
+                                  
+                                  if (existingIndex >= 0) {
+                                    allocations[existingIndex].amount = amount;
+                                  } else {
+                                    allocations.push({ headId: line.headId, amount });
+                                  }
+                                  
+                                  feeForm.setValue('allocations', allocations);
+                                  
+                                  // Update total amount
+                                  const total = allocations.reduce((sum, a) => sum + a.amount, 0);
+                                  feeForm.setValue('totalAmount', total);
+                                }}
+                              />
+                            </div>
+                            <div className="text-xs text-gray-500">
+                              Max: {formatCurrency(line.outstanding)}
+                            </div>
                           </div>
-                          <div>
-                            <p className="text-sm text-gray-500">Outstanding: {formatCurrency(line.outstanding)}</p>
-                            {line.lateFeeAmount > 0 && <p className="text-xs text-red-500">Late Fee: {formatCurrency(line.lateFeeAmount)}</p>}
-                          </div>
-                          <div>
-                            <Input
-                              type="number"
-                              placeholder="Amount"
-                              max={line.outstanding}
-                              value={allocation?.amount || 0}
-                              onChange={(e) => {
-                                const allocations = feeForm.getValues('allocations') || [];
-                                const existingIndex = allocations.findIndex(a => a.headId === line.headId);
-                                const amount = Number(e.target.value);
-                                
-                                if (existingIndex >= 0) {
-                                  allocations[existingIndex].amount = amount;
-                                } else {
-                                  allocations.push({ headId: line.headId, amount });
-                                }
-                                
-                                feeForm.setValue('allocations', allocations);
-                                
-                                // Update total amount
-                                const total = allocations.reduce((sum, a) => sum + a.amount, 0);
-                                feeForm.setValue('totalAmount', total);
-                              }}
-                            />
-                          </div>
-                          <div className="text-sm text-gray-500">
-                            Max: {formatCurrency(line.outstanding)}
-                          </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                  </div>
                 </div>
               )}
 
               {/* Late Fee and Waiver Options */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   control={feeForm.control}
                   name="applyLateFee"
                   render={({ field }) => (
                     <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
                       <div className="space-y-0.5">
-                        <FormLabel>Apply Late Fee</FormLabel>
-                        <p className="text-sm text-gray-500">Add late fee if overdue</p>
+                        <FormLabel className="text-sm">Apply Late Fee</FormLabel>
+                        <p className="text-xs text-gray-500">Add late fee if overdue</p>
                       </div>
                       <FormControl>
                         <Switch checked={field.value} onCheckedChange={field.onChange} />
@@ -1067,11 +1070,12 @@ export default function FinancialDashboard() {
                   name="waiverAmount"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Waiver Amount</FormLabel>
+                      <FormLabel className="text-sm">Waiver Amount</FormLabel>
                       <FormControl>
                         <Input 
                           type="number" 
                           placeholder="Discount amount" 
+                          className="text-sm"
                           {...field} 
                           onChange={e => field.onChange(Number(e.target.value))}
                         />
@@ -1098,8 +1102,8 @@ export default function FinancialDashboard() {
 
               {/* Payment Summary */}
               {selectedPayer && feeForm.watch('totalAmount') > 0 && (
-                <div className="p-4 bg-gray-50 rounded-lg">
-                  <h4 className="font-medium mb-2">Payment Summary</h4>
+                <div className="p-3 bg-gray-50 rounded-lg">
+                  <h4 className="font-medium mb-2 text-sm">Payment Summary</h4>
                   <div className="space-y-1 text-sm">
                     <div className="flex justify-between">
                       <span>Subtotal:</span>
@@ -1109,20 +1113,20 @@ export default function FinancialDashboard() {
                       <span>Waiver:</span>
                       <span className="text-red-600">-{formatCurrency(feeForm.watch('waiverAmount') || 0)}</span>
                     </div>
-                    <hr className="my-2" />
+                    <hr className="my-1" />
                     <div className="flex justify-between font-medium">
                       <span>Total to Collect:</span>
-                      <span>{formatCurrency((feeForm.watch('totalAmount') || 0) - (feeForm.watch('waiverAmount') || 0))}</span>
+                      <span className="text-blue-600">{formatCurrency((feeForm.watch('totalAmount') || 0) - (feeForm.watch('waiverAmount') || 0))}</span>
                     </div>
                   </div>
                 </div>
               )}
 
-              <DialogFooter>
+              <DialogFooter className="sticky bottom-0 bg-white pt-4 border-t">
                 <Button type="button" variant="outline" onClick={() => setFeeCollectionDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit">
+                <Button type="submit" disabled={feeForm.watch('totalAmount') <= 0}>
                   <CreditCard className="h-4 w-4 mr-2" />
                   Collect Payment
                 </Button>
