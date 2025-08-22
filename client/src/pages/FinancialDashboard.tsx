@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Switch } from "@/components/ui/switch";
 import { 
   Calculator, 
   Receipt, 
@@ -45,7 +47,12 @@ import {
   Settings,
   MessageCircle,
   PhoneCall,
-  Smartphone
+  Smartphone,
+  ChevronDown,
+  ChevronUp,
+  Percent,
+  Minus,
+  RotateCcw
 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
@@ -53,31 +60,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, LineChart, Line, ResponsiveContainer } from 'recharts';
+import { sampleFeeSchema, samplePayers, FeeSchemaConfig, Payer, FeeInvoice, FeeHead } from "@shared/feeSchema";
+import { FeeCalculator, formatCurrency, formatDate, calculatePaymentAllocation, evaluateCalculatorExpression } from "@/lib/feeCalculator";
 
-// Comprehensive data interfaces
-interface Student {
-  id: string;
-  firstName: string;
-  lastName: string;
-  className: string;
-  rollNumber: string;
-  totalDue: number;
-  paid: number;
-  outstanding: number;
-  status: 'paid' | 'partial' | 'unpaid';
-  feeBreakdown: FeeComponent[];
-  lastPayment?: string;
-  parentContact: string;
-}
-
-interface FeeComponent {
-  category: string;
-  amount: number;
-  paid: number;
-  due: number;
-  dueDate: string;
-}
-
+// Additional interfaces for expenses and payments
 interface Expense {
   id: string;
   date: string;
@@ -91,8 +77,8 @@ interface Expense {
 
 interface PaymentRecord {
   id: string;
-  studentId: string;
-  studentName: string;
+  payerId: string;
+  payerName: string;
   amount: number;
   paymentMethod: string;
   date: string;
@@ -100,17 +86,26 @@ interface PaymentRecord {
   status: string;
 }
 
+interface PayerWithInvoice extends Payer {
+  invoice: FeeInvoice;
+  status: 'paid' | 'partial' | 'unpaid' | 'overdue';
+  lastPayment?: string;
+}
+
 // Form schemas
 const feeCollectionSchema = z.object({
-  studentId: z.string(),
+  payerId: z.string(),
   paymentMethod: z.string(),
   referenceNumber: z.string().optional(),
   remarks: z.string().optional(),
-  feeComponents: z.array(z.object({
-    category: z.string(),
-    amountDue: z.number(),
-    amountPaid: z.number()
-  }))
+  totalAmount: z.number(),
+  allocations: z.array(z.object({
+    headId: z.string(),
+    amount: z.number()
+  })),
+  applyLateFee: z.boolean().default(false),
+  waiverAmount: z.number().default(0),
+  waiverReason: z.string().optional()
 });
 
 const expenseSchema = z.object({
@@ -124,21 +119,30 @@ const expenseSchema = z.object({
 export default function FinancialDashboard() {
   const { toast } = useToast();
   const [selectedTab, setSelectedTab] = useState("overview");
-  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [selectedPayer, setSelectedPayer] = useState<PayerWithInvoice | null>(null);
   const [feeCollectionDialogOpen, setFeeCollectionDialogOpen] = useState(false);
   const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [allocationOrder, setAllocationOrder] = useState<'priority' | 'oldest'>('priority');
+  
+  // Fee schema state
+  const [feeSchema] = useState<FeeSchemaConfig>(sampleFeeSchema);
 
   // Forms
   const feeForm = useForm({
     resolver: zodResolver(feeCollectionSchema),
     defaultValues: {
-      studentId: "",
+      payerId: "",
       paymentMethod: "cash",
       referenceNumber: "",
       remarks: "",
-      feeComponents: []
+      totalAmount: 0,
+      allocations: [],
+      applyLateFee: false,
+      waiverAmount: 0,
+      waiverReason: ""
     }
   });
 
@@ -153,69 +157,55 @@ export default function FinancialDashboard() {
     }
   });
 
-  // Mock comprehensive data
-  const studentsData: Student[] = [
-    {
-      id: "1", firstName: "Rahul", lastName: "Kumar", className: "Class 10A", rollNumber: "101",
-      totalDue: 28000, paid: 20000, outstanding: 8000, status: "partial", parentContact: "+91-9876543210",
-      lastPayment: "2025-08-15",
-      feeBreakdown: [
-        { category: "Tuition Fee", amount: 12000, paid: 12000, due: 0, dueDate: "2025-08-05" },
-        { category: "Transport Fee", amount: 4000, paid: 3000, due: 1000, dueDate: "2025-08-05" },
-        { category: "Hostel Fee", amount: 6000, paid: 3000, due: 3000, dueDate: "2025-08-01" },
-        { category: "Mess Fee", amount: 3000, paid: 1000, due: 2000, dueDate: "2025-08-01" },
-        { category: "Library Fee", amount: 1000, paid: 500, due: 500, dueDate: "2025-08-10" },
-        { category: "Lab Fee", amount: 1500, paid: 500, due: 1000, dueDate: "2025-08-10" },
-        { category: "Exam Fee", amount: 500, paid: 0, due: 500, dueDate: "2025-08-15" }
-      ]
-    },
-    {
-      id: "2", firstName: "Priya", lastName: "Singh", className: "Class 10A", rollNumber: "102",
-      totalDue: 25000, paid: 25000, outstanding: 0, status: "paid", parentContact: "+91-9876543211",
-      lastPayment: "2025-08-10",
-      feeBreakdown: [
-        { category: "Tuition Fee", amount: 12000, paid: 12000, due: 0, dueDate: "2025-08-05" },
-        { category: "Transport Fee", amount: 4000, paid: 4000, due: 0, dueDate: "2025-08-05" },
-        { category: "Hostel Fee", amount: 6000, paid: 6000, due: 0, dueDate: "2025-08-01" },
-        { category: "Mess Fee", amount: 3000, paid: 3000, due: 0, dueDate: "2025-08-01" }
-      ]
-    },
-    {
-      id: "3", firstName: "Amit", lastName: "Sharma", className: "Class 10B", rollNumber: "103",
-      totalDue: 22000, paid: 5000, outstanding: 17000, status: "unpaid", parentContact: "+91-9876543212",
-      lastPayment: "2025-07-20",
-      feeBreakdown: [
-        { category: "Tuition Fee", amount: 12000, paid: 5000, due: 7000, dueDate: "2025-08-05" },
-        { category: "Transport Fee", amount: 4000, paid: 0, due: 4000, dueDate: "2025-08-05" },
-        { category: "Library Fee", amount: 1000, paid: 0, due: 1000, dueDate: "2025-08-10" },
-        { category: "Lab Fee", amount: 1500, paid: 0, due: 1500, dueDate: "2025-08-10" },
-        { category: "Exam Fee", amount: 500, paid: 0, due: 500, dueDate: "2025-08-15" },
-        { category: "Miscellaneous", amount: 3000, paid: 0, due: 3000, dueDate: "2025-08-20" }
-      ]
-    },
-    {
-      id: "4", firstName: "Sneha", lastName: "Patel", className: "Class 11A", rollNumber: "201",
-      totalDue: 30000, paid: 15000, outstanding: 15000, status: "partial", parentContact: "+91-9876543213",
-      lastPayment: "2025-08-12",
-      feeBreakdown: [
-        { category: "Tuition Fee", amount: 15000, paid: 10000, due: 5000, dueDate: "2025-08-05" },
-        { category: "Transport Fee", amount: 5000, paid: 2500, due: 2500, dueDate: "2025-08-05" },
-        { category: "Hostel Fee", amount: 7000, paid: 2500, due: 4500, dueDate: "2025-08-01" },
-        { category: "Mess Fee", amount: 3000, paid: 0, due: 3000, dueDate: "2025-08-01" }
-      ]
-    },
-    {
-      id: "5", firstName: "Arjun", lastName: "Reddy", className: "Class 12A", rollNumber: "301",
-      totalDue: 35000, paid: 0, outstanding: 35000, status: "unpaid", parentContact: "+91-9876543214",
-      lastPayment: "Never",
-      feeBreakdown: [
-        { category: "Tuition Fee", amount: 18000, paid: 0, due: 18000, dueDate: "2025-08-05" },
-        { category: "Transport Fee", amount: 6000, paid: 0, due: 6000, dueDate: "2025-08-05" },
-        { category: "Hostel Fee", amount: 8000, paid: 0, due: 8000, dueDate: "2025-08-01" },
-        { category: "Mess Fee", amount: 3000, paid: 0, due: 3000, dueDate: "2025-08-01" }
-      ]
-    }
-  ];
+  // Generate payers with invoices using fee calculator
+  const payersWithInvoices: PayerWithInvoice[] = useMemo(() => {
+    return samplePayers.map(payer => {
+      const calculator = new FeeCalculator(feeSchema, payer);
+      
+      // Simulate some existing payments for demo
+      const existingPayments: { [headId: string]: number } = {};
+      if (payer.id === "2") { // Priya Singh - fully paid
+        existingPayments["TUITION"] = 10000; // Scholarship applied
+        existingPayments["TRANSPORT"] = 4000;
+        existingPayments["HOSTEL"] = 8000;
+        existingPayments["MESS"] = 3000;
+        existingPayments["LIB"] = 1000;
+      } else if (payer.id === "1") { // Rahul Kumar - partial
+        existingPayments["TUITION"] = 20000;
+        existingPayments["TRANSPORT"] = 3000;
+        existingPayments["LIB"] = 500;
+      } else if (payer.id === "3") { // Amit Sharma - minimal payment
+        existingPayments["TUITION"] = 5000;
+      } else if (payer.id === "4") { // Sneha Patel - partial with sports
+        existingPayments["TUITION"] = 20000;
+        existingPayments["TRANSPORT"] = 2000;
+        existingPayments["SPORTS"] = 300; // Discounted sports fee
+      }
+      // Arjun Reddy (#5) has no payments
+
+      const invoice = calculator.generateInvoice(
+        "2025-08-01",
+        "2025-08-31",
+        existingPayments
+      );
+
+      let status: 'paid' | 'partial' | 'unpaid' | 'overdue' = 'unpaid';
+      if (invoice.outstandingTotal === 0) {
+        status = 'paid';
+      } else if (invoice.paidTotal > 0) {
+        status = 'partial';
+      } else if (new Date() > new Date(invoice.dueDate)) {
+        status = 'overdue';
+      }
+
+      return {
+        ...payer,
+        invoice,
+        status,
+        lastPayment: Object.keys(existingPayments).length > 0 ? "2025-08-15" : undefined
+      };
+    });
+  }, [feeSchema]);
 
   const expensesData: Expense[] = [
     { id: "1", date: "2025-08-20", category: "Utilities", vendor: "State Electricity Board", amount: 25000, paymentMethod: "Bank Transfer", status: "paid", description: "Monthly electricity bill" },
@@ -226,17 +216,17 @@ export default function FinancialDashboard() {
   ];
 
   const recentPayments: PaymentRecord[] = [
-    { id: "1", studentId: "1", studentName: "Rahul Kumar", amount: 5000, paymentMethod: "UPI", date: "2025-08-20", receiptNumber: "REC001", status: "completed" },
-    { id: "2", studentId: "4", studentName: "Sneha Patel", amount: 7500, paymentMethod: "Cash", date: "2025-08-20", receiptNumber: "REC002", status: "completed" },
-    { id: "3", studentId: "2", studentName: "Priya Singh", amount: 3000, paymentMethod: "Bank Transfer", date: "2025-08-19", receiptNumber: "REC003", status: "completed" }
+    { id: "1", payerId: "1", payerName: "Rahul Kumar", amount: 5000, paymentMethod: "UPI", date: "2025-08-20", receiptNumber: "REC001", status: "completed" },
+    { id: "2", payerId: "4", payerName: "Sneha Patel", amount: 7500, paymentMethod: "Cash", date: "2025-08-20", receiptNumber: "REC002", status: "completed" },
+    { id: "3", payerId: "2", payerName: "Priya Singh", amount: 3000, paymentMethod: "Bank Transfer", date: "2025-08-19", receiptNumber: "REC003", status: "completed" }
   ];
 
   // Financial summary calculations
   const financialSummary = useMemo(() => {
-    const totalRevenue = studentsData.reduce((sum, student) => sum + student.paid, 0);
-    const totalOutstanding = studentsData.reduce((sum, student) => sum + student.outstanding, 0);
+    const totalRevenue = payersWithInvoices.reduce((sum, payer) => sum + payer.invoice.paidTotal, 0);
+    const totalOutstanding = payersWithInvoices.reduce((sum, payer) => sum + payer.invoice.outstandingTotal, 0);
     const totalExpenses = expensesData.reduce((sum, expense) => sum + expense.amount, 0);
-    const totalDue = studentsData.reduce((sum, student) => sum + student.totalDue, 0);
+    const totalDue = payersWithInvoices.reduce((sum, payer) => sum + payer.invoice.grandTotal, 0);
     const collectionRate = totalDue > 0 ? Math.round((totalRevenue / totalDue) * 100) : 0;
 
     return {
@@ -245,10 +235,10 @@ export default function FinancialDashboard() {
       totalExpenses,
       netProfit: totalRevenue - totalExpenses,
       collectionRate,
-      studentsWithDues: studentsData.filter(s => s.outstanding > 0).length,
-      totalStudents: studentsData.length
+      studentsWithDues: payersWithInvoices.filter(p => p.invoice.outstandingTotal > 0).length,
+      totalStudents: payersWithInvoices.length
     };
-  }, [studentsData, expensesData]);
+  }, [payersWithInvoices, expensesData]);
 
   // Charts data
   const monthlyCollectionData = [
@@ -279,38 +269,52 @@ export default function FinancialDashboard() {
   ];
 
   // Helper functions
-  const formatCurrency = (amount: number) => `₹${amount.toLocaleString()}`;
-
   const getStatusBadge = (status: string) => {
     const variants = {
       paid: "bg-green-100 text-green-800 border-green-200",
       partial: "bg-yellow-100 text-yellow-800 border-yellow-200",
-      unpaid: "bg-red-100 text-red-800 border-red-200"
+      unpaid: "bg-red-100 text-red-800 border-red-200",
+      overdue: "bg-red-200 text-red-900 border-red-300"
     };
     return variants[status as keyof typeof variants] || variants.unpaid;
   };
 
-  const handleStudentSelect = (student: Student) => {
-    setSelectedStudent(student);
-    feeForm.setValue('studentId', student.id);
-    feeForm.setValue('feeComponents', student.feeBreakdown.map(fb => ({
-      category: fb.category,
-      amountDue: fb.due,
-      amountPaid: 0,
-    })));
+  const handlePayerSelect = (payer: PayerWithInvoice) => {
+    setSelectedPayer(payer);
+    feeForm.setValue('payerId', payer.id);
+    feeForm.setValue('totalAmount', 0);
+    feeForm.setValue('allocations', []);
     setFeeCollectionDialogOpen(true);
   };
 
+  const handleAutoAllocate = () => {
+    if (!selectedPayer) return;
+    
+    const totalAmount = feeForm.getValues('totalAmount');
+    if (totalAmount <= 0) return;
+
+    const outstandingLines = selectedPayer.invoice.lines
+      .filter(line => line.outstanding > 0)
+      .map(line => ({
+        headId: line.headId,
+        outstanding: line.outstanding,
+        priority: feeSchema.feeHeads.find(h => h.id === line.headId)?.priority || 999
+      }));
+
+    const allocations = calculatePaymentAllocation(totalAmount, outstandingLines, allocationOrder);
+    feeForm.setValue('allocations', allocations);
+  };
+
   const handleFeeCollection = (data: any) => {
-    const totalPaid = data.feeComponents.reduce((sum: number, comp: any) => sum + comp.amountPaid, 0);
+    const totalCollected = data.totalAmount;
     
     toast({
       title: "Payment Collected Successfully",
-      description: `Collected ${formatCurrency(totalPaid)} from ${selectedStudent?.firstName} ${selectedStudent?.lastName}`,
+      description: `Collected ${formatCurrency(totalCollected)} from ${selectedPayer?.name}`,
     });
 
     setFeeCollectionDialogOpen(false);
-    setSelectedStudent(null);
+    setSelectedPayer(null);
     feeForm.reset();
   };
 
@@ -323,17 +327,19 @@ export default function FinancialDashboard() {
     expenseForm.reset();
   };
 
-  // Filter students
-  const filteredStudents = studentsData.filter(student => {
+  // Filter payers
+  const filteredPayers = payersWithInvoices.filter(payer => {
     const matchesSearch = searchQuery === "" || 
-      student.firstName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      student.lastName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      student.rollNumber.includes(searchQuery) ||
-      student.className.toLowerCase().includes(searchQuery.toLowerCase());
+      payer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      payer.class?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      payer.contact?.phone?.includes(searchQuery);
     
-    const matchesStatus = statusFilter === "all" || student.status === statusFilter;
+    const matchesStatus = statusFilter === "all" || payer.status === statusFilter;
     
-    return matchesSearch && matchesStatus;
+    const matchesCategory = categoryFilter === "all" || 
+      payer.invoice.lines.some(line => line.category === categoryFilter);
+    
+    return matchesSearch && matchesStatus && matchesCategory;
   });
 
   return (
@@ -562,61 +568,73 @@ export default function FinancialDashboard() {
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Students</SelectItem>
+                <SelectItem value="all">All Payers</SelectItem>
                 <SelectItem value="paid">Paid</SelectItem>
                 <SelectItem value="partial">Partial</SelectItem>
                 <SelectItem value="unpaid">Unpaid</SelectItem>
+                <SelectItem value="overdue">Overdue</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder="Filter by category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {feeSchema.categories?.map(category => (
+                  <SelectItem key={category} value={category}>{category}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
 
           {/* Students Grid */}
           <div className="grid gap-4">
-            {filteredStudents.map((student) => (
-              <Card key={student.id} className="hover:shadow-md transition-shadow">
+            {filteredPayers.map((payer) => (
+              <Card key={payer.id} className="hover:shadow-md transition-shadow">
                 <CardContent className="p-6">
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-3">
                         <User className="h-5 w-5 text-blue-600" />
                         <div>
-                          <h4 className="font-medium text-lg">{student.firstName} {student.lastName}</h4>
+                          <h4 className="font-medium text-lg">{payer.name}</h4>
                           <p className="text-sm text-gray-500">
-                            {student.className} • Roll: {student.rollNumber} • {student.parentContact}
+                            {payer.class} {payer.section} • {payer.type} • {payer.contact?.phone}
                           </p>
                         </div>
-                        <Badge className={getStatusBadge(student.status)}>
-                          {student.status}
+                        <Badge className={getStatusBadge(payer.status)}>
+                          {payer.status}
                         </Badge>
                       </div>
 
                       <div className="grid grid-cols-4 gap-4 mb-4">
                         <div>
                           <p className="text-sm text-gray-500">Total Due</p>
-                          <p className="font-medium">{formatCurrency(student.totalDue)}</p>
+                          <p className="font-medium">{formatCurrency(payer.invoice.grandTotal)}</p>
                         </div>
                         <div>
                           <p className="text-sm text-gray-500">Paid</p>
-                          <p className="font-medium text-green-600">{formatCurrency(student.paid)}</p>
+                          <p className="font-medium text-green-600">{formatCurrency(payer.invoice.paidTotal)}</p>
                         </div>
                         <div>
                           <p className="text-sm text-gray-500">Outstanding</p>
-                          <p className="font-medium text-red-600">{formatCurrency(student.outstanding)}</p>
+                          <p className="font-medium text-red-600">{formatCurrency(payer.invoice.outstandingTotal)}</p>
                         </div>
                         <div>
                           <p className="text-sm text-gray-500">Last Payment</p>
-                          <p className="font-medium">{student.lastPayment}</p>
+                          <p className="font-medium">{payer.lastPayment || "Never"}</p>
                         </div>
                       </div>
 
                       <div className="space-y-2">
                         <h5 className="text-sm font-medium">Fee Breakdown:</h5>
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                          {student.feeBreakdown.map((fee, index) => (
+                          {payer.invoice.lines.map((line, index) => (
                             <div key={index} className="flex justify-between text-sm p-2 bg-gray-50 rounded">
-                              <span>{fee.category}</span>
-                              <span className={fee.due > 0 ? 'text-red-600 font-medium' : 'text-green-600'}>
-                                {fee.due > 0 ? formatCurrency(fee.due) : '✓'}
+                              <span>{line.headName}</span>
+                              <span className={line.outstanding > 0 ? 'text-red-600 font-medium' : 'text-green-600'}>
+                                {line.outstanding > 0 ? formatCurrency(line.outstanding) : '✓'}
                               </span>
                             </div>
                           ))}
@@ -627,9 +645,9 @@ export default function FinancialDashboard() {
                     <div className="flex flex-col gap-2 ml-6">
                       <Button 
                         size="sm" 
-                        disabled={student.outstanding === 0}
-                        onClick={() => handleStudentSelect(student)}
-                        data-testid={`collect-fee-${student.id}`}
+                        disabled={payer.invoice.outstandingTotal === 0}
+                        onClick={() => handlePayerSelect(payer)}
+                        data-testid={`collect-fee-${payer.id}`}
                       >
                         <CreditCard className="h-4 w-4 mr-2" />
                         Collect Fee
@@ -808,7 +826,7 @@ export default function FinancialDashboard() {
                         <CreditCard className="h-5 w-5 text-green-600" />
                       </div>
                       <div>
-                        <h4 className="font-medium">{payment.studentName}</h4>
+                        <h4 className="font-medium">{payment.payerName}</h4>
                         <p className="text-sm text-gray-500">Receipt: {payment.receiptNumber}</p>
                         <p className="text-xs text-gray-400">{payment.date}</p>
                       </div>
@@ -886,7 +904,7 @@ export default function FinancialDashboard() {
           <DialogHeader>
             <DialogTitle>Collect Fee Payment</DialogTitle>
             <DialogDescription>
-              {selectedStudent && `Collecting payment for ${selectedStudent.firstName} ${selectedStudent.lastName} (${selectedStudent.className})`}
+              {selectedPayer && `Collecting payment for ${selectedPayer.name} (${selectedPayer.class || selectedPayer.type})`}
             </DialogDescription>
           </DialogHeader>
 
@@ -934,32 +952,134 @@ export default function FinancialDashboard() {
                 />
               </div>
 
-              {/* Fee Components */}
-              <div className="space-y-3">
-                <Label>Fee Components</Label>
-                {feeForm.watch('feeComponents')?.map((component, index) => (
-                  <div key={index} className="grid grid-cols-3 gap-3 items-center p-3 border rounded-lg">
-                    <div>
-                      <p className="font-medium">{component.category}</p>
-                      <p className="text-sm text-gray-500">Due: {formatCurrency(component.amountDue)}</p>
-                    </div>
-                    <div>
-                      <Input
-                        type="number"
-                        placeholder="Amount to collect"
-                        max={component.amountDue}
-                        onChange={(e) => {
-                          const components = feeForm.getValues('feeComponents');
-                          components[index].amountPaid = Number(e.target.value);
-                          feeForm.setValue('feeComponents', components);
-                        }}
-                      />
-                    </div>
-                    <div className="text-sm text-gray-500">
-                      Max: {formatCurrency(component.amountDue)}
-                    </div>
+              {/* Total Amount Input */}
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={feeForm.control}
+                  name="totalAmount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Total Amount</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          placeholder="Enter total amount" 
+                          {...field} 
+                          onChange={e => field.onChange(Number(e.target.value))}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="space-y-2">
+                  <Label>Auto Allocation</Label>
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={handleAutoAllocate}>
+                      <Calculator className="h-4 w-4 mr-2" />
+                      Auto Allocate
+                    </Button>
+                    <Select value={allocationOrder} onValueChange={(value: 'priority' | 'oldest') => setAllocationOrder(value)}>
+                      <SelectTrigger className="w-32">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="priority">Priority</SelectItem>
+                        <SelectItem value="oldest">Oldest Due</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
-                ))}
+                </div>
+              </div>
+
+              {/* Fee Components */}
+              {selectedPayer && (
+                <div className="space-y-3">
+                  <Label>Fee Breakdown - Outstanding Amounts</Label>
+                  {selectedPayer.invoice.lines
+                    .filter(line => line.outstanding > 0)
+                    .map((line, index) => {
+                      const allocation = feeForm.watch('allocations')?.find(a => a.headId === line.headId);
+                      return (
+                        <div key={line.headId} className="grid grid-cols-4 gap-3 items-center p-3 border rounded-lg">
+                          <div>
+                            <p className="font-medium">{line.headName}</p>
+                            <p className="text-sm text-gray-500">{line.category}</p>
+                          </div>
+                          <div>
+                            <p className="text-sm text-gray-500">Outstanding: {formatCurrency(line.outstanding)}</p>
+                            {line.lateFeeAmount > 0 && <p className="text-xs text-red-500">Late Fee: {formatCurrency(line.lateFeeAmount)}</p>}
+                          </div>
+                          <div>
+                            <Input
+                              type="number"
+                              placeholder="Amount"
+                              max={line.outstanding}
+                              value={allocation?.amount || 0}
+                              onChange={(e) => {
+                                const allocations = feeForm.getValues('allocations') || [];
+                                const existingIndex = allocations.findIndex(a => a.headId === line.headId);
+                                const amount = Number(e.target.value);
+                                
+                                if (existingIndex >= 0) {
+                                  allocations[existingIndex].amount = amount;
+                                } else {
+                                  allocations.push({ headId: line.headId, amount });
+                                }
+                                
+                                feeForm.setValue('allocations', allocations);
+                                
+                                // Update total amount
+                                const total = allocations.reduce((sum, a) => sum + a.amount, 0);
+                                feeForm.setValue('totalAmount', total);
+                              }}
+                            />
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            Max: {formatCurrency(line.outstanding)}
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+
+              {/* Late Fee and Waiver Options */}
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={feeForm.control}
+                  name="applyLateFee"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                      <div className="space-y-0.5">
+                        <FormLabel>Apply Late Fee</FormLabel>
+                        <p className="text-sm text-gray-500">Add late fee if overdue</p>
+                      </div>
+                      <FormControl>
+                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={feeForm.control}
+                  name="waiverAmount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Waiver Amount</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          placeholder="Discount amount" 
+                          {...field} 
+                          onChange={e => field.onChange(Number(e.target.value))}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
 
               <FormField
@@ -975,6 +1095,28 @@ export default function FinancialDashboard() {
                   </FormItem>
                 )}
               />
+
+              {/* Payment Summary */}
+              {selectedPayer && feeForm.watch('totalAmount') > 0 && (
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <h4 className="font-medium mb-2">Payment Summary</h4>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between">
+                      <span>Subtotal:</span>
+                      <span>{formatCurrency(feeForm.watch('totalAmount'))}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Waiver:</span>
+                      <span className="text-red-600">-{formatCurrency(feeForm.watch('waiverAmount') || 0)}</span>
+                    </div>
+                    <hr className="my-2" />
+                    <div className="flex justify-between font-medium">
+                      <span>Total to Collect:</span>
+                      <span>{formatCurrency((feeForm.watch('totalAmount') || 0) - (feeForm.watch('waiverAmount') || 0))}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setFeeCollectionDialogOpen(false)}>

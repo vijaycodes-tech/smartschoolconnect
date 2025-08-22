@@ -1,0 +1,120 @@
+Title: Schema-Driven Fee Collection UI (React + TypeScript)
+
+Goal:
+Build a future-proof fee collection UI for Students / Teachers / Non-staff where fee heads (breakdown items) are NOT hard-coded. The UI must render from a JSON schema and support rules, optional heads, late fees, waivers, and partial payments. The screens should match the style of the provided screenshots while being dynamic.
+
+Tech:
+- React 18 + TypeScript + Vite + Tailwind
+- State/data: React Query
+- Mock API using MSW that returns a JSON schema (see “Sample schema” below)
+- Routing: React Router
+- Testing: Vitest + React Testing Library
+- Accessibility: labels for all inputs, keyboard nav, focus traps for modals
+
+Deliver these pages/components:
+
+1) Fee Head Manager (Admin)
+- Table with search/sort & “New/Edit Fee Head” drawer.
+- Fields: name, code, category, chargeType[FLAT|PERCENT|PER_DAY|PER_UNIT], unitLabel, amount/amountPerUnit, taxable(bool)+taxRate, optional(bool), refundable(bool), visibility[Student|Teacher|NonStaff], appliesTo (campus/class/section/hostel/transport/tags), effectiveFrom, effectiveTo, priority(int), glCode.
+- Versioning: show version badge; “Clone as new version”.
+- Rule Builder modal:
+  - IF conditions: class, section, campus, hostel, transport, staffType, scholarshipTier, admissionDate, tags.
+  - THEN actions: setAmount, addPercentOfBase(baseHeadId, percent), waivePercent, capAmount, deferMonths, applyLateFee({perDay, cap}).
+  - Show compact “rule chips” on each head row.
+
+2) Fee Plan Builder (by session/class/segment)
+- Two-pane layout: Available Heads → Plan Heads.
+- Each row: amount (supports inline calculator like `=3*500`), dueDate OR dueRule (e.g., “1st of month”), installments (n + schedule), proration toggle, scholarshipMaxPercent, lateFeePolicy (inherit/override), optional toggle.
+- Bulk edit selected rows.
+- Preview Drawer: select a sample payer; render computed invoice lines (amount, tax, total, due).
+
+3) Fee Collection List
+- Cards similar to screenshots: Total, Paid, Outstanding, Last Payment, “Fee Breakdown” pills (✓ for paid, red for due).
+- Filters: status (paid/partial/unpaid), class/section, category, payer type, campus.
+- Actions on each card: Collect Fee, History, Remind.
+- Bulk actions: Bulk Reminder, Bulk add/remove optional head, Export CSV.
+
+4) Collect Payment Modal (dynamic)
+- Payment method (Cash/UPI/Card/Cheque/Gateway) + reference (required except Cash) + remarks + attachment upload.
+- Render fee heads from schema, grouped by category (collapsible). Each line shows Due, input “Amount to collect”, and “Max” (remaining).
+- Buttons: Auto-allocate, Clear; allocation order dropdown (Oldest due / Selected only).
+- Late fee toggle if overdue (computed from policy); Waiver (role-guarded) with reason picker.
+- Summary panel: Subtotal, Tax, Late fee, Discount/Waiver, Total to collect.
+- Validation: cannot exceed Max; show helpful toasts.
+
+5) Payer Profile
+- Tabs: Invoices, Payments, Waivers, Refunds, Upcoming Dues.
+- Timeline chips (Paid/Partial/Waiver/LateFee).
+- “Simulate Changes” drawer: toggle future heads or scholarship → recompute balances client-side (no write).
+
+6) Imports
+- CSV Import Wizard to add/update fee heads or apply heads to selected payers; preview mapping.
+
+Shared requirements
+- Currency/i18n for India (₹, DD-MM-YYYY).
+- Component props must accept the schema; no hard-coded head names anywhere.
+- Unit tests for rule evaluation & calculator; Storybook stories for key components.
+
+Sample schema (seed data returned by MSW; use it to render the UI like the screenshots but dynamic):
+{
+  "lateFeePolicy": { "startAfterDays": 5, "perDay": 25, "cap": 500 },
+  "feeHeads": [
+    {
+      "id": "TUITION", "name": "Tuition Fee", "category": "Academics",
+      "chargeType": "FLAT", "amount": 20000, "taxable": false, "optional": false,
+      "visibility": ["Student"], "appliesTo": {"classes":["10A","10B"]},
+      "effectiveFrom": "2025-04-01", "priority": 10
+    },
+    {
+      "id": "TRANSPORT", "name": "Transport Fee", "category": "Transport",
+      "chargeType": "FLAT", "amount": 1000, "taxable": false, "optional": true,
+      "visibility": ["Student","Teacher"], "appliesTo": {"transport": true},
+      "effectiveFrom": "2025-04-01", "priority": 15
+    },
+    {
+      "id": "HOSTEL", "name": "Hostel Fee", "category": "Accommodation",
+      "chargeType": "FLAT", "amount": 3000, "taxable": true, "taxRate": 0.18,
+      "optional": false, "visibility": ["Student"], "appliesTo": {"hostel": true},
+      "effectiveFrom": "2025-04-01", "priority": 20
+    },
+    {
+      "id": "MESS", "name": "Mess Fee", "category": "Accommodation",
+      "chargeType": "FLAT", "amount": 2000, "taxable": true, "taxRate": 0.05,
+      "optional": false, "visibility": ["Student","Teacher"], "appliesTo": {"hostel": true},
+      "effectiveFrom": "2025-04-01", "priority": 21
+    },
+    {
+      "id": "LIB", "name": "Library Fee", "category": "Academics",
+      "chargeType": "FLAT", "amount": 500, "taxable": false, "optional": false,
+      "visibility": ["Student","Teacher","NonStaff"], "priority": 30
+    },
+    {
+      "id": "LAB", "name": "Lab Fee", "category": "Academics",
+      "chargeType": "FLAT", "amount": 1000, "taxable": false, "optional": false,
+      "visibility": ["Student"], "priority": 31
+    },
+    {
+      "id": "EXAM", "name": "Exam Fee", "category": "Academics",
+      "chargeType": "FLAT", "amount": 500, "taxable": false, "optional": false,
+      "visibility": ["Student"], "priority": 32
+    },
+    {
+      "id": "SPORTS", "name": "Sports Fee", "category": "Activities",
+      "chargeType": "PER_UNIT", "unitLabel": "events", "amountPerUnit": 500,
+      "taxable": false, "optional": true, "visibility": ["Student","Teacher"],
+      "appliesTo": {"tags":["sportsClub"]}, "priority": 40
+    }
+  ],
+  "rules": [
+    { "if": {"scholarshipTier": "A"}, "then": {"waivePercent": 50, "appliesToHeads": ["TUITION"]} },
+    { "if": {"staffType": "Teacher", "hostel": true}, "then": {"setAmount": {"headId":"MESS","amount":1500}} }
+  ]
+}
+
+Acceptance:
+- The list and modal render purely from schema.
+- Adding a new head in the schema makes it appear in Fee Plan Builder, list “Fee Breakdown”, and Collect Payment modal with correct Max.
+- Late fee toggle appears automatically when overdue based on policy.
+- Optional heads can be added/removed per payer; rules apply correctly in Preview & Simulation.
+
+Deliver clean, production-ready React code with Tailwind styles matching a modern school ERP look (rounded cards, subtle shadows, clean typography).
