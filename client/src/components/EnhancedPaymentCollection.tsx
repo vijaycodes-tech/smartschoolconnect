@@ -341,13 +341,12 @@ export default function EnhancedPaymentCollection({
           </Alert>
 
           <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="primary">
                 {paymentStructure.type === "COMPONENT_BASED" ? "Fee Components" : 
                  paymentStructure.type === "QUARTERLY" ? "Quarterly Payment" : "Partial Payment"}
               </TabsTrigger>
               <TabsTrigger value="additional">Additional Fees</TabsTrigger>
-              <TabsTrigger value="payment">Payment Details</TabsTrigger>
             </TabsList>
 
             {/* Primary Payment Tab */}
@@ -398,33 +397,7 @@ export default function EnhancedPaymentCollection({
               />
             </TabsContent>
 
-            {/* Payment Details Tab */}
-            <TabsContent value="payment" className="space-y-4">
-              <Alert className="mb-4">
-                <Info className="h-4 w-4" />
-                <AlertDescription>
-                  <strong>Payment Details:</strong> Configure how the payment will be processed, including payment method, reference numbers for tracking, 
-                  total amount to collect, and any discounts or late fees. Use "Auto Allocate" to automatically distribute the payment amount 
-                  across outstanding fees based on priority.
-                </AlertDescription>
-              </Alert>
-              <PaymentDetailsSection 
-                paymentMethod={paymentMethod}
-                setPaymentMethod={setPaymentMethod}
-                referenceNumber={referenceNumber}
-                setReferenceNumber={setReferenceNumber}
-                totalAmount={totalAmount}
-                setTotalAmount={setTotalAmount}
-                showLateFee={showLateFee}
-                setShowLateFee={setShowLateFee}
-                waiverAmount={waiverAmount}
-                setWaiverAmount={setWaiverAmount}
-                remarks={remarks}
-                setRemarks={setRemarks}
-                onAutoAllocate={handleAutoAllocate}
-                paymentStructureType={paymentStructure.type}
-              />
-            </TabsContent>
+
           </Tabs>
 
           {/* Enhanced Summary Card */}
@@ -438,7 +411,7 @@ export default function EnhancedPaymentCollection({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+              <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
                   <Label className="text-sm text-gray-500">Total Outstanding</Label>
                   <div className="text-lg font-bold text-red-600">{formatCurrency(calculateOutstandingTotal())}</div>
@@ -446,14 +419,6 @@ export default function EnhancedPaymentCollection({
                 <div>
                   <Label className="text-sm text-gray-500">Payment Amount</Label>
                   <div className="text-lg font-bold text-blue-600">{formatCurrency(calculateTotalAllocated())}</div>
-                </div>
-                <div>
-                  <Label className="text-sm text-gray-500">Allocated Amount</Label>
-                  <div className="text-lg font-bold text-green-600">{formatCurrency(calculateTotalAllocated())}</div>
-                </div>
-                <div>
-                  <Label className="text-sm text-gray-500">Unallocated</Label>
-                  <div className="text-lg font-bold text-orange-600">{formatCurrency(0)}</div>
                 </div>
               </div>
 
@@ -630,14 +595,14 @@ function QuarterlyPayment({
               <div className="space-y-2">
                 <Label>Amount:</Label>
                 <Input
-                  type="number"
+                  type="text"
                   placeholder="Enter amount to collect"
                   value={paymentAllocations["QUARTERLY_PAYMENT"] || ''}
                   onChange={(e) => setPaymentAllocations((prev: Record<string, number>) => ({ 
                     ...prev, 
-                    "QUARTERLY_PAYMENT": Number(e.target.value) 
+                    "QUARTERLY_PAYMENT": Number(e.target.value.replace(/[^0-9]/g, '')) || 0
                   }))}
-                  className="w-full"
+                  className="w-full text-lg"
                 />
                 <div className="text-xs text-gray-500">
                   Can collect partial or advance payments for future quarters
@@ -794,26 +759,22 @@ function PartialMaxPayment({
             </Alert>
           )}
 
-          <div className="flex items-center justify-between p-3 border rounded bg-green-50">
-            <div>
-              <div className="font-medium">Flexible Payment</div>
+          <div className="p-3 border rounded">
+            <div className="space-y-3">
+              <Label>Payment Amount:</Label>
+              <Input
+                type="text"
+                value={paymentAllocations["PARTIAL_PAYMENT"] || ''}
+                onChange={(e) => setPaymentAllocations((prev: Record<string, number>) => ({ 
+                  ...prev, 
+                  "PARTIAL_PAYMENT": Number(e.target.value.replace(/[^0-9]/g, '')) || 0
+                }))}
+                className="w-full text-lg"
+                placeholder="Enter amount to collect"
+              />
               <div className="text-sm text-gray-500">
                 Range: {formatCurrency(partialMaxData.allowedPaymentRange.min)} - {formatCurrency(partialMaxData.allowedPaymentRange.max)}
               </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Label>Amount:</Label>
-              <Input
-                type="number"
-                value={paymentAllocations["PARTIAL_PAYMENT"] || 0}
-                onChange={(e) => setPaymentAllocations((prev: Record<string, number>) => ({ 
-                  ...prev, 
-                  "PARTIAL_PAYMENT": Number(e.target.value) 
-                }))}
-                className="w-32"
-                min={partialMaxData.allowedPaymentRange.min}
-                max={partialMaxData.allowedPaymentRange.max}
-              />
             </div>
           </div>
         </CardContent>
