@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Switch } from "@/components/ui/switch";
 import EnhancedPaymentCollection from "@/components/EnhancedPaymentCollection";
+import PaymentStructureSelector from "@/components/PaymentStructureSelector";
 import { 
   Calculator, 
   Receipt, 
@@ -129,6 +130,8 @@ export default function FinancialDashboard() {
   const [allocationOrder, setAllocationOrder] = useState<'priority' | 'oldest'>('priority');
   const [isEnhancedPaymentOpen, setIsEnhancedPaymentOpen] = useState(false);
   const [selectedStudentForEnhancedPayment, setSelectedStudentForEnhancedPayment] = useState<any>(null);
+  const [isPaymentStructureSelectorOpen, setIsPaymentStructureSelectorOpen] = useState(false);
+  const [currentPaymentStructure, setCurrentPaymentStructure] = useState<any>(null);
   
   // Fee schema state
   const [feeSchema] = useState<FeeSchemaConfig>(sampleFeeSchema);
@@ -348,6 +351,14 @@ export default function FinancialDashboard() {
     setIsEnhancedPaymentOpen(true);
   };
 
+  const handlePaymentStructureSelect = (structure: any) => {
+    setCurrentPaymentStructure(structure);
+    toast({
+      title: "Payment Structure Updated",
+      description: `${structure.name} has been applied for Academic Year 2025-26`,
+    });
+  };
+
   // Filter payers
   const filteredPayers = payersWithInvoices.filter(payer => {
     const matchesSearch = searchQuery === "" || 
@@ -370,6 +381,15 @@ export default function FinancialDashboard() {
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Financial Management Dashboard</h1>
           <p className="text-gray-600 mt-1">Complete fee collection, expense tracking, and financial overview</p>
+          {currentPaymentStructure && (
+            <div className="flex items-center gap-2 mt-2">
+              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                <CheckCircle className="h-3 w-3 mr-1" />
+                Payment Structure: {currentPaymentStructure.name}
+              </Badge>
+              <span className="text-sm text-gray-500">Academic Year 2025-26</span>
+            </div>
+          )}
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm">
@@ -384,12 +404,29 @@ export default function FinancialDashboard() {
             <Settings className="h-4 w-4 mr-2" />
             Manage Fee Heads
           </Button>
-          <Button size="sm" variant="outline" onClick={() => window.location.href = '/flexible-payment-manager'}>
+          <Button size="sm" variant="outline" onClick={() => setIsPaymentStructureSelectorOpen(true)}>
             <Calendar className="h-4 w-4 mr-2" />
-            Payment Structures
+            Configure Payment Structure
           </Button>
         </div>
       </div>
+
+      {/* Payment Structure Alert */}
+      {!currentPaymentStructure && (
+        <Alert className="border-orange-200 bg-orange-50">
+          <AlertTriangle className="h-4 w-4 text-orange-600" />
+          <AlertDescription className="text-orange-800">
+            <strong>Payment Structure Not Configured:</strong> Please configure your school's payment structure for Academic Year 2025-26 to optimize fee collection. 
+            <Button 
+              variant="link" 
+              className="p-0 h-auto text-orange-700 underline ml-1"
+              onClick={() => setIsPaymentStructureSelectorOpen(true)}
+            >
+              Configure Now
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Financial Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -1179,6 +1216,7 @@ export default function FinancialDashboard() {
       <EnhancedPaymentCollection
         student={selectedStudentForEnhancedPayment}
         isOpen={isEnhancedPaymentOpen}
+        currentPaymentStructure={currentPaymentStructure}
         onClose={() => {
           setIsEnhancedPaymentOpen(false);
           setSelectedStudentForEnhancedPayment(null);
@@ -1192,6 +1230,16 @@ export default function FinancialDashboard() {
           setIsEnhancedPaymentOpen(false);
           setSelectedStudentForEnhancedPayment(null);
         }}
+      />
+
+      {/* Payment Structure Selector Dialog */}
+      <PaymentStructureSelector
+        schoolName="Delhi Public School"
+        academicYear="2025-26"
+        totalStudents={financialSummary.totalStudents}
+        onStructureSelect={handlePaymentStructureSelect}
+        onClose={() => setIsPaymentStructureSelectorOpen(false)}
+        isOpen={isPaymentStructureSelectorOpen}
       />
     </div>
   );

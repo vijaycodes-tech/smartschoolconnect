@@ -40,10 +40,11 @@ interface Student {
 }
 
 interface EnhancedPaymentCollectionProps {
-  student: Student;
+  student: Student | null;
   isOpen: boolean;
   onClose: () => void;
   onPaymentSubmit: (paymentData: any) => void;
+  currentPaymentStructure?: PaymentStructure;
 }
 
 interface PaymentStructureData {
@@ -95,7 +96,8 @@ export default function EnhancedPaymentCollection({
   student, 
   isOpen, 
   onClose, 
-  onPaymentSubmit 
+  onPaymentSubmit,
+  currentPaymentStructure
 }: EnhancedPaymentCollectionProps) {
   const [paymentStructure, setPaymentStructure] = useState<PaymentStructureData | null>(null);
   const [selectedTab, setSelectedTab] = useState("primary");
@@ -116,11 +118,17 @@ export default function EnhancedPaymentCollection({
     }
   }, [isOpen, student]);
 
+  if (!student) return null;
+
   const determineStudentPaymentStructure = (student: Student): PaymentStructureData => {
-    // Find applicable payment structure based on student's class
-    const applicableStructure = samplePaymentStructures.find(structure => 
-      structure.active && structure.appliesTo?.classes?.includes(student.class)
-    );
+    // Use the current payment structure if available, otherwise find applicable structure
+    let applicableStructure = currentPaymentStructure;
+    
+    if (!applicableStructure) {
+      applicableStructure = samplePaymentStructures.find(structure => 
+        structure.active && structure.appliesTo?.classes?.includes(student.class)
+      );
+    }
 
     if (!applicableStructure) {
       // Default to component-based
