@@ -14,7 +14,8 @@ import {
   AlertTriangle,
   Plus,
   Trash2,
-  Copy
+  Copy,
+  ChevronDown
 } from "lucide-react";
 import { formatCurrency } from "@/lib/feeCalculator";
 
@@ -66,13 +67,24 @@ export default function ClassWiseFeeConfiguration({
     "6th", "7th", "8th", "9th", "10th", "11th", "12th"
   ]);
 
-  // Default fee components
-  const [availableComponents, setAvailableComponents] = useState<FeeComponent[]>([
-    { id: "tuition", name: "Tuition", amount: 0, category: "Academic", optional: false },
-    { id: "transport", name: "Transport", amount: 0, category: "Transport", optional: true },
-    { id: "library", name: "Library", amount: 0, category: "Academic", optional: true },
-    { id: "laboratory", name: "Laboratory", amount: 0, category: "Academic", optional: true },
-  ]);
+  // Currently selected class for editing
+  const [selectedClass, setSelectedClass] = useState<string>("LKG");
+  
+  // Default fee components per class
+  const [classComponentsMap, setClassComponentsMap] = useState<{[className: string]: FeeComponent[]}>(() => {
+    const defaultComponents = [
+      { id: "tuition", name: "Tuition", amount: 0, category: "Academic", optional: false },
+      { id: "transport", name: "Transport", amount: 0, category: "Transport", optional: true },
+      { id: "library", name: "Library", amount: 0, category: "Academic", optional: true },
+      { id: "laboratory", name: "Laboratory", amount: 0, category: "Academic", optional: true },
+    ];
+    
+    const map: {[className: string]: FeeComponent[]} = {};
+    classes.forEach(className => {
+      map[className] = [...defaultComponents];
+    });
+    return map;
+  });
 
   const [newComponentName, setNewComponentName] = useState("");
   const [newComponentCategory, setNewComponentCategory] = useState("Academic");
@@ -85,8 +97,8 @@ export default function ClassWiseFeeConfiguration({
         q1: 0, q2: 0, q3: 0, q4: 0
       } : undefined,
       componentBreakdown: paymentStructureType === "COMPONENT_BASED" ? 
-        availableComponents.reduce((acc, comp) => ({ ...acc, [comp.id]: 0 }), {} as { [key: string]: number }) : undefined,
-      feeComponents: paymentStructureType === "COMPONENT_BASED" ? [...availableComponents] : undefined,
+        classComponentsMap[className].reduce((acc, comp) => ({ ...acc, [comp.id]: 0 }), {} as { [key: string]: number }) : undefined,
+      feeComponents: paymentStructureType === "COMPONENT_BASED" ? [...classComponentsMap[className]] : undefined,
       partialMaxConfig: paymentStructureType === "PARTIAL_MAX" ? {
         maximumAnnualFee: 0,
         minimumPercentage: 60,
@@ -95,50 +107,69 @@ export default function ClassWiseFeeConfiguration({
     }))
   );
 
-  // Component management functions
-  const addNewComponent = () => {
+  // Get current class configuration
+  const getCurrentClassConfig = () => {
+    return configurations.find(c => c.className === selectedClass) || configurations[0];
+  };
+
+  const getCurrentClassComponents = () => {
+    return classComponentsMap[selectedClass] || [];
+  };
+
+  // Component management functions for selected class only
+  const addComponentToCurrentClass = () => {
     if (!newComponentName.trim()) return;
     
     const newComponent: FeeComponent = {
-      id: newComponentName.toLowerCase().replace(/\s+/g, '_'),
+      id: `${selectedClass}_${newComponentName.toLowerCase().replace(/\s+/g, '_')}`,
       name: newComponentName,
       amount: 0,
       category: newComponentCategory,
       optional: true
     };
 
-    // Add to available components
-    setAvailableComponents(prev => [...prev, newComponent]);
+    // Add to current class components
+    setClassComponentsMap(prev => ({
+      ...prev,
+      [selectedClass]: [...prev[selectedClass], newComponent]
+    }));
 
-    // Add to all class configurations
-    setConfigurations(prev => prev.map(config => ({
-      ...config,
-      feeComponents: config.feeComponents ? [...config.feeComponents, newComponent] : [newComponent],
-      componentBreakdown: config.componentBreakdown ? {
-        ...config.componentBreakdown,
-        [newComponent.id]: 0
-      } : { [newComponent.id]: 0 }
-    })));
+    // Add to current class configuration
+    setConfigurations(prev => prev.map(config => 
+      config.className === selectedClass ? {
+        ...config,
+        feeComponents: config.feeComponents ? [...config.feeComponents, newComponent] : [newComponent],
+        componentBreakdown: config.componentBreakdown ? {
+          ...config.componentBreakdown,
+          [newComponent.id]: 0
+        } : { [newComponent.id]: 0 }
+      } : config
+    ));
 
     setNewComponentName("");
   };
 
-  const removeComponent = (componentId: string) => {
-    // Remove from available components
-    setAvailableComponents(prev => prev.filter(comp => comp.id !== componentId));
+  const removeComponentFromCurrentClass = (componentId: string) => {
+    // Remove from current class components
+    setClassComponentsMap(prev => ({
+      ...prev,
+      [selectedClass]: prev[selectedClass].filter(comp => comp.id !== componentId)
+    }));
 
-    // Remove from all class configurations
-    setConfigurations(prev => prev.map(config => ({
-      ...config,
-      feeComponents: config.feeComponents?.filter(comp => comp.id !== componentId),
-      componentBreakdown: config.componentBreakdown ? 
-        Object.fromEntries(Object.entries(config.componentBreakdown).filter(([key]) => key !== componentId)) : undefined
-    })));
+    // Remove from current class configuration
+    setConfigurations(prev => prev.map(config => 
+      config.className === selectedClass ? {
+        ...config,
+        feeComponents: config.feeComponents?.filter(comp => comp.id !== componentId),
+        componentBreakdown: config.componentBreakdown ? 
+          Object.fromEntries(Object.entries(config.componentBreakdown).filter(([key]) => key !== componentId)) : undefined
+      } : config
+    ));
   };
 
-  const updateComponentAmount = (className: string, componentId: string, amount: number) => {
+  const updateComponentAmount = (componentId: string, amount: number) => {
     setConfigurations(prev => prev.map(config => 
-      config.className === className ? {
+      config.className === selectedClass ? {
         ...config,
         componentBreakdown: config.componentBreakdown ? {
           ...config.componentBreakdown,
@@ -148,63 +179,79 @@ export default function ClassWiseFeeConfiguration({
     ));
   };
 
-  const updateClassConfiguration = (className: string, updates: Partial<ClassFeeConfiguration>) => {
+  const updateClassConfiguration = (updates: Partial<ClassFeeConfiguration>) => {
     setConfigurations(prev => prev.map(config => 
-      config.className === className ? { ...config, ...updates } : config
+      config.className === selectedClass ? { ...config, ...updates } : config
     ));
   };
 
-  const autoCalculateQuarterly = (className: string, totalFee: number) => {
+  const autoCalculateQuarterly = (totalFee: number) => {
     if (paymentStructureType === "QUARTERLY") {
       const quarterlyAmount = Math.round(totalFee / 4);
-      updateClassConfiguration(className, {
+      updateClassConfiguration({
         totalAnnualFee: totalFee,
         quarterlyBreakdown: {
           q1: quarterlyAmount,
           q2: quarterlyAmount,
           q3: quarterlyAmount,
-          q4: totalFee - (quarterlyAmount * 3) // Adjust for rounding
+          q4: totalFee - (quarterlyAmount * 3)
         }
       });
     }
   };
 
-  const autoDistributeComponents = (className: string, totalFee: number) => {
+  const autoDistributeComponents = (totalFee: number) => {
     if (paymentStructureType === "COMPONENT_BASED") {
-      const config = configurations.find(c => c.className === className);
-      if (!config?.feeComponents) return;
+      const components = getCurrentClassComponents();
+      if (!components.length) return;
 
-      const totalComponents = config.feeComponents.length;
+      const totalComponents = components.length;
       const equalAmount = Math.round(totalFee / totalComponents);
       
       const componentBreakdown: { [key: string]: number } = {};
-      config.feeComponents.forEach((comp, index) => {
-        if (index === config.feeComponents!.length - 1) {
-          // Last component gets the remainder to avoid rounding errors
+      components.forEach((comp, index) => {
+        if (index === components.length - 1) {
           componentBreakdown[comp.id] = totalFee - (equalAmount * (totalComponents - 1));
         } else {
           componentBreakdown[comp.id] = equalAmount;
         }
       });
 
-      updateClassConfiguration(className, {
+      updateClassConfiguration({
         totalAnnualFee: totalFee,
         componentBreakdown
       });
     }
   };
 
-  const copyToAllClasses = (sourceClassName: string) => {
-    const sourceConfig = configurations.find(c => c.className === sourceClassName);
+  const copyConfigToOtherClasses = () => {
+    const sourceConfig = getCurrentClassConfig();
     if (!sourceConfig) return;
 
-    setConfigurations(prev => prev.map(config => ({
-      ...config,
-      totalAnnualFee: sourceConfig.totalAnnualFee,
-      quarterlyBreakdown: sourceConfig.quarterlyBreakdown ? { ...sourceConfig.quarterlyBreakdown } : undefined,
-      componentBreakdown: sourceConfig.componentBreakdown ? { ...sourceConfig.componentBreakdown } : undefined,
-      partialMaxConfig: sourceConfig.partialMaxConfig ? { ...sourceConfig.partialMaxConfig } : undefined
-    })));
+    // Copy configuration to all other classes
+    setConfigurations(prev => prev.map(config => 
+      config.className !== selectedClass ? {
+        ...config,
+        totalAnnualFee: sourceConfig.totalAnnualFee,
+        quarterlyBreakdown: sourceConfig.quarterlyBreakdown ? { ...sourceConfig.quarterlyBreakdown } : undefined,
+        componentBreakdown: sourceConfig.componentBreakdown ? { ...sourceConfig.componentBreakdown } : undefined,
+        partialMaxConfig: sourceConfig.partialMaxConfig ? { ...sourceConfig.partialMaxConfig } : undefined
+      } : config
+    ));
+
+    // Copy components to all other classes (for component-based structure)
+    if (paymentStructureType === "COMPONENT_BASED") {
+      const sourceComponents = getCurrentClassComponents();
+      setClassComponentsMap(prev => {
+        const updated = { ...prev };
+        classes.forEach(className => {
+          if (className !== selectedClass) {
+            updated[className] = [...sourceComponents];
+          }
+        });
+        return updated;
+      });
+    }
   };
 
   const getStructureExplanation = () => {
@@ -218,8 +265,8 @@ export default function ClassWiseFeeConfiguration({
       case "COMPONENT_BASED":
         return {
           title: "Component-Based Payment Structure", 
-          description: "Configure individual fee components for each class. Students will see itemized breakdown during payment.",
-          note: "Set specific amounts for each fee component. Students can pay for each component separately."
+          description: "Configure individual fee components for each class. Each class can have different components.",
+          note: "Add custom components per class. Students will see itemized breakdown during payment."
         };
       case "PARTIAL_MAX":
         return {
@@ -233,6 +280,8 @@ export default function ClassWiseFeeConfiguration({
   };
 
   const explanation = getStructureExplanation();
+  const currentConfig = getCurrentClassConfig();
+  const currentComponents = getCurrentClassComponents();
 
   return (
     <div className="space-y-6">
@@ -256,33 +305,85 @@ export default function ClassWiseFeeConfiguration({
         </AlertDescription>
       </Alert>
 
-      {/* Component Management Section - Only for Component-Based */}
+      {/* Class Selection */}
+      <Card className="border-2 border-purple-200 bg-purple-50">
+        <CardHeader>
+          <CardTitle className="text-purple-800 flex items-center gap-2">
+            <GraduationCap className="h-5 w-5" />
+            Select Class to Configure
+          </CardTitle>
+          <CardDescription className="text-purple-700">
+            Choose a class to edit its fee configuration. Each class can have its own unique setup.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {/* Class Selection Buttons */}
+            <div>
+              <Label className="text-sm font-medium mb-2 block">Quick Class Selection:</Label>
+              <div className="grid grid-cols-4 md:grid-cols-7 gap-2">
+                {classes.map((className) => (
+                  <Button
+                    key={className}
+                    variant={selectedClass === className ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setSelectedClass(className)}
+                    className={selectedClass === className ? "bg-purple-600 hover:bg-purple-700" : ""}
+                  >
+                    {className}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {/* Or Dropdown Selection */}
+            <div className="flex items-center gap-4">
+              <Label className="text-sm font-medium">Or select from dropdown:</Label>
+              <Select value={selectedClass} onValueChange={setSelectedClass}>
+                <SelectTrigger className="w-48">
+                  <SelectValue />
+                  <ChevronDown className="h-4 w-4" />
+                </SelectTrigger>
+                <SelectContent>
+                  {classes.map((className) => (
+                    <SelectItem key={className} value={className}>
+                      Class {className}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Component Management Section - For Current Class Only */}
       {paymentStructureType === "COMPONENT_BASED" && (
         <Card className="border-green-200 bg-green-50">
           <CardHeader>
             <CardTitle className="text-green-800 flex items-center gap-2">
               <Settings className="h-5 w-5" />
-              Manage Fee Components
+              Manage Fee Components for Class {selectedClass}
             </CardTitle>
             <CardDescription className="text-green-700">
-              Add or remove fee breakdown components that will be used for all classes
+              Add or remove fee breakdown components specifically for Class {selectedClass}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {/* Current Components */}
+              {/* Current Components for Selected Class */}
               <div>
-                <Label className="text-sm font-medium">Current Components:</Label>
+                <Label className="text-sm font-medium">Components for Class {selectedClass}:</Label>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
-                  {availableComponents.map((component) => (
+                  {currentComponents.map((component) => (
                     <div key={component.id} className="flex items-center justify-between p-2 bg-white border rounded">
                       <span className="text-sm">{component.name}</span>
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => removeComponent(component.id)}
+                        onClick={() => removeComponentFromCurrentClass(component.id)}
                         className="h-6 w-6 p-0 hover:bg-red-100"
-                        disabled={component.id === "tuition"} // Prevent removing tuition
+                        disabled={component.id === "tuition"}
                       >
                         <Trash2 className="h-3 w-3 text-red-600" />
                       </Button>
@@ -291,7 +392,7 @@ export default function ClassWiseFeeConfiguration({
                 </div>
               </div>
 
-              {/* Add New Component */}
+              {/* Add New Component to Current Class */}
               <div className="flex gap-2">
                 <Input
                   placeholder="Component name (e.g., Sports, Activity)"
@@ -310,16 +411,16 @@ export default function ClassWiseFeeConfiguration({
                     <SelectItem value="Other">Other</SelectItem>
                   </SelectContent>
                 </Select>
-                <Button onClick={addNewComponent} disabled={!newComponentName.trim()}>
+                <Button onClick={addComponentToCurrentClass} disabled={!newComponentName.trim()}>
                   <Plus className="h-4 w-4 mr-2" />
-                  Add
+                  Add to {selectedClass}
                 </Button>
               </div>
 
               <Alert className="bg-yellow-50 border-yellow-200">
                 <AlertTriangle className="h-4 w-4 text-yellow-600" />
                 <AlertDescription className="text-yellow-800">
-                  <strong>Note:</strong> Adding or removing components will affect all classes. Changes will be applied immediately to all class configurations.
+                  <strong>Class-Level Management:</strong> Components are managed per class. Changes only affect Class {selectedClass}. Use "Copy to All Classes" to apply to other classes.
                 </AlertDescription>
               </Alert>
             </div>
@@ -327,207 +428,203 @@ export default function ClassWiseFeeConfiguration({
         </Card>
       )}
 
-      {/* Configuration for each class */}
-      <div className="grid gap-4">
-        {configurations.map((config, index) => (
-          <Card key={config.className} className="relative">
-            <CardHeader>
-              <div className="flex justify-between items-center">
+      {/* Configuration for Selected Class */}
+      <Card className="border-2 border-blue-200">
+        <CardHeader>
+          <div className="flex justify-between items-center">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-lg px-3 py-1">
+                  {selectedClass}
+                </Badge>
+                Class Configuration
+              </CardTitle>
+              <CardDescription>
+                {paymentStructureType === "QUARTERLY" && "Set quarterly payment amounts for this class"}
+                {paymentStructureType === "COMPONENT_BASED" && "Configure individual fee components for this class"}
+                {paymentStructureType === "PARTIAL_MAX" && "Set maximum annual fee and flexibility options for this class"}
+              </CardDescription>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={copyConfigToOtherClasses}
+              className="text-xs"
+            >
+              <Copy className="h-3 w-3 mr-1" />
+              Copy to All Classes
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {/* Total Annual Fee */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label>Total Annual Fee for Class {selectedClass} *</Label>
+                <div className="flex gap-2">
+                  <Input
+                    type="number"
+                    placeholder="0"
+                    value={currentConfig.totalAnnualFee || ""}
+                    onChange={(e) => {
+                      const value = Number(e.target.value);
+                      updateClassConfiguration({ totalAnnualFee: value });
+                    }}
+                  />
+                  {paymentStructureType === "QUARTERLY" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => autoCalculateQuarterly(currentConfig.totalAnnualFee)}
+                      disabled={!currentConfig.totalAnnualFee}
+                    >
+                      <Calculator className="h-4 w-4" />
+                    </Button>
+                  )}
+                  {paymentStructureType === "COMPONENT_BASED" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => autoDistributeComponents(currentConfig.totalAnnualFee)}
+                      disabled={!currentConfig.totalAnnualFee}
+                    >
+                      <Calculator className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {currentConfig.totalAnnualFee > 0 && formatCurrency(currentConfig.totalAnnualFee)}
+                </div>
+              </div>
+
+              {/* Current Fee Display */}
+              <div>
+                <Label>Current Configuration</Label>
+                <div className="p-3 bg-gray-50 rounded border">
+                  {paymentStructureType === "QUARTERLY" && currentConfig.quarterlyBreakdown && (
+                    <div className="text-sm">
+                      <div>Q1: {formatCurrency(currentConfig.quarterlyBreakdown.q1)}</div>
+                      <div>Q2: {formatCurrency(currentConfig.quarterlyBreakdown.q2)}</div>
+                      <div>Q3: {formatCurrency(currentConfig.quarterlyBreakdown.q3)}</div>
+                      <div>Q4: {formatCurrency(currentConfig.quarterlyBreakdown.q4)}</div>
+                    </div>
+                  )}
+                  {paymentStructureType === "COMPONENT_BASED" && currentConfig.componentBreakdown && (
+                    <div className="text-sm space-y-1">
+                      {currentComponents.map((component) => (
+                        <div key={component.id}>
+                          {component.name}: {formatCurrency(currentConfig.componentBreakdown?.[component.id] || 0)}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {paymentStructureType === "PARTIAL_MAX" && currentConfig.partialMaxConfig && (
+                    <div className="text-sm">
+                      <div>Maximum: {formatCurrency(currentConfig.partialMaxConfig.maximumAnnualFee)}</div>
+                      <div>Minimum: {currentConfig.partialMaxConfig.minimumPercentage}%</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Structure-specific configurations */}
+            {paymentStructureType === "QUARTERLY" && currentConfig.quarterlyBreakdown && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
-                      {config.className}
-                    </Badge>
-                    Class Configuration
-                  </CardTitle>
-                  <CardDescription>
-                    {paymentStructureType === "QUARTERLY" && "Configure individual fee components"}
-                    {paymentStructureType === "COMPONENT_BASED" && "Configure individual fee components"}
-                    {paymentStructureType === "PARTIAL_MAX" && "Set maximum annual fee and flexibility options"}
-                  </CardDescription>
+                  <Label className="text-xs">Quarter 1</Label>
+                  <Input
+                    type="number"
+                    value={currentConfig.quarterlyBreakdown.q1 || ""}
+                    onChange={(e) => updateClassConfiguration({
+                      quarterlyBreakdown: { ...currentConfig.quarterlyBreakdown!, q1: Number(e.target.value) }
+                    })}
+                  />
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => copyToAllClasses(config.className)}
-                  className="text-xs"
-                >
-                  <Copy className="h-3 w-3 mr-1" />
-                  Copy to All
-                </Button>
+                <div>
+                  <Label className="text-xs">Quarter 2</Label>
+                  <Input
+                    type="number"
+                    value={currentConfig.quarterlyBreakdown.q2 || ""}
+                    onChange={(e) => updateClassConfiguration({
+                      quarterlyBreakdown: { ...currentConfig.quarterlyBreakdown!, q2: Number(e.target.value) }
+                    })}
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Quarter 3</Label>
+                  <Input
+                    type="number"
+                    value={currentConfig.quarterlyBreakdown.q3 || ""}
+                    onChange={(e) => updateClassConfiguration({
+                      quarterlyBreakdown: { ...currentConfig.quarterlyBreakdown!, q3: Number(e.target.value) }
+                    })}
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Quarter 4</Label>
+                  <Input
+                    type="number"
+                    value={currentConfig.quarterlyBreakdown.q4 || ""}
+                    onChange={(e) => updateClassConfiguration({
+                      quarterlyBreakdown: { ...currentConfig.quarterlyBreakdown!, q4: Number(e.target.value) }
+                    })}
+                  />
+                </div>
               </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {/* Total Annual Fee */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label>Total Annual Fee *</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        type="number"
-                        placeholder="0"
-                        value={config.totalAnnualFee || ""}
-                        onChange={(e) => {
-                          const value = Number(e.target.value);
-                          updateClassConfiguration(config.className, { totalAnnualFee: value });
-                        }}
-                      />
-                      {paymentStructureType === "QUARTERLY" && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => autoCalculateQuarterly(config.className, config.totalAnnualFee)}
-                          disabled={!config.totalAnnualFee}
-                        >
-                          <Calculator className="h-4 w-4" />
-                        </Button>
-                      )}
-                      {paymentStructureType === "COMPONENT_BASED" && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => autoDistributeComponents(config.className, config.totalAnnualFee)}
-                          disabled={!config.totalAnnualFee}
-                        >
-                          <Calculator className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                    <div className="text-xs text-gray-500 mt-1">
-                      {config.totalAnnualFee > 0 && formatCurrency(config.totalAnnualFee)}
-                    </div>
-                  </div>
+            )}
 
-                  {/* Current Fee Display */}
-                  <div>
-                    <Label>Current Configuration</Label>
-                    <div className="p-3 bg-gray-50 rounded border">
-                      {paymentStructureType === "QUARTERLY" && config.quarterlyBreakdown && (
-                        <div className="text-sm">
-                          <div>Q1: {formatCurrency(config.quarterlyBreakdown.q1)}</div>
-                          <div>Q2: {formatCurrency(config.quarterlyBreakdown.q2)}</div>
-                          <div>Q3: {formatCurrency(config.quarterlyBreakdown.q3)}</div>
-                          <div>Q4: {formatCurrency(config.quarterlyBreakdown.q4)}</div>
-                        </div>
-                      )}
-                      {paymentStructureType === "COMPONENT_BASED" && config.componentBreakdown && (
-                        <div className="text-sm space-y-1">
-                          {availableComponents.map((component) => (
-                            <div key={component.id}>
-                              {component.name}: {formatCurrency(config.componentBreakdown?.[component.id] || 0)}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      {paymentStructureType === "PARTIAL_MAX" && config.partialMaxConfig && (
-                        <div className="text-sm">
-                          <div>Maximum: {formatCurrency(config.partialMaxConfig.maximumAnnualFee)}</div>
-                          <div>Minimum: {config.partialMaxConfig.minimumPercentage}%</div>
-                        </div>
-                      )}
-                    </div>
+            {paymentStructureType === "COMPONENT_BASED" && currentConfig.componentBreakdown && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {currentComponents.map((component) => (
+                  <div key={component.id}>
+                    <Label className="text-xs">{component.name}</Label>
+                    <Input
+                      type="number"
+                      value={currentConfig.componentBreakdown?.[component.id] || ""}
+                      onChange={(e) => updateComponentAmount(component.id, Number(e.target.value))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {paymentStructureType === "PARTIAL_MAX" && currentConfig.partialMaxConfig && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <Label className="text-xs">Maximum Annual Fee</Label>
+                  <Input
+                    type="number"
+                    value={currentConfig.partialMaxConfig.maximumAnnualFee || ""}
+                    onChange={(e) => updateClassConfiguration({
+                      partialMaxConfig: { ...currentConfig.partialMaxConfig!, maximumAnnualFee: Number(e.target.value) }
+                    })}
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Minimum Payment %</Label>
+                  <Input
+                    type="number"
+                    min="10"
+                    max="100"
+                    value={currentConfig.partialMaxConfig.minimumPercentage || ""}
+                    onChange={(e) => updateClassConfiguration({
+                      partialMaxConfig: { ...currentConfig.partialMaxConfig!, minimumPercentage: Number(e.target.value) }
+                    })}
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Minimum Amount</Label>
+                  <div className="p-2 bg-gray-100 rounded text-sm">
+                    {formatCurrency((currentConfig.partialMaxConfig.maximumAnnualFee || 0) * (currentConfig.partialMaxConfig.minimumPercentage || 0) / 100)}
                   </div>
                 </div>
-
-                {/* Structure-specific configurations */}
-                {paymentStructureType === "QUARTERLY" && config.quarterlyBreakdown && (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <div>
-                      <Label className="text-xs">Quarter 1</Label>
-                      <Input
-                        type="number"
-                        value={config.quarterlyBreakdown.q1 || ""}
-                        onChange={(e) => updateClassConfiguration(config.className, {
-                          quarterlyBreakdown: { ...config.quarterlyBreakdown!, q1: Number(e.target.value) }
-                        })}
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs">Quarter 2</Label>
-                      <Input
-                        type="number"
-                        value={config.quarterlyBreakdown.q2 || ""}
-                        onChange={(e) => updateClassConfiguration(config.className, {
-                          quarterlyBreakdown: { ...config.quarterlyBreakdown!, q2: Number(e.target.value) }
-                        })}
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs">Quarter 3</Label>
-                      <Input
-                        type="number"
-                        value={config.quarterlyBreakdown.q3 || ""}
-                        onChange={(e) => updateClassConfiguration(config.className, {
-                          quarterlyBreakdown: { ...config.quarterlyBreakdown!, q3: Number(e.target.value) }
-                        })}
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs">Quarter 4</Label>
-                      <Input
-                        type="number"
-                        value={config.quarterlyBreakdown.q4 || ""}
-                        onChange={(e) => updateClassConfiguration(config.className, {
-                          quarterlyBreakdown: { ...config.quarterlyBreakdown!, q4: Number(e.target.value) }
-                        })}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {paymentStructureType === "COMPONENT_BASED" && config.componentBreakdown && (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    {availableComponents.map((component) => (
-                      <div key={component.id}>
-                        <Label className="text-xs">{component.name}</Label>
-                        <Input
-                          type="number"
-                          value={config.componentBreakdown?.[component.id] || ""}
-                          onChange={(e) => updateComponentAmount(config.className, component.id, Number(e.target.value))}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {paymentStructureType === "PARTIAL_MAX" && config.partialMaxConfig && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div>
-                      <Label className="text-xs">Maximum Annual Fee</Label>
-                      <Input
-                        type="number"
-                        value={config.partialMaxConfig.maximumAnnualFee || ""}
-                        onChange={(e) => updateClassConfiguration(config.className, {
-                          partialMaxConfig: { ...config.partialMaxConfig!, maximumAnnualFee: Number(e.target.value) }
-                        })}
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs">Minimum Payment %</Label>
-                      <Input
-                        type="number"
-                        min="10"
-                        max="100"
-                        value={config.partialMaxConfig.minimumPercentage || ""}
-                        onChange={(e) => updateClassConfiguration(config.className, {
-                          partialMaxConfig: { ...config.partialMaxConfig!, minimumPercentage: Number(e.target.value) }
-                        })}
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs">Minimum Amount</Label>
-                      <div className="p-2 bg-gray-100 rounded text-sm">
-                        {formatCurrency((config.partialMaxConfig.maximumAnnualFee || 0) * (config.partialMaxConfig.minimumPercentage || 0) / 100)}
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Action Buttons */}
       <div className="flex justify-between pt-4 border-t">
