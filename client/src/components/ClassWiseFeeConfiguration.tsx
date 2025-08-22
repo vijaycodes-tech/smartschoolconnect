@@ -585,12 +585,7 @@ export default function ClassWiseFeeConfiguration({
                 </Button>
               </div>
 
-              <Alert className="bg-yellow-50 border-yellow-200">
-                <AlertTriangle className="h-4 w-4 text-yellow-600" />
-                <AlertDescription className="text-yellow-800">
-                  <strong>Class-Level Management:</strong> Components are managed per class. Changes only affect Class {selectedClass}. Use "Copy to All Classes" to apply to other classes.
-                </AlertDescription>
-              </Alert>
+
             </div>
           </CardContent>
         </Card>
@@ -613,21 +608,13 @@ export default function ClassWiseFeeConfiguration({
                 {paymentStructureType === "PARTIAL_MAX" && "Set maximum annual fee and flexibility options for this class"}
               </CardDescription>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={copyConfigToOtherClasses}
-              className="text-xs"
-            >
-              <Copy className="h-3 w-3 mr-1" />
-              Copy to All Classes
-            </Button>
+
           </div>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
             {/* Total Annual Fee */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div>
                 <Label>Total Annual Fee for Class {selectedClass} *</Label>
                 <div className="flex gap-2">
@@ -666,35 +653,7 @@ export default function ClassWiseFeeConfiguration({
                 </div>
               </div>
 
-              {/* Current Fee Display */}
-              <div>
-                <Label>Current Configuration</Label>
-                <div className="p-3 bg-gray-50 rounded border">
-                  {paymentStructureType === "QUARTERLY" && currentConfig.quarterlyBreakdown && (
-                    <div className="text-sm space-y-1">
-                      {Array.from({ length: numberOfQuarters }, (_, i) => (
-                        <div key={i}>
-                          Q{i + 1}: {formatCurrency(currentConfig.quarterlyBreakdown?.[`q${i + 1}`] || 0)}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {paymentStructureType === "COMPONENT_BASED" && currentConfig.componentBreakdown && (
-                    <div className="text-sm space-y-1">
-                      {currentComponents.map((component) => (
-                        <div key={component.id}>
-                          {component.name}: {formatCurrency(currentConfig.componentBreakdown?.[component.id] || 0)}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {paymentStructureType === "PARTIAL_MAX" && currentConfig.partialMaxConfig && (
-                    <div className="text-sm">
-                      <div>Maximum: {formatCurrency(currentConfig.partialMaxConfig.maximumAnnualFee)}</div>
-                    </div>
-                  )}
-                </div>
-              </div>
+
             </div>
 
             {/* Structure-specific configurations */}

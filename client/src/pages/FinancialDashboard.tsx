@@ -742,24 +742,7 @@ export default function FinancialDashboard() {
                         <CreditCard className="h-4 w-4 mr-2" />
                         Collect Fee
                       </Button>
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        disabled={payer.invoice.outstandingTotal === 0}
-                        onClick={() => handlePayerSelect(payer)}
-                        data-testid={`legacy-collect-fee-${payer.id}`}
-                      >
-                        <Calculator className="h-4 w-4 mr-2" />
-                        Legacy
-                      </Button>
-                      <Button variant="outline" size="sm">
-                        <FileText className="h-4 w-4 mr-2" />
-                        History
-                      </Button>
-                      <Button variant="outline" size="sm">
-                        <MessageSquare className="h-4 w-4 mr-2" />
-                        Remind
-                      </Button>
+
                     </div>
                   </div>
                 </CardContent>
