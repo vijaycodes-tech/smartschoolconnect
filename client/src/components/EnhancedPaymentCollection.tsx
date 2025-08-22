@@ -121,20 +121,20 @@ export default function EnhancedPaymentCollection({
   if (!student) return null;
 
   const determineStudentPaymentStructure = (student: Student): PaymentStructureData => {
-    // Use the current payment structure if available, otherwise find applicable structure
+    // Use the current school-level payment structure if available
     let applicableStructure = currentPaymentStructure;
     
     if (!applicableStructure) {
-      applicableStructure = samplePaymentStructures.find(structure => 
-        structure.active && structure.appliesTo?.classes?.includes(student.class)
-      );
+      // Find the active school-level payment structure
+      applicableStructure = samplePaymentStructures.find(structure => structure.active);
     }
 
     if (!applicableStructure) {
-      // Default to component-based
+      // Default to component-based if no structure is configured
       return getComponentBasedStructure(student);
     }
 
+    // Apply the school-level structure to this student
     switch (applicableStructure.type) {
       case "QUARTERLY":
         return getQuarterlyStructure(student, applicableStructure);

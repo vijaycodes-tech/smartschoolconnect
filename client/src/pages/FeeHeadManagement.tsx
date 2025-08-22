@@ -150,6 +150,13 @@ export default function FeeHeadManagement() {
         <div>
           <h1 className="text-2xl font-bold">Fee Head Management</h1>
           <p className="text-gray-500">Configure fee components, rules, and class-level assignments</p>
+          <div className="flex items-center gap-2 mt-2">
+            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+              <Info className="h-3 w-3 mr-1" />
+              School-Level Configuration
+            </Badge>
+            <span className="text-sm text-gray-500">Applied to all students across payment structures</span>
+          </div>
         </div>
         <Button onClick={handleAddNew} data-testid="add-fee-head">
           <Plus className="h-4 w-4 mr-2" />
@@ -157,12 +164,110 @@ export default function FeeHeadManagement() {
         </Button>
       </div>
 
+      {/* Payment Structure Integration Alert */}
+      <Alert className="bg-amber-50 border-amber-200">
+        <AlertTriangle className="h-4 w-4 text-amber-600" />
+        <AlertDescription className="text-amber-800">
+          <strong>Payment Structure Integration:</strong> Fee heads work differently with each payment structure:
+          <div className="mt-2 space-y-1 text-sm">
+            <div><strong>Component-Based:</strong> Fee heads are directly used for individual payments</div>
+            <div><strong>Quarterly:</strong> Fee heads are aggregated into quarterly amounts, used for internal allocation</div>
+            <div><strong>Partial Max:</strong> Fee heads used for categorization and proportional allocation</div>
+          </div>
+        </AlertDescription>
+      </Alert>
+
       <Tabs defaultValue="fee-heads" className="space-y-4">
         <TabsList>
           <TabsTrigger value="fee-heads">Fee Heads</TabsTrigger>
+          <TabsTrigger value="payment-structure">Payment Structure Integration</TabsTrigger>
           <TabsTrigger value="class-assignment">Class Assignment</TabsTrigger>
           <TabsTrigger value="bulk-operations">Bulk Operations</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="payment-structure" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Settings className="h-5 w-5" />
+                Payment Structure Integration
+              </CardTitle>
+              <CardDescription>
+                Understand how fee heads work with different payment structures
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Component-Based Structure */}
+              <div className="border rounded-lg p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                    Component-Based
+                  </Badge>
+                  <span className="text-sm text-gray-600">Traditional fee structure</span>
+                </div>
+                <div className="space-y-2 text-sm">
+                  <div><strong>How Fee Heads Work:</strong> Each fee head represents a direct payment component</div>
+                  <div><strong>Student Experience:</strong> Students see and pay for individual fee components</div>
+                  <div><strong>Configuration:</strong> Set specific amounts for each fee head</div>
+                  <div><strong>Collection:</strong> Direct mapping between fee heads and payments</div>
+                </div>
+              </div>
+
+              {/* Quarterly Structure */}
+              <div className="border rounded-lg p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                    Quarterly Payments
+                  </Badge>
+                  <span className="text-sm text-gray-600">Scheduled payment approach</span>
+                </div>
+                <div className="space-y-2 text-sm">
+                  <div><strong>How Fee Heads Work:</strong> Fee heads are aggregated into quarterly totals</div>
+                  <div><strong>Student Experience:</strong> Students pay quarterly amounts, not individual components</div>
+                  <div><strong>Configuration:</strong> Fee head amounts determine quarterly calculations</div>
+                  <div><strong>Collection:</strong> System internally allocates quarterly payments across fee heads</div>
+                  <div className="bg-blue-50 p-3 rounded mt-2">
+                    <div className="font-medium text-blue-800">Example:</div>
+                    <div className="text-blue-700">Tuition (₹20,000) + Transport (₹4,000) = ₹24,000 annual</div>
+                    <div className="text-blue-700">Quarterly payments: ₹6,000 each quarter</div>
+                    <div className="text-blue-700">System allocates: ₹5,000 to Tuition, ₹1,000 to Transport per quarter</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Partial Max Structure */}
+              <div className="border rounded-lg p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
+                    Partial Max (Flexible)
+                  </Badge>
+                  <span className="text-sm text-gray-600">Flexible payment amounts</span>
+                </div>
+                <div className="space-y-2 text-sm">
+                  <div><strong>How Fee Heads Work:</strong> Fee heads used for categorization and proportional allocation</div>
+                  <div><strong>Student Experience:</strong> Students pay any amount up to annual maximum</div>
+                  <div><strong>Configuration:</strong> Set percentage allocation for each fee head category</div>
+                  <div><strong>Collection:</strong> Payments allocated proportionally across fee heads</div>
+                  <div className="bg-purple-50 p-3 rounded mt-2">
+                    <div className="font-medium text-purple-800">Example:</div>
+                    <div className="text-purple-700">Annual maximum: ₹50,000</div>
+                    <div className="text-purple-700">Student pays: ₹20,000</div>
+                    <div className="text-purple-700">Allocation: 60% Tuition (₹12,000), 25% Transport (₹5,000), 15% Others (₹3,000)</div>
+                  </div>
+                </div>
+              </div>
+
+              <Alert className="bg-gray-50">
+                <Info className="h-4 w-4" />
+                <AlertDescription>
+                  <strong>Key Point:</strong> Fee heads remain consistent across all payment structures. 
+                  The difference is in how students interact with them and how payments are processed. 
+                  This ensures consistent accounting and reporting regardless of the payment structure chosen.
+                </AlertDescription>
+              </Alert>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="fee-heads" className="space-y-4">
           <div className="flex gap-4">
