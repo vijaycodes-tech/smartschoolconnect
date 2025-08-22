@@ -1,0 +1,155 @@
+Title: Role-Based Auto Approvals + Daily/Weekly Tracking for Expenses (React + TypeScript)
+
+Context
+We already have an Expenses UI (Dashboard, List, Approvals placeholder). Extend it to:
+1) Allow Admin/Super Admin to grant **auto-approval** per **user × expense category** (with optional per-expense cap).
+2) Provide **daily & weekly stats** and quick capture flows (fuel/maintenance/utilities) that skip approvals when allowed.
+
+Tech
+- React 18 + TypeScript + Vite + Tailwind
+- React Query for data
+- React Hook Form + Zod for validations
+- MSW mock API (can be swapped for real API later)
+- Keep existing styles/components
+
+Data Model (schema-driven)
+Add these schema objects (served by MSW):
+
+- users: [{ id, name, role: ["Admin","SuperAdmin","Accountant","Approver","Viewer"], costCenters[] }]
+- categories: [{ id, name, code, taxSettings?, policyRules?, active, ... }]
+- costCenters: [{ id, name, code, parentId? }]
+- vendors: [{ id, name, GSTIN?, defaultTerms?, tags? }]
+- budgets: [{ id, period, categoryId, costCenterId, amount, alert80?, alert100? }]
+- expenses: [{ id, date, type, categoryId, vendorId?, costCenterId, createdBy, status, amount, tax, tds, lineItems[], attachments[], meta? }]
+- approvals: [{ expenseId, step, approverUserId, status, decidedAt, comment }]
+- recurringTemplates: [{ id, title, categoryId, costCenterId, vendorId?, defaultAmount?, dayRule(RRULE), startDate, endDate?, autoPost("Draft"|"Submitted"|"Approved"), requireFuelInputs? }]
+- **autoApprovalMatrix**: 
+  [
+    { id, userId, categoryId, **enabled**: true|false, **capAmount**?: number, **mode**: "APPROVE"|"APPROVE_AND_PAY" }
+  ]
+  // If enabled and amount <= capAmount (or cap unset), expense skips approvals.
+  // If mode=APPROVE_AND_PAY, mark status=Paid on submit.
+
+Permissions (RBAC)
+- SuperAdmin/Admin can create/edit **autoApprovalMatrix**, categories, vendors, budgets, templates.
+- Accountants can create expenses and see whether they are auto-approved for them.
+- Approvers see items only when auto-approval does not apply.
+
+New/Updated UI
+
+A) Admin → **Auto Approvals**
+- Menu: Settings → Auto Approvals
+- Table: User, Category, Cap Amount, Mode (Approve / Approve & Mark Paid), Status (Enabled/Disabled), Last Updated
+- Actions: Add rule (user+category), Edit, Toggle, Delete
+- Bulk: Import CSV, Export CSV
+- Inline help: “Rules are evaluated at submit time. The smallest cap wins if multiple rules exist.”
+
+B) **Quick Fuel** (mobile-friendly)
+- Button on Expenses List: “Quick Fuel”
+- Form fields: Bus (costCenter), Date/Time (auto), Vendor, Odometer, Liters, Price/Liter → auto Amount, Receipt upload
+- Derived & saved in `meta`: prevOdo, distance, kmPerLiter, costPerKm
+- On submit:
+  - If autoApprovalMatrix says user+FUEL enabled and amount within cap → status = Approved (or Paid) automatically
+  - Otherwise → status = Submitted
+
+C) **Recurring Templates**
+- New tab: Recurring
+- List + Create/Edit drawer
+- dayRule supports RRULE like:
+  - Daily: `FREQ=DAILY`
+  - Mon/Wed/Fri: `FREQ=WEEKLY;BYDAY=MO,WE,FR`
+  - Monthly: `FREQ=MONTHLY;BYMONTHDAY=1`
+- “Generate now” action creates Drafts. If `autoPost="Approved"` and user has auto-approval → immediately Approved/Paid.
+
+D) Expense Form (generic)
+- If category=FUEL show Liters & Odometer inputs (as in Quick Fuel)
+- If category=MAINTENANCE show Work Type & Next Service Due
+- Right panel shows:
+  - **Auto-approval status** (Yes/No; rule and cap displayed)
+  - Policy checks and **Budget bar** for selected category × cost center
+
+E) Dashboard (Daily/Weekly tracking)
+Add “Today & Week” widgets:
+- **Today Spend** (₹) and **This Week Spend** (₹)
+- **Daily Trend (last 14 days)** sparkline
+- **This Week by Category** mini donut
+- **Fuel Efficiency (This Week)** table by bus: [Bus, Liters, Km, Km/L, Cost/Km]
+All respect the top filters (period, cost center, category).
+
+Approvals Inbox
+- Only show expenses that are not auto-approved or that exceed cap.
+- Actions: Approve, Reject (reason), Request Changes, Reassign.
+
+List Enhancements
+- Badges per row when auto-approved (e.g., “Auto-approved by rule: Fuel ≤ ₹5000”)
+- Quick filters: Today, This Week, Auto-approved, Needs approval
+- Export current view to CSV
+
+Daily/Weekly Aggregations (client or mock API)
+- Today: sum(amount) where date = today and status ∈ [Approved,Paid]
+- This Week: ISO week aggregate
+- WoW change: (thisWeek - lastWeek) / lastWeek
+- Per-category (week): groupBy categoryId
+- Fuel metrics per bus: use odometer deltas across FUEL expenses
+
+Mock API Endpoints (MSW)
+GET /schema/auto-approvals
+POST/PUT/DELETE /schema/auto-approvals/:id
+GET /recurring
+POST/PUT/DELETE /recurring/:id
+POST /recurring/:id/generate  // creates expenses from template
+POST /expenses                // apply auto-approval logic on server mock
+GET /stats/summary?period=today|week&costCenter=&category=
+GET /stats/fuel-week?costCenter=
+GET /expenses?filters...
+
+Auto-Approval Logic (server mock pseudocode)
+- On POST /expenses:
+  - find rule where rule.userId == createdBy && rule.categoryId == payload.categoryId && rule.enabled
+  - if rule && (rule.capAmount == null || payload.amount <= rule.capAmount):
+      status = (rule.mode == "APPROVE_AND_PAY") ? "Paid" : "Approved"
+      append expense.activity: "Auto-approved by rule <ruleId>"
+    else:
+      status = "Submitted"
+
+Seed Data (example)
+users: [
+  { id:"U-001", name:"Priya (Accountant)", role:"Accountant", costCenters:["CAMPUS-HYD"] },
+  { id:"U-ADM", name:"Ravi (Admin)", role:"Admin" }
+]
+categories: [
+  { id:"FUEL", name:"Fuel" },
+  { id:"BUS_MAINT", name:"Bus Maintenance" },
+  { id:"UTIL", name:"Utilities" }
+]
+autoApprovalMatrix: [
+  { id:"AA-1", userId:"U-001", categoryId:"FUEL", enabled:true, capAmount:5000, mode:"APPROVE" },
+  { id:"AA-2", userId:"U-001", categoryId:"BUS_MAINT", enabled:true, mode:"APPROVE" },
+  { id:"AA-3", userId:"U-001", categoryId:"UTIL", enabled:true, capAmount:20000, mode:"APPROVE_AND_PAY" }
+]
+recurringTemplates: [
+  { id:"RT-FUEL-MWF", title:"Fuel M/W/F — Bus 01", categoryId:"FUEL", costCenterId:"BUS-01", vendorId:"VEND-HP",
+    defaultAmount:null, dayRule:"FREQ=WEEKLY;BYDAY=MO,WE,FR", startDate:"2025-08-01", autoPost:"Approved", requireFuelInputs:true }
+]
+
+Acceptance Criteria
+- Admin can create/modify auto-approval rules per user × category with optional cap and mode.
+- When an Accountant submits an expense in a category with a matching rule:
+  - If within cap → expense bypasses Approvals Inbox and is **Approved** (or **Paid** if mode says so).
+  - If above cap or no rule → expense lands in **Approvals**.
+- Dashboard shows **Today** & **This Week** totals, mini donut by category, sparkline for last 14 days, and fuel efficiency table.
+- Quick Fuel creates records with odometer/liters and computes Km/L & Cost/Km; weekly fuel table aggregates correctly.
+- Recurring templates generate Draft/Approved expenses on schedule.
+- Budgets continue to update; exports reflect filters.
+- All actions log activity (created, auto-approved, approved, paid) with who/when.
+
+UX polish
+- Clear badges: “Auto-approved”, “Cap exceeded”, “Needs approval”
+- Tooltips for rules and caps
+- Keyboard-friendly forms; image preview for receipts
+- Print/Export for daily register (CSV)
+
+Deliverables
+- Updated pages: Settings → Auto Approvals, Recurring templates, Quick Fuel, enhanced Dashboard widgets, Approvals Inbox.
+- MSW mocks implementing the endpoints and auto-approval logic.
+- Unit tests: auto-approval decision, daily/weekly rollups, fuel Km/L computation.

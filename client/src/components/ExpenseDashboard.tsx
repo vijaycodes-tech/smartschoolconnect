@@ -19,6 +19,9 @@ import {
   type Expense, type Category, type Vendor, type CostCenter, type Budget
 } from '@shared/expenseSchema';
 import { ExpenseCalculator } from '@/lib/expenseCalculator';
+import { AutoApprovalSettings } from './AutoApprovalSettings';
+import { QuickFuelForm } from './QuickFuelForm';
+import { DailyWeeklyTracker } from './DailyWeeklyTracker';
 // import { ExpenseForm } from './ExpenseForm';
 
 interface ExpenseDashboardProps {
@@ -124,6 +127,45 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
       createdBy: 'admin',
       createdAt: '2025-08-20T09:00:00Z',
       updatedAt: '2025-08-20T16:00:00Z'
+    },
+    {
+      id: 'EXP-FUEL-001',
+      type: 'Bill',
+      categoryId: 'FUEL',
+      vendorId: 'VEND-HP',
+      costCenterId: 'BUS-01',
+      date: '2025-08-22',
+      referenceNumber: 'FUEL-2025-001',
+      paymentMethod: 'Card',
+      notes: 'Auto-approved fuel expense for Bus 01',
+      lineItems: [{
+        id: '1',
+        description: 'Petrol',
+        quantity: 35,
+        unitPrice: 102.5,
+        taxRate: 5,
+        total: 3773.75
+      }],
+      subtotal: 3587.5,
+      taxAmount: 179.375,
+      tdsAmount: 0,
+      total: 3773.75,
+      status: 'Approved',
+      attachments: ['fuel-receipt-001.jpg'],
+      createdBy: 'U-001',
+      createdAt: '2025-08-22T08:30:00Z',
+      updatedAt: '2025-08-22T08:30:00Z',
+      autoApprovalRuleId: 'AA-1',
+      isAutoApproved: true,
+      meta: {
+        odometer: 15420,
+        previousOdometer: 15280,
+        liters: 35,
+        pricePerLiter: 102.5,
+        distance: 140,
+        kmPerLiter: 4.0,
+        costPerKm: 26.96
+      }
     }
   ];
 
@@ -212,13 +254,21 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
     return variants[status as keyof typeof variants] || variants.Draft;
   };
 
+  const handleQuickFuelSubmit = (expense: Partial<Expense>) => {
+    // In a real app, this would call the API
+    console.log('Quick fuel expense submitted:', expense);
+    // You could add this to the sampleExpenses array or refresh the data
+  };
+
   return (
     <div className={`space-y-6 ${className}`}>
       <Tabs defaultValue="dashboard" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
           <TabsTrigger value="expenses">Expenses</TabsTrigger>
+          <TabsTrigger value="tracking">Daily/Weekly</TabsTrigger>
           <TabsTrigger value="approvals">Approvals</TabsTrigger>
+          <TabsTrigger value="auto-approvals">Auto Approvals</TabsTrigger>
           <TabsTrigger value="reports">Reports</TabsTrigger>
         </TabsList>
 
@@ -542,13 +592,88 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
           </div>
         </TabsContent>
 
-        {/* Placeholder for other tabs */}
-        <TabsContent value="approvals">
+        {/* Daily/Weekly Tracking Tab */}
+        <TabsContent value="tracking" className="space-y-6">
+          <DailyWeeklyTracker expenses={sampleExpenses} />
+        </TabsContent>
+
+        {/* Auto Approvals Tab */}
+        <TabsContent value="auto-approvals" className="space-y-6">
+          <AutoApprovalSettings />
+        </TabsContent>
+
+        {/* Enhanced Approvals Tab */}
+        <TabsContent value="approvals" className="space-y-6">
           <Card>
-            <CardContent className="p-8 text-center">
-              <Clock className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">Approvals Inbox</h3>
-              <p className="text-gray-600">Approval workflow will be implemented here.</p>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Approval Inbox</CardTitle>
+                <CardDescription>
+                  Review and approve pending expense submissions
+                </CardDescription>
+              </div>
+              <div className="flex gap-2">
+                <QuickFuelForm onSubmit={handleQuickFuelSubmit} />
+                <Button variant="outline" size="sm">
+                  <Filter className="h-4 w-4 mr-2" />
+                  Filter
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {filteredExpenses
+                .filter(expense => !expense.isAutoApproved && ['Submitted', 'Pending'].includes(expense.status))
+                .length === 0 ? (
+                <div className="text-center py-12">
+                  <Clock className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <h3 className="text-lg font-medium text-muted-foreground mb-2">No Pending Approvals</h3>
+                  <p className="text-sm text-muted-foreground">
+                    All submitted expenses are either auto-approved or already processed.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredExpenses
+                    .filter(expense => !expense.isAutoApproved && ['Submitted', 'Pending'].includes(expense.status))
+                    .map((expense) => (
+                      <Card key={expense.id} className="border-l-4 border-l-yellow-400">
+                        <CardContent className="p-4">
+                          <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <Badge variant="secondary">{expense.type}</Badge>
+                                <span className="font-medium">{expense.referenceNumber}</span>
+                                <Badge className={getStatusBadge(expense.status)}>
+                                  {expense.status}
+                                </Badge>
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                {sampleVendors.find(v => v.id === expense.vendorId)?.name} • 
+                                {sampleCategories.find(c => c.id === expense.categoryId)?.name} • 
+                                {expense.date}
+                              </div>
+                              <div className="text-lg font-bold">
+                                {ExpenseCalculator.formatCurrency(expense.total)}
+                              </div>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button size="sm" variant="outline">
+                                <Eye className="h-4 w-4 mr-2" />
+                                Review
+                              </Button>
+                              <Button size="sm" className="bg-green-600 hover:bg-green-700">
+                                Approve
+                              </Button>
+                              <Button size="sm" variant="destructive">
+                                Reject
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -558,7 +683,7 @@ export function ExpenseDashboard({ className }: ExpenseDashboardProps) {
             <CardContent className="p-8 text-center">
               <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 mb-2">Reports & Analytics</h3>
-              <p className="text-gray-600">Detailed reports and analytics will be available here.</p>
+              <p className="text-gray-600">Enhanced reporting features coming soon...</p>
             </CardContent>
           </Card>
         </TabsContent>
