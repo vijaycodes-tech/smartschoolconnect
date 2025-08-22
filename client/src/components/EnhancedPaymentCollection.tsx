@@ -427,20 +427,25 @@ export default function EnhancedPaymentCollection({
             </TabsContent>
           </Tabs>
 
-          {/* Summary Card */}
+          {/* Enhanced Summary Card */}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Payment Summary</CardTitle>
+              <CardDescription>
+                {paymentStructure.type === "QUARTERLY" && "Smart allocation across current and future quarters"}
+                {paymentStructure.type === "COMPONENT_BASED" && "Distribution across fee components"}
+                {paymentStructure.type === "PARTIAL_MAX" && "Flexible payment within annual limits"}
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                 <div>
                   <Label className="text-sm text-gray-500">Total Outstanding</Label>
                   <div className="text-lg font-bold text-red-600">{formatCurrency(calculateOutstandingTotal())}</div>
                 </div>
                 <div>
                   <Label className="text-sm text-gray-500">Payment Amount</Label>
-                  <div className="text-lg font-bold text-blue-600">{formatCurrency(totalAmount)}</div>
+                  <div className="text-lg font-bold text-blue-600">{formatCurrency(calculateTotalAllocated())}</div>
                 </div>
                 <div>
                   <Label className="text-sm text-gray-500">Allocated Amount</Label>
@@ -448,9 +453,43 @@ export default function EnhancedPaymentCollection({
                 </div>
                 <div>
                   <Label className="text-sm text-gray-500">Unallocated</Label>
-                  <div className="text-lg font-bold text-orange-600">{formatCurrency(totalAmount - calculateTotalAllocated())}</div>
+                  <div className="text-lg font-bold text-orange-600">{formatCurrency(0)}</div>
                 </div>
               </div>
+
+              {/* Quarterly Payment Breakdown */}
+              {paymentStructure.type === "QUARTERLY" && paymentAllocations["QUARTERLY_PAYMENT"] > 0 && (
+                <div className="border-t pt-4">
+                  <div className="text-sm font-medium mb-3">Payment Allocation Breakdown:</div>
+                  <div className="space-y-2 text-sm">
+                    {(() => {
+                      const amount = paymentAllocations["QUARTERLY_PAYMENT"];
+                      const currentQuarterOutstanding = payer.invoice?.outstandingTotal || 10000;
+                      const currentQuarter = Math.min(amount, currentQuarterOutstanding);
+                      const advance = Math.max(0, amount - currentQuarterOutstanding);
+                      
+                      return (
+                        <>
+                          <div className="flex justify-between">
+                            <span>Q1 - Current Quarter:</span>
+                            <span className="font-medium">{formatCurrency(currentQuarter)}</span>
+                          </div>
+                          {advance > 0 && (
+                            <div className="flex justify-between text-green-600">
+                              <span>Q2 - Advance Payment:</span>
+                              <span className="font-medium">{formatCurrency(advance)}</span>
+                            </div>
+                          )}
+                          <div className="border-t pt-2 flex justify-between font-medium">
+                            <span>Total Payment:</span>
+                            <span>{formatCurrency(amount)}</span>
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -461,7 +500,7 @@ export default function EnhancedPaymentCollection({
           </Button>
           <Button 
             onClick={handlePaymentSubmit}
-            disabled={totalAmount <= 0 || calculateTotalAllocated() !== totalAmount}
+            disabled={calculateTotalAllocated() <= 0}
           >
             <CreditCard className="h-4 w-4 mr-2" />
             Collect Payment
@@ -530,6 +569,34 @@ function QuarterlyPayment({
   paymentAllocations: Record<string, number>;
   setPaymentAllocations: (allocations: Record<string, number>) => void;
 }) {
+  const paymentAmount = paymentAllocations["QUARTERLY_PAYMENT"] || 0;
+
+  // Calculate smart allocation for partial payments
+  const calculateSmartAllocation = (amount: number) => {
+    const quarterAmount = quarterlyData.quarterAmount;
+    const totalQuarters = 4;
+    const currentQuarterOutstanding = quarterlyData.outstandingAmount;
+    
+    let allocation = {
+      currentQuarter: 0,
+      advanceForNext: 0,
+      totalAllocated: amount
+    };
+
+    if (amount <= currentQuarterOutstanding) {
+      // Payment is less than or equal to current quarter outstanding
+      allocation.currentQuarter = amount;
+    } else if (amount > currentQuarterOutstanding) {
+      // Payment exceeds current quarter - allocate advance
+      allocation.currentQuarter = currentQuarterOutstanding;
+      allocation.advanceForNext = amount - currentQuarterOutstanding;
+    }
+
+    return allocation;
+  };
+
+  const smartAllocation = calculateSmartAllocation(paymentAmount);
+
   return (
     <div className="space-y-4">
       <Card>
@@ -566,34 +633,111 @@ function QuarterlyPayment({
                   type="number"
                   placeholder="Enter amount to collect"
                   value={paymentAllocations["QUARTERLY_PAYMENT"] || ''}
-                  onChange={(e) => setPaymentAllocations(prev => ({ 
+                  onChange={(e) => setPaymentAllocations((prev: Record<string, number>) => ({ 
                     ...prev, 
                     "QUARTERLY_PAYMENT": Number(e.target.value) 
                   }))}
                   className="w-full"
-                  max={quarterlyData.outstandingAmount}
                 />
-                <div className="text-xs text-gray-500">Maximum: {formatCurrency(quarterlyData.outstandingAmount)}</div>
+                <div className="text-xs text-gray-500">
+                  Can collect partial or advance payments for future quarters
+                </div>
               </div>
             </div>
+
+            {/* Smart Allocation Display */}
+            {paymentAmount > 0 && (
+              <div className="p-3 border rounded bg-green-50">
+                <div className="font-medium text-green-700 mb-2">Payment Allocation Preview</div>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span>Current Quarter ({quarterlyData.currentQuarter}):</span>
+                    <span className="font-medium">{formatCurrency(smartAllocation.currentQuarter)}</span>
+                  </div>
+                  {smartAllocation.advanceForNext > 0 && (
+                    <div className="flex justify-between">
+                      <span>Advance for Future Quarters:</span>
+                      <span className="font-medium text-blue-600">{formatCurrency(smartAllocation.advanceForNext)}</span>
+                    </div>
+                  )}
+                  <div className="border-t pt-2 flex justify-between font-medium">
+                    <span>Total Allocation:</span>
+                    <span>{formatCurrency(smartAllocation.totalAllocated)}</span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Upcoming Quarters</CardTitle>
+          <CardTitle>All Quarters Summary</CardTitle>
+          <CardDescription>Complete payment overview across all quarters</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {quarterlyData.nextQuarters.map((quarter: any, index: number) => (
-              <div key={index} className="p-3 border rounded">
-                <div className="font-medium">{quarter.quarter}</div>
-                <div className="text-blue-600">{formatCurrency(quarter.amount)}</div>
-                <div className="text-sm text-gray-500">Due: {quarter.dueDate}</div>
-                <Badge variant="outline" className="mt-1">{quarter.status}</Badge>
+          <div className="space-y-3">
+            {/* Current Quarter */}
+            <div className="p-3 border rounded bg-blue-50">
+              <div className="flex justify-between items-center">
+                <div>
+                  <div className="font-medium">{quarterlyData.currentQuarter}</div>
+                  <div className="text-sm text-gray-500">Due: {quarterlyData.quarterDueDate}</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-medium text-blue-600">{formatCurrency(quarterlyData.quarterAmount)}</div>
+                  <div className="text-sm text-orange-500">Outstanding: {formatCurrency(quarterlyData.outstandingAmount)}</div>
+                  {paymentAmount > 0 && smartAllocation.currentQuarter > 0 && (
+                    <div className="text-sm text-green-600">
+                      Collecting: {formatCurrency(smartAllocation.currentQuarter)}
+                    </div>
+                  )}
+                </div>
               </div>
-            ))}
+            </div>
+
+            {/* Future Quarters */}
+            {quarterlyData.nextQuarters.map((quarter: any, index: number) => {
+              const isAdvanceApplied = paymentAmount > 0 && smartAllocation.advanceForNext > 0 && index === 0;
+              const advanceAmount = isAdvanceApplied ? Math.min(smartAllocation.advanceForNext, quarter.amount) : 0;
+              
+              return (
+                <div key={index} className={`p-3 border rounded ${isAdvanceApplied ? 'bg-green-50' : ''}`}>
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <div className="font-medium">{quarter.quarter}</div>
+                      <div className="text-sm text-gray-500">Due: {quarter.dueDate}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-medium text-blue-600">{formatCurrency(quarter.amount)}</div>
+                      <Badge variant="outline" className="mt-1">{quarter.status}</Badge>
+                      {advanceAmount > 0 && (
+                        <div className="text-sm text-green-600 mt-1">
+                          Advance Payment: {formatCurrency(advanceAmount)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Total Summary */}
+            <div className="p-3 border-2 border-gray-300 rounded bg-gray-50">
+              <div className="flex justify-between items-center font-medium">
+                <div>Total Annual Fees (4 Quarters)</div>
+                <div>{formatCurrency(quarterlyData.quarterAmount * 4)}</div>
+              </div>
+              {paymentAmount > 0 && (
+                <div className="flex justify-between items-center text-sm mt-1">
+                  <div>After This Payment</div>
+                  <div className="text-green-600">
+                    Remaining: {formatCurrency((quarterlyData.quarterAmount * 4) - paymentAmount)}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
