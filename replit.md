@@ -16,41 +16,19 @@ UI/UX Requirements: No animated elements, minimal color variations, clean typogr
 The platform features a clean, professional design with minimal color variations and clean typography. It avoids animated elements, focusing on functionality over aesthetics. Role-based dashboards are provided for Super Admin, Admin, Teacher, and Student, with dynamic routing and contextual quick actions. The UI includes interactive profile pictures, rewards & recognition badges, and enhanced search functionality. Dashboards are designed to be scalable for institutions of all sizes.
 
 ### Technical Implementation & Design
-**Current Implementation:** Full end-to-end Spring Boot microservices integration with React frontend (August 2025)
+The system transitions from an initial full-stack JavaScript implementation (Node.js, Express, React, PostgreSQL with Drizzle ORM, Tailwind CSS, shadcn/ui) to a target Java Spring Boot microservices architecture.
 
-The system features a complete Spring Boot microservices architecture with React frontend integration:
+The target backend architecture is built on Spring Boot microservices, including an API Gateway for load balancing and routing, and a Eureka Server for service discovery. Core services cover user management, student and teacher information, attendance, assignments, notifications, and administrative functions. Authentication is JWT-based using Spring Security with role-based access control (Student, Teacher, Admin, Super Admin). Resilience4j is used for circuit breaking. Services are containerized with Docker and orchestrated with Docker Compose. Maven manages builds and dependencies.
 
-**Backend Architecture:**
-- Spring Boot microservices: Teacher Service (8081), Student Service (8082), Assignment Service (8083), Attendance Service, Notification Service, Admin Service, User Service
-- API Gateway (8080) for load balancing and routing with Eureka Server (8761) for service discovery
-- PostgreSQL databases per service for data isolation, Redis for caching and session storage
-- JWT-based authentication using Spring Security with role-based access control
-- Docker containerization with Docker Compose orchestration
-- Maven for build and dependency management
-
-**Frontend Architecture:**
-- React 18 with TypeScript and comprehensive dashboard components
-- TanStack React Query for data fetching with Spring Boot API integration
-- Tailwind CSS and shadcn/ui for styling with responsive design
-- Wouter for client-side routing with role-based access control
-- Complete teacher and student dashboard implementations with real-time data
-
-**Integration Layer:**
-- Node.js Express proxy server for authentication and API routing
-- Comprehensive API endpoints with Spring Boot service integration
-- Error handling and unauthorized access management
-- Role-based routing and dashboard access control
+The frontend uses React 18 with TypeScript. State management is handled by Redux Toolkit and React Query. Tailwind CSS and shadcn/ui are used for styling. React Router manages client-side navigation. Multi-language support is implemented for English, Hindi, and Telugu. The system supports a 4-tier administrative hierarchy with comprehensive role-based dashboards.
 
 ### Feature Specifications
-- **Complete Teacher Dashboard**: Comprehensive dashboard with class management, assignment tracking, performance analytics, attendance monitoring, student management, and quick action buttons for common tasks.
-- **Complete Student Dashboard**: Student-focused interface with assignment tracking, grade monitoring, attendance analytics, subject performance, and upcoming deadline management.
-- **Spring Boot Microservices Integration**: Full backend integration with teacher-service, student-service, assignment-service, attendance-service, notification-service, and admin-service.
-- **Real-time Data Synchronization**: Live data from Spring Boot services with proper error handling and authentication management.
-- **Role-Based Dashboard Access**: Hierarchical access control with teacher and student specific functionalities and data views.
-- **Performance Analytics**: Comprehensive performance tracking for both teachers and students with monthly trends and statistical analysis.
-- **Assignment Management System**: Complete assignment lifecycle management from creation to grading with submission tracking and deadline management.
 - **Digital Exam Marks & Progress Reports Management**: Comprehensive system for marks entry, progress report generation (with PDF and digital signatures), and parent acknowledgment via a dedicated portal.
+- **Role-Based Auto-Approval System**: Configurable auto-approval rules for expenses based on user, category, and spending caps, integrating with expense workflows.
+- **Comprehensive Expense Tracking**: Mobile-friendly quick fuel entry, daily/weekly expense tracking, and analytics dashboards with KPIs and charts.
 - **Unified Financial Dashboard**: Single interface for fee collection, expense tracking, payment history, and analytics, supporting various payment methods.
+- **Scalable Fee Collection Architecture**: Supports component-based, quarterly, and partial max payment structures configurable by schools based on size.
+- **Teacher Dashboard Enhancements**: Includes teacher recognition (badges), feedback ratings, professional development tracking, teaching impact metrics, weekly goals, class analytics, lesson planning tools, integrated parent communication, and assignment management.
 
 ### Database Design
 Each microservice uses a separate PostgreSQL database for data isolation. JPA/Hibernate is used for ORM, and HikariCP for connection pooling. Redis is used for caching and session storage.

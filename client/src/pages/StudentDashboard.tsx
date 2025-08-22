@@ -1,310 +1,431 @@
-import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '@/hooks/useAuth';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Progress } from '@/components/ui/progress';
-import { Button } from '@/components/ui/button';
-import { BookOpen, Calendar, TrendingUp, User, Clock, Star, Award, CheckCircle } from 'lucide-react';
-import { useEffect } from 'react';
-import { useToast } from '@/hooks/use-toast';
-import { isUnauthorizedError } from '@/lib/authUtils';
-
-interface StudentDashboardData {
-  student: {
-    id: number;
-    firstName: string;
-    lastName: string;
-    email: string;
-    className: string;
-    section: string;
-    rollNumber: string;
-  };
-  totalAssignments: number;
-  pendingAssignments: number;
-  completedAssignments: number;
-  attendancePercentage: number;
-  averageGrade: number;
-  totalSubjects: number;
-  recentActivities: Array<{
-    type: string;
-    description: string;
-    timestamp: string;
-    status?: string;
-    score?: number;
-  }>;
-}
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
+import { BookOpen, ClipboardCheck, Calendar, TrendingUp, Clock, CheckCircle, Award, MessageSquare, LogOut, User, XCircle, CreditCard, GraduationCap, Camera, Trophy, Heart, MessageCircle } from "lucide-react"
+import { useQuery } from "@tanstack/react-query"
+import { studentAPI, assignmentAPI, attendanceAPI } from "@/lib/api"
+import { useState } from "react"
+import { useAuth } from "@/hooks/useAuth"
+import { format } from "date-fns"
+import { ConfirmationDialog } from "@/components/ConfirmationDialog"
+import { useUndoToast } from "@/components/UndoToast"
+import { useToast } from "@/hooks/use-toast"
 
 interface Assignment {
   id: number;
   title: string;
-  subject: string;
   dueDate: string;
-  status: 'pending' | 'submitted' | 'graded';
-  maxMarks: number;
-  obtainedMarks?: number;
-}
-
-interface AttendanceData {
-  overallPercentage: number;
-  totalDays: number;
-  presentDays: number;
-  absentDays: number;
-  monthlyAttendance: Array<{
-    month: string;
-    percentage: number;
-    present: number;
-    absent: number;
-  }>;
-}
-
-interface Grade {
+  status: 'pending' | 'submitted' | 'graded' | 'overdue';
+  grade?: number;
+  maxGrade: number;
   subject: string;
-  grade: string;
-  percentage: number;
-  totalMarks: number;
-  obtainedMarks: number;
+}
+
+interface AttendanceRecord {
+  id: number;
+  date: string;
+  status: 'present' | 'absent' | 'late' | 'excused';
+  session: string;
 }
 
 export default function StudentDashboard() {
-  const { user, isLoading: authLoading } = useAuth();
-  const { toast } = useToast();
+  const { user } = useAuth()
+  const { toast } = useToast()
+  const { showUndoToast } = useUndoToast()
+  const [selectedTab, setSelectedTab] = useState("overview")
+  const [systemAccessPopup, setSystemAccessPopup] = useState(false)
+  
 
-  // Redirect to home if not authenticated
-  useEffect(() => {
-    if (!authLoading && !user) {
+  
+  // Confirmation dialog state
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean
+    title: string
+    description: string
+    action: () => void
+    isLoading: boolean
+    variant?: "default" | "destructive"
+  }>({
+    open: false,
+    title: "",
+    description: "",
+    action: () => {},
+    isLoading: false
+  })
+  
+  // Helper functions
+  const showConfirmation = (title: string, description: string, action: () => void, variant?: "default" | "destructive") => {
+    setConfirmDialog({
+      open: true,
+      title,
+      description,
+      action,
+      isLoading: false,
+      variant
+    })
+  }
+
+  const executeAction = async () => {
+    setConfirmDialog(prev => ({ ...prev, isLoading: true }))
+    try {
+      await confirmDialog.action()
+      setConfirmDialog(prev => ({ ...prev, open: false, isLoading: false }))
+    } catch (error) {
+      setConfirmDialog(prev => ({ ...prev, isLoading: false }))
       toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
+        title: "Error",
+        description: "Action failed. Please try again.",
+        variant: "destructive"
+      })
     }
-  }, [user, authLoading, toast]);
+  }
 
-  const { data: student, isLoading: studentLoading } = useQuery({
+  const saveWithUndo = (actionType: string, data: any, undoAction: () => void, successMessage: string) => {
+    showUndoToast({
+      message: successMessage,
+      onUndo: undoAction
+    })
+  }
+
+  // Fetch student data
+  const { data: studentProfile, isLoading: profileLoading } = useQuery({
     queryKey: ['/api/students/user', user?.id],
-    enabled: !!user?.id,
-    retry: (failureCount, error) => {
-      if (isUnauthorizedError(error as Error)) return false;
-      return failureCount < 3;
+    queryFn: () => studentAPI.getStudentByUserId(user!.id),
+    enabled: !!user?.id
+  })
+
+  const { data: assignments, isLoading: assignmentsLoading } = useQuery({
+    queryKey: ['/api/assignments/student', studentProfile?.id],
+    queryFn: () => assignmentAPI.getAssignmentsByStudent?.(studentProfile?.id),
+    enabled: !!studentProfile?.id
+  })
+
+  const { data: attendanceRecords, isLoading: attendanceLoading } = useQuery({
+    queryKey: ['/api/attendance/student', studentProfile?.id],
+    queryFn: () => attendanceAPI.getAttendanceByStudent(studentProfile?.id),
+    enabled: !!studentProfile?.id
+  })
+
+  const { data: attendanceStats } = useQuery({
+    queryKey: ['/api/attendance/student', studentProfile?.id, 'stats'],
+    queryFn: () => {
+      const endDate = new Date().toISOString().split('T')[0]
+      const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      return attendanceAPI.getStudentAttendanceStats(studentProfile?.id, startDate, endDate)
     },
-  });
+    enabled: !!studentProfile?.id
+  })
 
-  const { data: dashboardData, isLoading: dashboardLoading } = useQuery<StudentDashboardData>({
-    queryKey: ['/api/students', (student as any)?.id, 'dashboard'],
-    enabled: !!(student as any)?.id,
-    retry: (failureCount, error) => {
-      if (isUnauthorizedError(error as Error)) return false;
-      return failureCount < 3;
-    },
-  });
+  // Check today's attendance status
+  const todaysAttendance = attendanceRecords?.find((record: AttendanceRecord) => {
+    const today = new Date().toISOString().split('T')[0]
+    return record.date === today
+  })
+  
+  const isPresentToday = todaysAttendance?.status === 'present'
+  const statusColor = isPresentToday ? 'text-green-600' : 'text-red-600'
+  const statusIcon = isPresentToday ? CheckCircle : XCircle
+  const StatusIcon = statusIcon
 
-  const { data: assignments } = useQuery<Assignment[]>({
-    queryKey: ['/api/students', (student as any)?.id, 'assignments'],
-    enabled: !!(student as any)?.id,
-  });
+  // Mock data for charts
+  const gradesTrend = [
+    { month: 'Sep', average: 85 },
+    { month: 'Oct', average: 78 },
+    { month: 'Nov', average: 88 },
+    { month: 'Dec', average: 92 },
+    { month: 'Jan', average: 87 },
+    { month: 'Feb', average: 91 }
+  ]
 
-  const { data: attendance } = useQuery<AttendanceData>({
-    queryKey: ['/api/students', (student as any)?.id, 'attendance'],
-    enabled: !!(student as any)?.id,
-  });
+  const subjectPerformance = [
+    { subject: 'Math', grade: 88 },
+    { subject: 'Science', grade: 92 },
+    { subject: 'English', grade: 85 },
+    { subject: 'History', grade: 78 },
+    { subject: 'Art', grade: 95 }
+  ]
 
-  const { data: grades } = useQuery<Grade[]>({
-    queryKey: ['/api/students', (student as any)?.id, 'grades'],
-    enabled: !!(student as any)?.id,
-  });
+  const weeklyAttendance = [
+    { day: 'Mon', status: 'present' },
+    { day: 'Tue', status: 'present' },
+    { day: 'Wed', status: 'late' },
+    { day: 'Thu', status: 'present' },
+    { day: 'Fri', status: 'present' }
+  ]
 
-  if (authLoading || studentLoading || dashboardLoading) {
+  if (profileLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" data-testid="loading-spinner">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
       </div>
-    );
+    )
   }
-
-  if (!student || !dashboardData) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" data-testid="error-message">
-        <div className="text-center">
-          <h2 className="text-xl font-semibold mb-2">Student Profile Not Found</h2>
-          <p className="text-muted-foreground">Unable to load student dashboard data.</p>
-        </div>
-      </div>
-    );
-  }
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'pending': return 'destructive';
-      case 'submitted': return 'secondary';
-      case 'graded': return 'default';
-      default: return 'secondary';
-    }
-  };
-
-  const getGradeColor = (percentage: number) => {
-    if (percentage >= 90) return 'text-green-600';
-    if (percentage >= 80) return 'text-blue-600';
-    if (percentage >= 70) return 'text-yellow-600';
-    return 'text-red-600';
-  };
 
   return (
-    <div className="min-h-screen bg-background p-6" data-testid="student-dashboard">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-3xl font-bold" data-testid="student-name">
-              Welcome, {dashboardData.student.firstName} {dashboardData.student.lastName}
-            </h1>
-            <p className="text-muted-foreground" data-testid="student-class">
-              Class {dashboardData.student.className} - Section {dashboardData.student.section}
-            </p>
-            <p className="text-sm text-muted-foreground" data-testid="student-roll">
-              Roll Number: {dashboardData.student.rollNumber}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-sm text-muted-foreground">Overall Grade</p>
-            <p className={`text-2xl font-bold ${getGradeColor(dashboardData.averageGrade)}`} data-testid="overall-grade">
-              {dashboardData.averageGrade}%
-            </p>
-          </div>
-        </div>
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card data-testid="stats-assignments">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Assignments</CardTitle>
-              <BookOpen className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{dashboardData.totalAssignments}</div>
-              <p className="text-xs text-muted-foreground">
-                {dashboardData.pendingAssignments} pending
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card data-testid="stats-attendance">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Attendance</CardTitle>
-              <Calendar className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{dashboardData.attendancePercentage}%</div>
-              <Progress value={dashboardData.attendancePercentage} className="mt-2" />
-            </CardContent>
-          </Card>
-
-          <Card data-testid="stats-subjects">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Subjects</CardTitle>
-              <User className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{dashboardData.totalSubjects}</div>
-              <p className="text-xs text-muted-foreground">Currently enrolled</p>
-            </CardContent>
-          </Card>
-
-          <Card data-testid="stats-completed">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Completed</CardTitle>
-              <CheckCircle className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{dashboardData.completedAssignments}</div>
-              <p className="text-xs text-muted-foreground">Assignments done</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        <Tabs defaultValue="overview" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
-            <TabsTrigger value="assignments" data-testid="tab-assignments">Assignments</TabsTrigger>
-            <TabsTrigger value="grades" data-testid="tab-grades">Grades</TabsTrigger>
-            <TabsTrigger value="attendance" data-testid="tab-attendance">Attendance</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="overview" className="space-y-4">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Recent Activities */}
-              <Card data-testid="recent-activities">
-                <CardHeader>
-                  <CardTitle>Recent Activities</CardTitle>
-                  <CardDescription>Your latest actions and updates</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {dashboardData.recentActivities?.map((activity, index) => (
-                      <div key={index} className="flex items-start space-x-3" data-testid={`activity-${index}`}>
-                        <div className="w-2 h-2 rounded-full bg-primary mt-2" />
-                        <div className="flex-1 space-y-1">
-                          <p className="text-sm font-medium">{activity.description}</p>
-                          <p className="text-xs text-muted-foreground">{activity.timestamp}</p>
-                          {activity.score && (
-                            <Badge variant="secondary" className="text-xs">
-                              Score: {activity.score}
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Upcoming Deadlines */}
-              <Card data-testid="upcoming-deadlines">
-                <CardHeader>
-                  <CardTitle>Upcoming Deadlines</CardTitle>
-                  <CardDescription>Assignments due soon</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {assignments?.filter(a => a.status === 'pending')
-                      .slice(0, 3)
-                      .map((assignment) => (
-                        <div key={assignment.id} className="flex justify-between items-center" data-testid={`deadline-${assignment.id}`}>
-                          <div>
-                            <p className="text-sm font-medium">{assignment.title}</p>
-                            <p className="text-xs text-muted-foreground">{assignment.subject}</p>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-xs font-medium">
-                              {new Date(assignment.dueDate).toLocaleDateString()}
-                            </p>
-                            <Clock className="h-3 w-3 text-muted-foreground ml-auto" />
-                          </div>
-                        </div>
-                      ))}
-                  </div>
-                </CardContent>
-              </Card>
+    <div className="min-h-screen dashboard-student">
+      <div className="space-y-6 p-6">
+      {/* Header with User Status */}
+      <div className="flex justify-between items-center">
+        <div className="flex items-center gap-4">
+          <div className="relative">
+            <div className="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center text-white font-semibold cursor-pointer hover:bg-blue-700 transition-colors">
+              {studentProfile?.firstName?.[0] || 'S'}
             </div>
-          </TabsContent>
+            <Button 
+              size="sm" 
+              variant="outline" 
+              className="absolute -bottom-2 -right-2 p-1 h-6 w-6 rounded-full"
+              title="Upload Profile Picture"
+            >
+              <Camera className="h-3 w-3" />
+            </Button>
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl font-bold tracking-tight">
+                Student Dashboard - {studentProfile?.firstName} {studentProfile?.lastName}
+              </h1>
+            </div>
+            <div className="flex items-center gap-2 mt-1">
+              <StatusIcon className={`h-4 w-4 ${statusColor}`} />
+              <Badge variant={isPresentToday ? "default" : "destructive"} className="text-xs">
+                {isPresentToday ? "Present" : "Absent"}
+              </Badge>
+              {/* R&R Badges */}
+              <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-300">
+                <Award className="h-3 w-3 mr-1" />
+                Star Student
+              </Badge>
+              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-300">
+                <Trophy className="h-3 w-3 mr-1" />
+                Perfect Attendance
+              </Badge>
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center space-x-2">
+          <Button 
+            variant="outline" 
+            className="shadow-sm"
+            onClick={() => setSystemAccessPopup(!systemAccessPopup)}
+          >
+            <User className="h-4 w-4 mr-2" />
+            System Access
+          </Button>
+          <Button 
+            variant="destructive" 
+            size="sm"
+            onClick={() => window.location.href = '/api/logout'}
+          >
+            <LogOut className="h-4 w-4 mr-2" />
+            Logout
+          </Button>
+        </div>
+      </div>
 
-          <TabsContent value="assignments" className="space-y-4">
-            <div className="space-y-4">
-              {assignments?.map((assignment) => (
-                <Card key={assignment.id} data-testid={`assignment-card-${assignment.id}`}>
+      {/* Quick Stats Cards */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Current GPA</CardTitle>
+            <Award className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">3.7</div>
+            <p className="text-xs text-muted-foreground">
+              +0.2 from last semester
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Attendance Rate</CardTitle>
+            <CheckCircle className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{attendanceStats?.attendanceRate || 92}%</div>
+            <p className="text-xs text-muted-foreground">
+              {attendanceStats?.totalPresent || 23}/{attendanceStats?.totalDays || 25} days present
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Assignments</CardTitle>
+            <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{assignments?.length || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              {assignments?.filter((a: Assignment) => a.status === 'pending').length || 0} pending
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Class Rank</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">5th</div>
+            <p className="text-xs text-muted-foreground">
+              Out of {studentProfile?.classSize || 30} students
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Main Dashboard Tabs */}
+      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="assignments">Assignments</TabsTrigger>
+          <TabsTrigger value="grades">Grades</TabsTrigger>
+          <TabsTrigger value="attendance">Attendance</TabsTrigger>
+          <TabsTrigger value="messages">Messages</TabsTrigger>
+          <TabsTrigger value="parent-feedback">Parent Feedback</TabsTrigger>
+          <TabsTrigger value="parent-portal">Parent Portal</TabsTrigger>
+        </TabsList>
+
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+            {/* Weekly Goals & Study Planner */}
+            <Card className="col-span-3">
+              <CardHeader>
+                <CardTitle>Weekly Goals & Study Planner</CardTitle>
+                <CardDescription>
+                  Track your learning objectives and study schedule
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="border rounded-lg p-3 bg-blue-50">
+                    <div className="flex items-center justify-between mb-2">
+                      <h5 className="text-sm font-medium">Math Quiz Preparation</h5>
+                      <Badge variant="secondary">75% Complete</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Due: Aug 23</p>
+                  </div>
+                  <div className="border rounded-lg p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <h5 className="text-sm font-medium">Science Project Research</h5>
+                      <Badge variant="outline">Not Started</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Due: Aug 30</p>
+                  </div>
+                  <Button variant="outline" className="w-full text-xs">
+                    <Calendar className="h-3 w-3 mr-2" />
+                    Add New Goal
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Achievement Tracker */}
+            <Card className="col-span-4">
+              <CardHeader>
+                <CardTitle>Achievement Tracker</CardTitle>
+                <CardDescription>
+                  Your progress towards academic milestones
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="text-center p-4 border rounded-lg">
+                    <Trophy className="h-8 w-8 mx-auto text-yellow-500 mb-2" />
+                    <h6 className="font-medium">Perfect Attendance</h6>
+                    <p className="text-xs text-muted-foreground">15 consecutive days</p>
+                  </div>
+                  <div className="text-center p-4 border rounded-lg">
+                    <Award className="h-8 w-8 mx-auto text-blue-500 mb-2" />
+                    <h6 className="font-medium">Honor Roll</h6>
+                    <p className="text-xs text-muted-foreground">3.7+ GPA maintained</p>
+                  </div>
+                  <div className="text-center p-4 border rounded-lg">
+                    <BookOpen className="h-8 w-8 mx-auto text-green-500 mb-2" />
+                    <h6 className="font-medium">Study Streak</h6>
+                    <p className="text-xs text-muted-foreground">7 days in a row</p>
+                  </div>
+                  <div className="text-center p-4 border rounded-lg">
+                    <ClipboardCheck className="h-8 w-8 mx-auto text-purple-500 mb-2" />
+                    <h6 className="font-medium">All Assignments</h6>
+                    <p className="text-xs text-muted-foreground">On time submissions</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Academic Performance Trend & Quick Actions */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Academic Performance Trend</CardTitle>
+                <CardDescription>Your grade average over the past 6 months</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart data={gradesTrend}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis domain={[0, 100]} />
+                    <Tooltip />
+                    <Line type="monotone" dataKey="average" stroke="#8884d8" strokeWidth={2} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Subject Performance</CardTitle>
+                <CardDescription>Your current grades by subject</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={subjectPerformance}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="subject" />
+                    <YAxis domain={[0, 100]} />
+                    <Tooltip />
+                    <Bar dataKey="grade" fill="#82ca9d" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Assignments Tab */}
+        <TabsContent value="assignments" className="space-y-4">
+          <div className="grid gap-4">
+            {assignmentsLoading ? (
+              <Card>
+                <CardContent className="flex items-center justify-center p-6">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+                </CardContent>
+              </Card>
+            ) : assignments && assignments.length > 0 ? (
+              assignments.map((assignment: Assignment) => (
+                <Card key={assignment.id}>
                   <CardHeader>
-                    <div className="flex justify-between items-start">
+                    <div className="flex justify-between items-center">
                       <div>
-                        <CardTitle className="text-lg">{assignment.title}</CardTitle>
-                        <CardDescription>{assignment.subject}</CardDescription>
+                        <CardTitle>{assignment.title}</CardTitle>
+                        <CardDescription>
+                          {assignment.subject} • Due: {format(new Date(assignment.dueDate), 'MMM dd, yyyy')}
+                        </CardDescription>
                       </div>
                       <Badge 
-                        variant={getStatusColor(assignment.status)}
-                        data-testid={`assignment-status-${assignment.id}`}
+                        variant={assignment.status === 'pending' ? 'secondary' : 
+                               assignment.status === 'submitted' ? 'default' :
+                               assignment.status === 'graded' ? 'outline' : 'destructive'}
                       >
                         {assignment.status}
                       </Badge>
@@ -313,122 +434,360 @@ export default function StudentDashboard() {
                   <CardContent>
                     <div className="flex justify-between items-center">
                       <div>
-                        <p className="text-sm text-muted-foreground">
-                          Due: {new Date(assignment.dueDate).toLocaleDateString()}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          Max Marks: {assignment.maxMarks}
-                        </p>
-                        {assignment.obtainedMarks !== undefined && (
-                          <p className={`text-sm font-medium ${getGradeColor((assignment.obtainedMarks / assignment.maxMarks) * 100)}`}>
-                            Obtained: {assignment.obtainedMarks}/{assignment.maxMarks}
+                        {assignment.status === 'graded' && (
+                          <p className="text-sm font-medium">
+                            Grade: {assignment.grade}/{assignment.maxGrade} 
+                            ({Math.round((assignment.grade! / assignment.maxGrade) * 100)}%)
                           </p>
                         )}
+                        <p className="text-sm text-muted-foreground">
+                          Max Points: {assignment.maxGrade}
+                        </p>
                       </div>
-                      <Button size="sm" data-testid={`btn-view-assignment-${assignment.id}`}>
-                        {assignment.status === 'pending' ? 'Submit' : 'View'}
-                      </Button>
+                      <div className="flex space-x-2">
+                        {assignment.status === 'pending' && (
+                          <Button 
+                            size="sm"
+                            onClick={() => {
+                              showConfirmation(
+                                "Submit Assignment",
+                                `Are you sure you want to submit "${assignment.title}"? This action cannot be undone after the submission deadline.`,
+                                () => {
+                                  const undoAction = () => {
+                                    toast({
+                                      title: "Undone",
+                                      description: "Assignment submission cancelled (within undo window)",
+                                    })
+                                  }
+                                  saveWithUndo(
+                                    'SUBMIT_ASSIGNMENT',
+                                    { assignmentId: assignment.id, title: assignment.title },
+                                    undoAction,
+                                    `Assignment "${assignment.title}" submitted successfully`
+                                  )
+                                }
+                              )
+                            }}
+                            data-testid={`submit-assignment-${assignment.id}`}
+                          >
+                            Submit
+                          </Button>
+                        )}
+                        <Button size="sm" variant="outline">View Details</Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
-              ))}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="grades" className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {grades?.map((grade, index) => (
-                <Card key={index} data-testid={`grade-card-${index}`}>
-                  <CardHeader>
-                    <CardTitle className="text-lg">{grade.subject}</CardTitle>
-                    <CardDescription>Grade: {grade.grade}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2">
-                      <div className="flex justify-between">
-                        <span className="text-sm text-muted-foreground">Percentage:</span>
-                        <span className={`font-medium ${getGradeColor(grade.percentage)}`}>
-                          {grade.percentage}%
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-sm text-muted-foreground">Marks:</span>
-                        <span className="font-medium">
-                          {grade.obtainedMarks}/{grade.totalMarks}
-                        </span>
-                      </div>
-                      <Progress value={grade.percentage} className="mt-2" />
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="attendance" className="space-y-4">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card data-testid="attendance-overview">
-                <CardHeader>
-                  <CardTitle>Attendance Overview</CardTitle>
-                  <CardDescription>Your attendance statistics</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {attendance && (
-                    <div className="space-y-4">
-                      <div className="text-center">
-                        <div className={`text-3xl font-bold ${getGradeColor(attendance.overallPercentage)}`}>
-                          {attendance.overallPercentage}%
-                        </div>
-                        <p className="text-sm text-muted-foreground">Overall Attendance</p>
-                      </div>
-                      <div className="grid grid-cols-3 gap-4 text-center">
-                        <div>
-                          <div className="text-lg font-semibold text-green-600">{attendance.presentDays}</div>
-                          <p className="text-xs text-muted-foreground">Present</p>
-                        </div>
-                        <div>
-                          <div className="text-lg font-semibold text-red-600">{attendance.absentDays}</div>
-                          <p className="text-xs text-muted-foreground">Absent</p>
-                        </div>
-                        <div>
-                          <div className="text-lg font-semibold">{attendance.totalDays}</div>
-                          <p className="text-xs text-muted-foreground">Total Days</p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+              ))
+            ) : (
+              <Card>
+                <CardContent className="text-center p-6">
+                  <p className="text-muted-foreground">No assignments available</p>
                 </CardContent>
               </Card>
+            )}
+          </div>
+        </TabsContent>
 
-              <Card data-testid="monthly-attendance">
-                <CardHeader>
-                  <CardTitle>Monthly Attendance</CardTitle>
-                  <CardDescription>Month-wise breakdown</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {attendance?.monthlyAttendance?.map((month, index) => (
-                      <div key={index} className="space-y-2" data-testid={`month-${index}`}>
-                        <div className="flex justify-between">
-                          <span className="text-sm font-medium">{month.month}</span>
-                          <span className={`text-sm font-medium ${getGradeColor(month.percentage)}`}>
-                            {month.percentage}%
-                          </span>
-                        </div>
-                        <Progress value={month.percentage} />
-                        <div className="flex justify-between text-xs text-muted-foreground">
-                          <span>Present: {month.present}</span>
-                          <span>Absent: {month.absent}</span>
-                        </div>
+        {/* Grades Tab */}
+        <TabsContent value="grades" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Grade Report</CardTitle>
+              <CardDescription>Your academic performance summary</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
+                  <span className="font-medium">Overall GPA</span>
+                  <Badge className="text-lg">3.7</Badge>
+                </div>
+                
+                {subjectPerformance.map((subject) => (
+                  <div key={subject.subject} className="flex justify-between items-center">
+                    <span>{subject.subject}</span>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-24 bg-gray-200 rounded-full h-2">
+                        <div 
+                          className="bg-blue-600 h-2 rounded-full" 
+                          style={{ width: `${subject.grade}%` }}
+                        ></div>
                       </div>
-                    ))}
+                      <Badge variant="outline">{subject.grade}%</Badge>
+                    </div>
                   </div>
-                </CardContent>
-              </Card>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Attendance Tab */}
+        <TabsContent value="attendance" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Attendance Record</CardTitle>
+              <CardDescription>Your attendance history and statistics</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-green-600">{attendanceStats?.totalPresent || 23}</p>
+                    <p className="text-xs text-muted-foreground">Present Days</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-red-600">{attendanceStats?.totalAbsent || 2}</p>
+                    <p className="text-xs text-muted-foreground">Absent Days</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-yellow-600">{attendanceStats?.totalLate || 1}</p>
+                    <p className="text-xs text-muted-foreground">Late Days</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-blue-600">{attendanceStats?.attendanceRate || 92}%</p>
+                    <p className="text-xs text-muted-foreground">Rate</p>
+                  </div>
+                </div>
+
+                {attendanceLoading ? (
+                  <div className="text-center text-sm text-muted-foreground">
+                    Loading attendance records...
+                  </div>
+                ) : (
+                  <div className="text-center text-sm text-muted-foreground">
+                    Detailed attendance records will be displayed here.
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Messages Tab */}
+        <TabsContent value="messages" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Messages</CardTitle>
+              <CardDescription>Teacher messages and school announcements</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="border rounded-lg p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <h5 className="font-medium">Math Assignment Reminder</h5>
+                    <Badge variant="secondary">Teacher</Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Don't forget to submit your algebra assignment by tomorrow 5 PM.
+                  </p>
+                  <p className="text-xs text-muted-foreground">2 hours ago</p>
+                </div>
+                <div className="border rounded-lg p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <h5 className="font-medium">School Event - Science Fair</h5>
+                    <Badge variant="outline">Announcement</Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Annual Science Fair will be held next Friday. Please prepare your projects.
+                  </p>
+                  <p className="text-xs text-muted-foreground">1 day ago</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Parent Feedback Tab */}
+        <TabsContent value="parent-feedback" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Request Parent Feedback</CardTitle>
+                <CardDescription>Ask your parents to share their thoughts</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <Button className="w-full">
+                    <Heart className="h-4 w-4 mr-2" />
+                    Request Academic Feedback
+                  </Button>
+                  <Button variant="outline" className="w-full">
+                    <MessageCircle className="h-4 w-4 mr-2" />
+                    Request Behavior Feedback
+                  </Button>
+                  <Button variant="outline" className="w-full">
+                    <Calendar className="h-4 w-4 mr-2" />
+                    Request Parent-Teacher Meeting
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Parent Concerns</CardTitle>
+                <CardDescription>Issues raised by your parents</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="border rounded-lg p-3">
+                    <div className="flex items-center justify-between mb-1">
+                      <h6 className="text-sm font-medium">Study Schedule</h6>
+                      <Badge variant="secondary">Pending</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Parent wants to discuss study schedule improvements
+                    </p>
+                  </div>
+                  <div className="border rounded-lg p-3">
+                    <div className="flex items-center justify-between mb-1">
+                      <h6 className="text-sm font-medium">Homework Support</h6>
+                      <Badge variant="outline">Resolved</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Discussion about additional homework support completed
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="parent-portal" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {/* Student Progress Reports */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <ClipboardCheck className="h-5 w-5" />
+                  Progress Reports
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center p-2 bg-green-50 rounded">
+                    <span className="text-sm">Q1 Report Card</span>
+                    <Badge variant="default">Available</Badge>
+                  </div>
+                  <div className="flex justify-between items-center p-2 bg-yellow-50 rounded">
+                    <span className="text-sm">Mid-term Report</span>
+                    <Badge variant="secondary">Pending</Badge>
+                  </div>
+                  <Button className="w-full" size="sm">View All Reports</Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Communication with Teachers */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5" />
+                  Teacher Communication
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="p-2 border rounded text-sm">
+                    <div className="font-medium">Ms. Johnson (Math)</div>
+                    <div className="text-muted-foreground">Great progress in algebra!</div>
+                  </div>
+                  <div className="p-2 border rounded text-sm">
+                    <div className="font-medium">Mr. Smith (Science)</div>
+                    <div className="text-muted-foreground">Needs more practice in chemistry</div>
+                  </div>
+                  <Button className="w-full" size="sm">Send Message</Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Upcoming Events */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  School Events
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="p-2 border rounded text-sm">
+                    <div className="font-medium">Parent-Teacher Meeting</div>
+                    <div className="text-muted-foreground">Aug 25, 2025 at 3:00 PM</div>
+                  </div>
+                  <div className="p-2 border rounded text-sm">
+                    <div className="font-medium">Science Fair</div>
+                    <div className="text-muted-foreground">Sep 5, 2025</div>
+                  </div>
+                  <Button className="w-full" size="sm">View Calendar</Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      {/* System Access Popup */}
+      {systemAccessPopup && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-2xl max-w-md w-full mx-4 max-h-[80vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-semibold text-gray-900">System Access</h3>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => setSystemAccessPopup(false)}
+                  className="h-8 w-8 p-0"
+                >
+                  <XCircle className="h-4 w-4" />
+                </Button>
+              </div>
+              
+              <div className="space-y-4">
+                {/* Student has no downstream roles - only current role access */}
+                <div className="text-center p-6">
+                  <GraduationCap className="h-12 w-12 mx-auto text-blue-600 mb-3" />
+                  <h4 className="font-medium text-gray-900 mb-2">Student Dashboard</h4>
+                  <p className="text-sm text-muted-foreground">
+                    You are currently viewing your student portal
+                  </p>
+                </div>
+                
+                <hr className="my-4" />
+                
+                <div className="text-center">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    No additional dashboard access available
+                  </p>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setSystemAccessPopup(false)}
+                    className="w-full"
+                  >
+                    Close
+                  </Button>
+                </div>
+              </div>
             </div>
-          </TabsContent>
-        </Tabs>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Dialog */}
+      <ConfirmationDialog
+        open={confirmDialog.open}
+        onOpenChange={(open) => setConfirmDialog(prev => ({ ...prev, open }))}
+        title={confirmDialog.title}
+        description={confirmDialog.description}
+        onConfirm={executeAction}
+        isLoading={confirmDialog.isLoading}
+        variant={confirmDialog.variant}
+      />
       </div>
     </div>
-  );
+  )
 }
