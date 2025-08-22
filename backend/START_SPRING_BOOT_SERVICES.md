@@ -1,19 +1,41 @@
 # Quick Start Guide: Spring Boot Services
 
+## 🚀 Latest Update: Enhanced Services with Comprehensive Dashboards
+The teacher and student services now include:
+- **Comprehensive Dashboard Analytics** - Real-time performance metrics and statistics
+- **Advanced Activity Tracking** - Detailed logging of user activities and behaviors  
+- **Performance Analytics** - Subject-wise performance, trends, and rankings
+- **Learning Pattern Analysis** - Study habits, preferences, and improvement tracking
+- **Enhanced Integration Endpoints** - Complete API coverage for React frontend
+
 ## Prerequisites Check
 Before starting the services, ensure you have:
 - ✅ Java 17+ installed (`java -version`)
 - ✅ Maven 3.6+ installed (`mvn -version`)
 - ✅ Docker and Docker Compose installed (`docker --version`)
 
-## Method 1: Quick Docker Start (Recommended)
+## Method 1: One-Click Quick Start (Recommended)
 
 ### 1. Navigate to Backend Directory
 ```bash
 cd backend
 ```
 
-### 2. Start All Services at Once
+### 2. Run Quick Start Script
+```bash
+# Make script executable and run
+chmod +x quick-start-services.sh
+./quick-start-services.sh
+```
+
+This script will:
+- ✅ Start PostgreSQL, Redis, and Eureka Server with Docker
+- ✅ Build all Spring Boot services with Maven
+- ✅ Start API Gateway, User, Teacher, Student, and Assignment services
+- ✅ Verify all services are running and healthy
+- ✅ Display service URLs and status
+
+### 3. Alternative: Docker Compose Only
 ```bash
 # Start all services including databases
 docker-compose up -d
